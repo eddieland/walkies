@@ -16,7 +16,7 @@ Eddie builds and maintains the app. His wife is a user, not a developer, so noth
 
 ## Product Purpose
 
-WalkQuest turns a walking build-up into a small daily game: a target for the day, timed walking sessions, and rewards (XP, levels, a streak) for meeting it.
+Walkies turns a walking build-up into a small daily game: a target for the day, timed walking sessions, and rewards (XP, levels, a streak) for meeting it.
 
 Success means both of them keep opening it and walking. For Eddie's wife specifically, the app has to be something she wants to use; her motivation to open it is a product goal, not a side effect.
 
@@ -49,9 +49,10 @@ Constraints:
 Open decisions:
 - **Pacing.** Eddie's wife controls her own pacing. The current plan is one hard-coded table tuned for Eddie's treadmill-desk build-up; how each user sets or adjusts their own plan is not designed yet.
 - **Walking context.** The plan's copy and notes assume a treadmill desk (speeds, shin and arch soreness). These need to work for outdoor and regular-treadmill walking too.
-- **Name and vocabulary.** "WalkQuest", "bout", "XP", "level", "streak" and "quest" are all open to change.
+- **Vocabulary.** "bout", "XP", "level", "streak" and "quest" are all open to change.
 
 Decided:
+- **Name.** The app is called Walkies (it was WalkQuest). The bundle ID, the saved file and the code still use the old name, so existing installs keep their data.
 - **Themes, hers first.** The look is swappable per phone. The girly-pop theme is designed and built first; a second theme for Eddie comes later.
 
 ## Brand Commitments

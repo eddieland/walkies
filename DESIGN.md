@@ -1,5 +1,5 @@
 ---
-name: WalkQuest
+name: Walkies
 description: A stamp-rally card on pink gingham. Every walk presses a stamp, and a full card is the win.
 colors:
   ground: "#FF7FB0"
@@ -130,7 +130,7 @@ components:
     padding: "7px 12px"
 ---
 
-# Design System: WalkQuest
+# Design System: Walkies
 
 This file describes the look of the app as it was actually built, so that new screens match it. It covers the first theme, `Theme.girlyPop`. A second theme for the other user comes later and will get its own colour values; the shapes, layout and rules below are what the two themes are expected to share unless decided otherwise.
 

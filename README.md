@@ -1,4 +1,4 @@
-# WalkQuest
+# Walkies
 
 A small iPhone app for building up treadmill-desk walking: the 9-day plan, a bout timer, XP, levels, a streak, and a morning soreness check-in that decides whether you move up a day or repeat it.
 

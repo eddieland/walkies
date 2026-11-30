@@ -6,17 +6,19 @@ The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: 
 
 ## Layout
 - `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and not committed. Run `xcodegen generate` after adding or removing files.
-- `Walkies/Plan.swift`: plan data (the 9-day table plus the post-plan ramp).
+- `Walkies/Plan.swift`: plan data (the build-up table plus the ramp that follows it).
 - `Walkies/Progression.swift`: pure game rules (advance/repeat, XP, level, streak). Keep it free of I/O and UI.
 - `Walkies/Store.swift`: `@Observable` state persisted as JSON in Application Support.
 - `Walkies/Health.swift`: HealthKit reads (steps today, walking workouts).
 - `Walkies/WalkDetection.swift`: pure rule for spotting untimed walks in Health data and offering them as bouts.
-- `Walkies/TodayView.swift`, `Sheets.swift`: UI (the Today screen; the morning check-in and log-a-walk sheets).
+- `Walkies/WalkiesApp.swift`: app entry point, demo mode and the Home Screen icon switch.
+- `Walkies/Models.swift`: the stored types (`GameState`, `DayRecord`, `Bout`).
+- `Walkies/TodayView.swift`, `Walkies/Sheets.swift`: UI (the Today screen; the morning check-in and log-a-walk sheets).
 - `Walkies/Theme.swift`: colours, fonts and motion for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded.
 - `Walkies/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
 - `Walkies/StampCard.swift`: pure rule for which stamp slots show on today's card.
 - `Walkies/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.
-- `Walkies/Assets.xcassets/`: one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them: each theme has its own picture there, drawn in the theme's colours. Change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and adds its own picture to the script's `icons` list; the app switches the Home Screen icon to match at launch.
+- `Walkies/Assets.xcassets/`: the `LaunchGround` launch colour (light and dark), and one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them: each theme has its own picture there, drawn in the theme's colours. Change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and adds its own picture to the script's `icons` list; the app switches the Home Screen icon to match at launch.
 - `WalkiesTests/`: XCTest unit tests for Progression, Plan, StampCard, WalkDetection and Store.
 - `PRODUCT.md`, `.impeccable/surfaces/`: product context and per-screen design briefs.
 
@@ -24,7 +26,7 @@ The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: 
 - Generate: `xcodegen generate`
 - Redraw the app icons (on the Mac, after changing theme colours): `swiftc -parse-as-library Walkies/Theme.swift Walkies/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
 - Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat`, e.g. `xcrun simctl launch booted com.eddieland.walkies -demo mid`. Uses a throwaway file, not real data.
-- Test: `xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
+- Test: `xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' -derivedDataPath build/dd` (check names with `xcrun simctl list devices available`)
 
 ## Working alongside other sessions
 More than one agent session often works on this repo at the same time. Sharing one checkout mixes their uncommitted changes together, so nobody can commit or build cleanly.
@@ -40,7 +42,7 @@ More than one agent session often works on this repo at the same time. Sharing o
 - Swift 5 language mode for now (`SWIFT_VERSION: "5.0"`), to avoid strict-concurrency churn.
 - Every rule change in `Progression` gets a unit test.
 - The UI says "walk"; the code and data model say "bout".
-- Design: the look is the girly-pop stamp card (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink). All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` (and `DESIGN.md` once it exists) before changing UI, and use `/impeccable` for design work.
+- Design: the look is the girly-pop stamp card (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink). All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` and `DESIGN.md` before changing UI, and use `/impeccable` for design work.
 - The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes. This applies to the default case; a state that only shows sometimes (e.g. the suggested-walk card) may make it scroll.
 - After UI changes, look at the result: run the simulator with `-demo`, in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`.
 - The morning check-in and log-a-walk sheets follow `.impeccable/surfaces/walkies-sheets-swift.md`. See them with `-demo checkin`, `-demo log` and `-demo timer`.

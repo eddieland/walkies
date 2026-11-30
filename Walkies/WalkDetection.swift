@@ -55,10 +55,13 @@ enum WalkDetection {
     }
 
     /// The parts of those walks not already claimed by a recorded walk or an earlier answer.
-    static func suggestions(walks: [DateInterval], claimed: [DateInterval]) -> [WalkSuggestion] {
-        walks
+    /// - Parameter asOf: when Health was read. A stretch that ends within one bucket of that
+    ///   may still be going, so it isn't offered until a later read shows it has ended.
+    static func suggestions(walks: [DateInterval], claimed: [DateInterval], asOf: Date) -> [WalkSuggestion] {
+        let settled = asOf.addingTimeInterval(-TimeInterval(bucketMinutes * 60))
+        return walks
             .flatMap { subtract(claimed, from: $0) }
-            .filter { $0.duration >= minimumMinutes * 60 }
+            .filter { $0.duration >= minimumMinutes * 60 && $0.end <= settled }
             .sorted { $0.start < $1.start }
             .map { WalkSuggestion(interval: $0) }
     }

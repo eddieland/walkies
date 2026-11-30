@@ -56,7 +56,7 @@ final class StoreTests: XCTestCase {
         store.accept(walk)
 
         XCTAssertEqual(store.todayRecord(now: noon(0))?.minutes, 25)
-        XCTAssertEqual(WalkDetection.suggestions(walks: [walk.interval], claimed: store.claimedIntervals(now: noon(0))), [])
+        XCTAssertEqual(WalkDetection.suggestions(walks: [walk.interval], claimed: store.claimedIntervals(now: noon(0)), asOf: .distantFuture), [])
     }
 
     func testDeclinedSuggestionStaysAwayAfterRelaunch() {
@@ -67,7 +67,7 @@ final class StoreTests: XCTestCase {
 
         let relaunched = Store(url: url, calendar: calendar)
         XCTAssertEqual(relaunched.todayRecord(now: noon(0))?.minutes, 0)
-        XCTAssertEqual(WalkDetection.suggestions(walks: [walk.interval], claimed: relaunched.claimedIntervals(now: noon(0))), [])
+        XCTAssertEqual(WalkDetection.suggestions(walks: [walk.interval], claimed: relaunched.claimedIntervals(now: noon(0)), asOf: .distantFuture), [])
     }
 
     func testRunningBoutIsClaimed() {
@@ -76,7 +76,7 @@ final class StoreTests: XCTestCase {
         store.startBout(now: noon(0))
         let now = noon(0).addingTimeInterval(20 * 60)
         let found = WalkDetection.suggestions(walks: [DateInterval(start: noon(0), end: now)],
-                                              claimed: store.claimedIntervals(now: now))
+                                              claimed: store.claimedIntervals(now: now), asOf: .distantFuture)
         XCTAssertEqual(found, [])
     }
 

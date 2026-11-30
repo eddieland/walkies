@@ -88,7 +88,8 @@ struct TodayView: View {
         if let today = store.todayRecord(now: now) {
             let walking = store.state.activeBoutStart != nil
             let suggestion = WalkDetection.suggestions(
-                walks: health.walksToday, claimed: store.claimedIntervals(now: now)).first
+                walks: health.walksToday, claimed: store.claimedIntervals(now: now),
+                asOf: health.walksReadAt ?? now).first
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
@@ -298,7 +299,8 @@ struct TodayView: View {
                  detail: "\(intoLevel) of \(Progression.xpPerLevel) XP toward the next level")
             Tile(symbol: "heart.fill", value: "\(store.streak(now: now))", label: "Day streak")
             Tile(symbol: "shoeprints.fill",
-                 value: health.stepsToday.map { $0.formatted() } ?? "—",
+                 // Zero is what Health gives when it has nothing to show, so it gets the dash too.
+                 value: health.stepsToday.flatMap { $0 > 0 ? $0.formatted() : nil } ?? "—",
                  label: "Steps")
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

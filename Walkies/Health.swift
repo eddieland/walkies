@@ -9,6 +9,8 @@ final class Health {
     private(set) var stepsToday: Int?
     /// Stretches of walking Health saw today, whether or not they were timed here.
     private(set) var walksToday: [DateInterval]
+    /// When `walksToday` was read. Nil for walks handed in at init.
+    private(set) var walksReadAt: Date?
 
     private let healthStore = HKHealthStore()
     @ObservationIgnored private var authorized = false
@@ -45,6 +47,7 @@ final class Health {
                 let from = max(walk.start, start), to = min(walk.end, now)
                 return from < to ? DateInterval(start: from, end: to) : nil
             }
+            walksReadAt = now
             #if DEBUG
             print("Walkies: walks today:", walksToday.map { "\($0.start.formatted(time))-\($0.end.formatted(time))" })
             #endif

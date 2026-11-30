@@ -1,6 +1,6 @@
 # Walkies
 
-A small iPhone app for building up treadmill-desk walking: the 9-day plan, a bout timer, XP, levels, a streak, and a morning soreness check-in that decides whether you move up a day or repeat it.
+A small iPhone app for building a walking habit: a short build-up plan that keeps growing afterwards, a walk timer, a stamp card for each day, XP, levels, a streak, and a morning check-in that decides whether you move up a day or repeat it. It counts minutes walked, wherever you walk.
 
 ## First run (one-time setup)
 
@@ -19,30 +19,44 @@ A small iPhone app for building up treadmill-desk walking: the 9-day plan, a bou
 5. **Signing:** select the Walkies target → Signing & Capabilities → choose your team. If Xcode says the bundle ID is taken, change `com.eddieland.walkies` to something unique (it's in `project.yml`).
 6. **Run on your phone:** plug in your iPhone, turn on Developer Mode (Settings → Privacy & Security → Developer Mode), pick the phone as the run destination and press ⌘R. Allow Health access when asked.
 
-Today counts as Day 1. If you walked before installing, tap **+** and log the bout.
+Today counts as Day 1. If you walked before installing, tap **+** and log the walk.
+
+Your progress is stored on the phone only. Deleting the app erases it; installing a new build over the app keeps it.
 
 ## How the rules work
 
-- A bout counts as full at 90% of its planned length, and the day counts as done at 90% of the day's total.
-- **Check-in each morning:** if your shins or feet still ache, you repeat the day. You also repeat it if you missed yesterday's target or skipped a day.
-- **XP:** 2 per minute walked, +25 per full bout, +100 for finishing the day. 500 XP per level.
-- **Streak:** consecutive days with the target met. An unfinished today doesn't break it.
-- After Day 9 the target grows by 15 min/day, up to 4 hours, in bouts of up to 60 min.
+- **The plan:** each plan day has a total number of minutes, split into walks of equal length. After the build-up table ends, the total grows by 15 minutes a day up to 4 hours, in walks of 60 minutes or less.
+- **Minutes count, steps don't.** A walk counts as full at 90% of its planned length, and the day's card is complete at 90% of the day's total. The step count from Apple Health is shown for reference only.
+- **Check-in each morning:** you move up a day if yesterday's card was complete and nothing still aches. You repeat the day if your shins or feet are still sore, if yesterday's card wasn't complete, or if you skipped a day. The app says which one it was.
+- **Changing your answer:** from the second day on, tap the plan pill on the Today screen to switch the check-in answer. Today's day is worked out again; walks already done today stay.
+- **Timer:** Start and Stop record a walk. If the timer was started on an earlier day, or ran longer than both 90 minutes and twice the planned walk, Stop asks whether to keep it, change the length or discard it.
+- **Logging by hand:** **+** adds a walk for today or yesterday, in whole minutes. A walk added to yesterday can still move today up a day, as long as today has no walks yet.
+- **Suggested walks:** if Health shows at least 10 minutes of walking that wasn't timed, the app offers to add it. It waits until the walking has stopped for 5 minutes, and it never adds anything without asking.
+- **XP:** 2 per minute walked, +25 per full walk, +100 for a complete card. 500 XP per level.
+- **Streak:** days in a row with a complete card. An unfinished today doesn't break it.
 
-All game rules are in `Walkies/Progression.swift` and `Walkies/Plan.swift`.
+The rules are in `Walkies/Progression.swift` (advance or repeat, XP, level, streak, timer check), `Walkies/Plan.swift` (the plan) and `Walkies/WalkDetection.swift` (suggested walks). The code calls a walk a "bout".
 
 ## Working on it
 
 ```sh
 xcodegen generate   # after adding/removing files or editing project.yml
-xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' -derivedDataPath build/dd
 ```
 
 Use `xcrun simctl list devices available` if that simulator name doesn't exist.
 
+Debug builds can show sample data without touching real data. With the app installed on a booted simulator:
+
+```sh
+xcrun simctl launch booted com.eddieland.walkies -demo mid
+```
+
+The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun` and `repeat`.
+
 ## Roadmap
 
-1. **Oura readiness:** OAuth sign-in (personal access tokens are gone), and hold the day when readiness is low.
-2. **Write bouts to Apple Health as walking workouts,** so Activity rings and Oura (which imports Health workouts) give you credit.
-3. **Home-screen / Lock Screen widget** with the streak and minutes left.
-4. **Read the treadmill over Bluetooth (FTMS)** so bouts log themselves.
+1. **Write walks to Apple Health as walking workouts,** so the Activity rings give you credit.
+2. **Home Screen / Lock Screen widget** with the streak and minutes left.
+3. **Read the treadmill over Bluetooth (FTMS)** so walks log themselves.
+4. **Optional: Oura readiness.** OAuth sign-in (personal access tokens are gone), and hold the day when readiness is low.

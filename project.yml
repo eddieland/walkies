@@ -24,7 +24,8 @@ targets:
       path: Walkies/Info.plist
       properties:
         CFBundleDisplayName: Walkies
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchGround
         UIAppFonts: [MochiyPopOne-Regular.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSHealthShareUsageDescription: "Walkies reads your steps and walking workouts to show your step count and to spot walks you forgot to record."

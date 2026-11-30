@@ -5,11 +5,18 @@ struct WalkQuestApp: App {
     @State private var store = WalkQuestApp.makeStore()
     @State private var health = WalkQuestApp.makeHealth()
 
+    @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             TodayView()
                 .environment(store)
                 .environment(health)
+                // iOS refuses to change the icon until the app is active.
+                .onChange(of: scenePhase, initial: true) {
+                    if scenePhase == .active { AppIcon.match(theme) }
+                }
         }
     }
 
@@ -29,6 +36,17 @@ struct WalkQuestApp: App {
         }
         #endif
         return Health()
+    }
+}
+
+enum AppIcon {
+    /// Switches the Home Screen icon to the theme's, if it is showing a different one.
+    /// iOS tells the user itself when the icon changes.
+    @MainActor
+    static func match(_ theme: Theme) {
+        let app = UIApplication.shared
+        guard app.supportsAlternateIcons, app.alternateIconName != theme.alternateIcon else { return }
+        app.setAlternateIconName(theme.alternateIcon)
     }
 }
 

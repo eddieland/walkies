@@ -14,13 +14,13 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 - `WalkQuest/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
 - `WalkQuest/StampCard.swift`: pure rule for which stamp slots show on today's card.
 - `WalkQuest/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.
-- `WalkQuest/Assets.xcassets/`: the app icon (light, dark and tinted). The PNGs are drawn by `Tools/AppIcon.swift`; change the script and rerun it, don't edit them by hand.
+- `WalkQuest/Assets.xcassets/`: one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them from the theme's colours; change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and is added to the script's `themes` list; the app switches the Home Screen icon to match at launch.
 - `WalkQuestTests/`: XCTest unit tests for Progression, Plan, StampCard, WalkDetection and Store.
 - `PRODUCT.md`, `.impeccable/surfaces/`: product context and per-screen design briefs.
 
 ## Commands
 - Generate: `xcodegen generate`
-- Redraw the app icon (on the Mac): `swiftc -parse-as-library WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
+- Redraw the app icons (on the Mac, after changing theme colours): `swiftc -parse-as-library WalkQuest/Theme.swift WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
 - Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
 - Test: `xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
 

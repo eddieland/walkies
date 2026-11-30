@@ -1,0 +1,128 @@
+import Foundation
+import Observation
+
+/// App state, persisted as one JSON file in Application Support.
+@Observable
+final class Store {
+    private(set) var state = GameState()
+
+    private let url: URL
+    private let calendar: Calendar
+
+    init(url: URL = Store.defaultURL, calendar: Calendar = .current) {
+        self.url = url
+        self.calendar = calendar
+        load()
+    }
+
+    static var defaultURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("walkquest.json")
+    }
+
+    // MARK: - Derived
+
+    func todayRecord(now: Date = .now) -> DayRecord? {
+        let today = calendar.startOfDay(for: now)
+        return state.days.first { $0.date == today }
+    }
+
+    /// The record just before the given one, if any.
+    func previousRecord(before record: DayRecord) -> DayRecord? {
+        state.days.filter { $0.date < record.date }.max { $0.date < $1.date }
+    }
+
+    /// True when today has no record yet and there's history to check in against.
+    func needsCheckIn(now: Date = .now) -> Bool {
+        todayRecord(now: now) == nil && !state.days.isEmpty
+    }
+
+    /// Minutes today, including a bout that's running right now.
+    func minutesToday(now: Date = .now) -> Double {
+        let done = todayRecord(now: now)?.minutes ?? 0
+        guard let start = state.activeBoutStart else { return done }
+        return done + max(0, now.timeIntervalSince(start) / 60)
+    }
+
+    var totalXP: Int { Progression.totalXP(state.days) }
+    var level: Int { Progression.level(forXP: totalXP) }
+    func streak(now: Date = .now) -> Int {
+        Progression.streak(state.days, today: now, calendar: calendar)
+    }
+
+    // MARK: - Actions
+
+    /// On first launch there's nothing to check in against, so start at Day 1.
+    func startIfFirstLaunch(now: Date = .now) {
+        guard state.days.isEmpty else { return }
+        state.days.append(DayRecord(date: calendar.startOfDay(for: now), planDay: 1))
+        save()
+    }
+
+    func checkIn(sore: Bool, now: Date = .now) {
+        guard todayRecord(now: now) == nil else { return }
+        let today = calendar.startOfDay(for: now)
+        let last = state.days.max { $0.date < $1.date }
+        let gap = last.map { calendar.dateComponents([.day], from: $0.date, to: today).day ?? 1 } ?? 0
+        let planDay = Progression.planDay(after: last, daysSinceLast: gap, sore: sore)
+        state.days.append(DayRecord(date: today, planDay: planDay, soreAtCheckIn: sore))
+        save()
+    }
+
+    func startBout(now: Date = .now) {
+        guard state.activeBoutStart == nil else { return }
+        state.activeBoutStart = now
+        save()
+    }
+
+    func stopBout(now: Date = .now) {
+        guard let start = state.activeBoutStart else { return }
+        state.activeBoutStart = nil
+        add(Bout(start: start, end: now))
+    }
+
+    /// For bouts done without the timer running.
+    func logBout(minutes: Int, endingAt end: Date = .now) {
+        add(Bout(start: end.addingTimeInterval(-Double(minutes) * 60), end: end))
+    }
+
+    func deleteBout(id: UUID) {
+        for i in state.days.indices {
+            state.days[i].bouts.removeAll { $0.id == id }
+        }
+        save()
+    }
+
+    private func add(_ bout: Bout) {
+        let day = calendar.startOfDay(for: bout.start)
+        if let i = state.days.firstIndex(where: { $0.date == day }) {
+            state.days[i].bouts.append(bout)
+        } else if let i = state.days.indices.max(by: { state.days[$0].date < state.days[$1].date }) {
+            // No record for that day (e.g. logged before checking in): attach to the latest day.
+            state.days[i].bouts.append(bout)
+        } else {
+            state.days.append(DayRecord(date: day, planDay: 1, bouts: [bout]))
+        }
+        save()
+    }
+
+    // MARK: - Persistence
+
+    private func load() {
+        guard let data = try? Data(contentsOf: url) else { return }
+        do {
+            state = try JSONDecoder().decode(GameState.self, from: data)
+        } catch {
+            print("WalkQuest: couldn't decode saved state: \(error)")
+        }
+    }
+
+    private func save() {
+        do {
+            try JSONEncoder().encode(state).write(to: url, options: .atomic)
+        } catch {
+            print("WalkQuest: couldn't save state: \(error)")
+        }
+    }
+}

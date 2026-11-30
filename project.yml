@@ -1,0 +1,59 @@
+name: WalkQuest
+options:
+  bundleIdPrefix: com.eddieland
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    # Set this to your Apple Developer Team ID, or pick the team in Xcode's
+    # Signing & Capabilities tab after generating.
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  WalkQuest:
+    type: application
+    platform: iOS
+    sources: [WalkQuest]
+    info:
+      path: WalkQuest/Info.plist
+      properties:
+        CFBundleDisplayName: WalkQuest
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSHealthShareUsageDescription: "WalkQuest reads your step count to show it next to your treadmill bouts."
+    entitlements:
+      path: WalkQuest/WalkQuest.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eddieland.walkquest
+        TARGETED_DEVICE_FAMILY: "1"
+
+  WalkQuestTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [WalkQuestTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: WalkQuest
+
+schemes:
+  WalkQuest:
+    build:
+      targets:
+        WalkQuest: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [WalkQuestTests]

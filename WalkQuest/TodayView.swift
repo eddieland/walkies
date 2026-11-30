@@ -7,12 +7,13 @@ struct TodayView: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @ScaledMetric(relativeTo: .title3) private var plusSize: CGFloat = 46
     @ScaledMetric(relativeTo: .title2) private var bowWidth: CGFloat = 34
 
     private var motion: Animation { theme.motion(reduced: reduceMotion) }
 
-    @State private var showingLog = false
+    @State private var showingLog = DemoMode.scenario == "log"
+    /// Opens the log sheet in timer mode, to credit a timer that ran too long with its real length.
+    @State private var changingTimerLength = DemoMode.scenario == "timer"
     @State private var adjusting: WalkSuggestion?
     /// Refreshed when the app comes to the foreground, so the check-in appears on a new day.
     @State private var foregroundedAt = Date.now
@@ -27,6 +28,11 @@ struct TodayView: View {
         .tint(theme.ink)
         .sheet(isPresented: $showingLog) { LogBoutSheet().tint(theme.ink) }
         .sheet(item: $adjusting) { LogBoutSheet(suggestion: $0).tint(theme.ink) }
+        .sheet(isPresented: $changingTimerLength) {
+            if let start = store.state.activeBoutStart {
+                LogBoutSheet(timerStart: start).tint(theme.ink)
+            }
+        }
         .sheet(isPresented: checkInBinding) {
             CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
         }
@@ -87,15 +93,14 @@ struct TodayView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                Spacer()
-                ContentUnavailableView(
-                    "Morning check-in",
-                    systemImage: "sunrise.fill",
-                    description: Text("Answer one question to set today's target.")
-                )
-                .foregroundStyle(theme.onGround)
+                Text("Answer one question to set today's target.")
+                    .font(theme.body(.title3, weight: .bold))
+                    .foregroundStyle(theme.onGround)
+                    .padding(.top, 20)
+                    .padding(.leading, 4)
                 Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
         }
     }
@@ -104,30 +109,12 @@ struct TodayView: View {
 
     private var header: some View {
         HStack {
-            Text("Today")
-                .font(theme.display(28, relativeTo: .largeTitle))
-                .foregroundStyle(.white)
-                .padding(.leading, 18)
-                .padding(.trailing, 34)
-                .padding(.vertical, 8)
-                .background {
-                    ZStack {
-                        RibbonShape().fill(theme.base).offset(y: 4)
-                        RibbonShape().fill(theme.accent)
-                        RibbonShape().stroke(theme.outline, style: StrokeStyle(lineWidth: 3, lineJoin: .round))
-                    }
-                }
-                .accessibilityAddTraits(.isHeader)
+            RibbonTitle(text: "Today")
             Spacer()
             Button {
                 showingLog = true
             } label: {
-                Image(systemName: "plus")
-                    .font(.system(.title3, design: .rounded, weight: .heavy))
-                    .foregroundStyle(theme.ink)
-                    .frame(width: plusSize, height: plusSize)
-                    .background(Circle().fill(theme.card))
-                    .overlay(Circle().strokeBorder(theme.outline, lineWidth: 3))
+                RoundGlyph(systemName: "plus")
             }
             .accessibilityLabel("Log a walk")
         }
@@ -150,7 +137,7 @@ struct TodayView: View {
                     Sparkle().frame(width: 12, height: 12).offset(x: -60, y: -2)
                     Sparkle().frame(width: 15, height: 15).offset(x: -108, y: 4)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.paper)
                 .frame(width: 1, height: 1)
                 .accessibilityHidden(true)
             }
@@ -204,7 +191,7 @@ struct TodayView: View {
                         .monospacedDigit()
                 }
             }
-            .buttonStyle(StickerButtonStyle(fill: theme.accent, label: .white))
+            .buttonStyle(StickerButtonStyle(fill: theme.accent, label: theme.onAccent))
         } else {
             Button {
                 withAnimation(motion) { store.startBout() }
@@ -282,9 +269,7 @@ struct StampCardView: View {
                 .padding(.top, 10)
                 .accessibilityHidden(true)
 
-            Line()
-                .stroke(theme.ink.opacity(0.5), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.1, 8]))
-                .frame(height: 3)
+            DottedLine()
                 .padding(.horizontal, -18)
                 .padding(.top, 22)
 
@@ -346,7 +331,7 @@ struct StampCardView: View {
                     .background(Capsule().fill(theme.gold))
                     .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2.5))
                     .overlay(alignment: .topLeading) {
-                        Sparkle().fill(.white).frame(width: 16, height: 16).offset(x: -8, y: -8)
+                        Sparkle().fill(theme.paper).frame(width: 16, height: 16).offset(x: -8, y: -8)
                     }
                     .rotationEffect(.degrees(7))
                     .offset(x: 6, y: -6)
@@ -374,15 +359,6 @@ struct StampCardView: View {
         Text("of \(target) minutes walked")
             .font(theme.body(.callout, weight: .bold))
             .foregroundStyle(theme.accentAlt)
-    }
-}
-
-private struct Line: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return path
     }
 }
 
@@ -465,7 +441,7 @@ struct StampView: View {
             .transition(reduceMotion ? .opacity : .scale(scale: 1.8).combined(with: .opacity))
         case .walking:
             ZStack {
-                ScallopedCircle().fill(.white)
+                ScallopedCircle().fill(theme.paper)
                 ScallopedCircle().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
                 Image(systemName: "figure.walk")
                     .resizable()
@@ -476,7 +452,7 @@ struct StampView: View {
             }
         case .next:
             ZStack {
-                ScallopedCircle().fill(.white)
+                ScallopedCircle().fill(theme.paper)
                 ScallopedCircle().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
                 Motif(index: slot.id, colour: theme.ink).opacity(0.28).scaleEffect(0.42)
             }

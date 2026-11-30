@@ -144,4 +144,13 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Progression.level(forXP: 499), 1)
         XCTAssertEqual(Progression.level(forXP: 500), 2)
     }
+
+    func testNoPlanNoteAssumesATreadmill() {
+        for day in 1...30 {
+            let note = Plan.plan(for: day).note ?? ""
+            XCTAssertFalse(note.localizedCaseInsensitiveContains("mph"), "Day \(day): \(note)")
+        }
+        XCTAssertEqual(Plan.plan(for: 7).note, "Add one brisk 10-minute stretch.")
+        XCTAssertEqual(Plan.plan(for: 9).note, "Add one brisk 10-minute stretch.")
+    }
 }

@@ -146,6 +146,73 @@ struct Bow: View {
     }
 }
 
+/// The screen or sheet title: display font on a ribbon with a notched tail, sitting on its slab.
+struct RibbonTitle: View {
+    let text: String
+    var size: CGFloat = 28
+    var relativeTo: Font.TextStyle = .largeTitle
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Text(text)
+            .font(theme.display(size, relativeTo: relativeTo))
+            .foregroundStyle(theme.onAccent)
+            .padding(.leading, 18)
+            .padding(.trailing, 34)
+            .padding(.vertical, 8)
+            .background {
+                ZStack {
+                    RibbonShape().fill(theme.base).offset(y: 4)
+                    RibbonShape().fill(theme.accent)
+                    RibbonShape().stroke(theme.outline, style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+                }
+            }
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The face of a round button: a heavy symbol on a cream circle with an outline.
+struct RoundGlyph: View {
+    let systemName: String
+    /// Defaults suit a button on the ground. On a card, pass colours that stand out from it.
+    var fill: Color? = nil
+    var outline: Color? = nil
+
+    @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 46
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(.title3, design: .rounded, weight: .heavy))
+            .foregroundStyle(theme.ink)
+            .frame(width: size, height: size)
+            .background(Circle().fill(fill ?? theme.card))
+            .overlay(Circle().strokeBorder(outline ?? theme.outline, lineWidth: 3))
+    }
+}
+
+/// A row of round dots, like the tear line on a card.
+struct DottedLine: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HorizontalLine()
+            .stroke(theme.ink.opacity(0.5), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.1, 8]))
+            .frame(height: 3)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct HorizontalLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
+    }
+}
+
 /// Gingham check that fills whatever space it is given.
 struct Gingham: View {
     @Environment(\.theme) private var theme

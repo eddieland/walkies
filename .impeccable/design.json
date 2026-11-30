@@ -214,6 +214,21 @@
           "#FEE9E8"
         ]
       },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "Words on red",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
       "accent-alt": {
         "role": "tertiary",
         "displayName": "Pluto Green",
@@ -257,6 +272,21 @@
           "#FD7DAE",
           "#FFBBD1",
           "#FEE8EE"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
         ]
       },
       "track": {

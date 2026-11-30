@@ -50,7 +50,7 @@ Everything fits one screen without scrolling on an iPhone 18 Pro Max at the defa
 
 ## Unresolved decisions
 - Defaults taken for the first build, not yet confirmed by Eddie: the UI says "walk" instead of "bout"; the Level tile carries a small XP bar; the Steps tile stays; the week strip shows the last seven days.
-- Check-in and log sheets: not covered; they need the same treatment in a later pass.
+- Check-in and log sheets: covered by their own brief, `walkquest-sheets-swift.md`.
 
 ## Direction contract
 

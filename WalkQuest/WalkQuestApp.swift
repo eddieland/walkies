@@ -50,8 +50,10 @@ enum AppIcon {
     }
 }
 
-/// Debug builds can launch with `-demo mid|walking|done|fresh|suggest` to show seeded data
-/// from a throwaway file, leaving real data untouched. Always off in release builds.
+/// Debug builds can launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun`
+/// to show seeded data from a throwaway file, leaving real data untouched. `checkin` shows the
+/// morning check-in, `log` opens the log sheet, `timer` opens it for a timer left running, and
+/// `overrun` is that timer without the sheet. Always off in release builds.
 enum DemoMode {
     static var scenario: String? {
         #if DEBUG

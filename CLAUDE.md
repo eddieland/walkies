@@ -37,7 +37,7 @@ More than one agent session often works on this repo at the same time. Sharing o
 - Every rule change in `Progression` gets a unit test.
 - The UI says "walk"; the code and data model say "bout".
 - Design: the look is the girly-pop stamp card (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink). All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` (and `DESIGN.md` once it exists) before changing UI, and use `/impeccable` for design work.
-- The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes.
+- The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes. This applies to the default case; a state that only shows sometimes (e.g. the suggested-walk card) may make it scroll.
 - After UI changes, look at the result: run the simulator with `-demo`, in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`.
 - Not styled yet: the morning check-in and log-a-walk sheets.
 - Bout minutes are the source of truth. Step counts from the ring or watch undercount on a treadmill desk and are shown for reference only.

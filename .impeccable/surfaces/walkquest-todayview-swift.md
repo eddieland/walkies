@@ -30,7 +30,7 @@ Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. St
 5. Three tiles: Level, Day streak, Steps.
 6. A week strip of mini stamps, one per day.
 
-Everything fits one screen without scrolling on an iPhone 18 Pro Max at the default text size (Eddie's request). There is no separate list of walks: tapping a stamp shows that walk's time and a Delete action.
+Everything fits one screen without scrolling on an iPhone 18 Pro Max at the default text size (Eddie's request). That rule is for the default case: an occasional state may scroll (Eddie, 2026-11-30). The one such state today is the suggested-walk card, shown under the Start walk button when Health saw a walk that wasn't timed. There is no separate list of walks: tapping a stamp shows that walk's time and a Delete action.
 
 ## Behaviour and motion
 - Every planned walk has a slot from the start, so stamping never shifts the layout.

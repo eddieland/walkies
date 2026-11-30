@@ -13,7 +13,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     # Set this to your Apple Developer Team ID, or pick the team in Xcode's
     # Signing & Capabilities tab after generating.
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: 397P3UR879
 
 targets:
   WalkQuest:

@@ -2,29 +2,29 @@
 
 SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend). Gamifies a walking build-up. Product context lives in `PRODUCT.md`.
 
-The app is called Walkies; it was WalkQuest. Folders, targets, the scheme, the bundle ID (`com.eddieland.walkquest`) and the saved file (`walkquest.json`) keep the old name. Do not change the bundle ID or the file name: either would cut existing installs off from their data.
+The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: folders, targets, the scheme, the bundle ID (`com.eddieland.walkies`) and the saved file (`walkies.json`).
 
 ## Layout
 - `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and not committed. Run `xcodegen generate` after adding or removing files.
-- `WalkQuest/Plan.swift`: plan data (the 9-day table plus the post-plan ramp).
-- `WalkQuest/Progression.swift`: pure game rules (advance/repeat, XP, level, streak). Keep it free of I/O and UI.
-- `WalkQuest/Store.swift`: `@Observable` state persisted as JSON in Application Support.
-- `WalkQuest/Health.swift`: HealthKit reads (steps today, walking workouts).
-- `WalkQuest/WalkDetection.swift`: pure rule for spotting untimed walks in Health data and offering them as bouts.
-- `WalkQuest/TodayView.swift`, `Sheets.swift`: UI (the Today screen; the morning check-in and log-a-walk sheets).
-- `WalkQuest/Theme.swift`: colours, fonts and motion for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded.
-- `WalkQuest/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
-- `WalkQuest/StampCard.swift`: pure rule for which stamp slots show on today's card.
-- `WalkQuest/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.
-- `WalkQuest/Assets.xcassets/`: one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them: each theme has its own picture there, drawn in the theme's colours. Change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and adds its own picture to the script's `icons` list; the app switches the Home Screen icon to match at launch.
-- `WalkQuestTests/`: XCTest unit tests for Progression, Plan, StampCard, WalkDetection and Store.
+- `Walkies/Plan.swift`: plan data (the 9-day table plus the post-plan ramp).
+- `Walkies/Progression.swift`: pure game rules (advance/repeat, XP, level, streak). Keep it free of I/O and UI.
+- `Walkies/Store.swift`: `@Observable` state persisted as JSON in Application Support.
+- `Walkies/Health.swift`: HealthKit reads (steps today, walking workouts).
+- `Walkies/WalkDetection.swift`: pure rule for spotting untimed walks in Health data and offering them as bouts.
+- `Walkies/TodayView.swift`, `Sheets.swift`: UI (the Today screen; the morning check-in and log-a-walk sheets).
+- `Walkies/Theme.swift`: colours, fonts and motion for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded.
+- `Walkies/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
+- `Walkies/StampCard.swift`: pure rule for which stamp slots show on today's card.
+- `Walkies/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.
+- `Walkies/Assets.xcassets/`: one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them: each theme has its own picture there, drawn in the theme's colours. Change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and adds its own picture to the script's `icons` list; the app switches the Home Screen icon to match at launch.
+- `WalkiesTests/`: XCTest unit tests for Progression, Plan, StampCard, WalkDetection and Store.
 - `PRODUCT.md`, `.impeccable/surfaces/`: product context and per-screen design briefs.
 
 ## Commands
 - Generate: `xcodegen generate`
-- Redraw the app icons (on the Mac, after changing theme colours): `swiftc -parse-as-library WalkQuest/Theme.swift WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
-- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
-- Test: `xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
+- Redraw the app icons (on the Mac, after changing theme colours): `swiftc -parse-as-library Walkies/Theme.swift Walkies/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
+- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat`, e.g. `xcrun simctl launch booted com.eddieland.walkies -demo mid`. Uses a throwaway file, not real data.
+- Test: `xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
 
 ## Working alongside other sessions
 More than one agent session often works on this repo at the same time. Sharing one checkout mixes their uncommitted changes together, so nobody can commit or build cleanly.
@@ -43,5 +43,5 @@ More than one agent session often works on this repo at the same time. Sharing o
 - Design: the look is the girly-pop stamp card (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink). All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` (and `DESIGN.md` once it exists) before changing UI, and use `/impeccable` for design work.
 - The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes. This applies to the default case; a state that only shows sometimes (e.g. the suggested-walk card) may make it scroll.
 - After UI changes, look at the result: run the simulator with `-demo`, in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`.
-- The morning check-in and log-a-walk sheets follow `.impeccable/surfaces/walkquest-sheets-swift.md`. See them with `-demo checkin`, `-demo log` and `-demo timer`.
+- The morning check-in and log-a-walk sheets follow `.impeccable/surfaces/walkies-sheets-swift.md`. See them with `-demo checkin`, `-demo log` and `-demo timer`.
 - Bout minutes are the source of truth. Step counts from the ring or watch undercount on a treadmill desk and are shown for reference only.

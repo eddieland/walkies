@@ -508,7 +508,7 @@
     "breakpoints": [],
     "appearance": {
       "note": "Light and dark are both designed. Tokens ending in -dark are the dark-appearance value of the token with the same name; tokens without a -dark partner are the same in both.",
-      "source": "WalkQuest/Theme.swift (Theme.girlyPop)"
+      "source": "Walkies/Theme.swift (Theme.girlyPop)"
     }
   },
   "components": [

@@ -1,5 +1,5 @@
 import XCTest
-@testable import WalkQuest
+@testable import Walkies
 
 final class ProgressionTests: XCTestCase {
     private var calendar: Calendar = {

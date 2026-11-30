@@ -1,13 +1,13 @@
 ---
 version: 1
-slug: "walkquest-sheets-swift"
-primary_target: "WalkQuest/Sheets.swift"
+slug: "walkies-sheets-swift"
+primary_target: "Walkies/Sheets.swift"
 related_targets: []
 ---
 
 # Sheets: morning check-in and log a walk
 
-Scope: the two sheets in `WalkQuest/Sheets.swift`, and the line shown on Today behind the check-in. Visitor mode: Operate. Status: written on 2026-11-30 from the agreed MVP plan. Eddie asked not to be interviewed for this pass, so the open choices below were taken by judgement and are listed under "Unresolved decisions".
+Scope: the two sheets in `Walkies/Sheets.swift`, and the line shown on Today behind the check-in. Visitor mode: Operate. Status: written on 2026-11-30 from the agreed MVP plan. Eddie asked not to be interviewed for this pass, so the open choices below were taken by judgement and are listed under "Unresolved decisions".
 
 ## Who and what for
 - Either of them, once each morning, answering one question that decides whether today moves up a day or repeats. It must be readable half awake, in Dark Mode and at large text sizes, and a wrong tap must not be the likely tap.

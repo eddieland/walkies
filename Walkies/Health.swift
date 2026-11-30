@@ -36,9 +36,9 @@ final class Health {
             let workouts = (try? await walkingWorkouts(matching: today)) ?? []
             #if DEBUG
             let time = Date.FormatStyle(date: .omitted, time: .shortened)
-            print("WalkQuest: steps by bucket:",
+            print("Walkies: steps by bucket:",
                   buckets.filter { $0.steps > 0 }.map { "\($0.start.formatted(time))=\(Int($0.steps))" }.joined(separator: " "))
-            print("WalkQuest: workouts:", workouts.map { "\($0.start.formatted(time))-\($0.end.formatted(time))" })
+            print("Walkies: workouts:", workouts.map { "\($0.start.formatted(time))-\($0.end.formatted(time))" })
             #endif
             walksToday = WalkDetection.walks(buckets: buckets, workouts: workouts).compactMap { walk in
                 // Clip to today: the current bucket runs past now, and a workout can start before midnight.
@@ -46,10 +46,10 @@ final class Health {
                 return from < to ? DateInterval(start: from, end: to) : nil
             }
             #if DEBUG
-            print("WalkQuest: walks today:", walksToday.map { "\($0.start.formatted(time))-\($0.end.formatted(time))" })
+            print("Walkies: walks today:", walksToday.map { "\($0.start.formatted(time))-\($0.end.formatted(time))" })
             #endif
         } catch {
-            print("WalkQuest: HealthKit error: \(error)")
+            print("Walkies: HealthKit error: \(error)")
         }
     }
 

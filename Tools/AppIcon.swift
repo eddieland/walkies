@@ -1,6 +1,6 @@
 // Draws each theme's app icon and writes its icon set (light, dark and tinted) into the asset catalog.
 // Each theme brings its own picture, drawn in the theme's colours with the app's own shapes. Run from the repo root on a Mac:
-//   swiftc -parse-as-library WalkQuest/Theme.swift WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon
+//   swiftc -parse-as-library Walkies/Theme.swift Walkies/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon
 
 import AppKit
 import SwiftUI
@@ -98,7 +98,7 @@ struct AppIconTool {
     @MainActor
     static func main() throws {
         for icon in icons {
-            let folder = URL(fileURLWithPath: "WalkQuest/Assets.xcassets/\(icon.theme.alternateIcon ?? "AppIcon").appiconset")
+            let folder = URL(fileURLWithPath: "Walkies/Assets.xcassets/\(icon.theme.alternateIcon ?? "AppIcon").appiconset")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try draw(icon.art, icon.theme, .light, to: folder.appendingPathComponent("icon.png"))
             try draw(icon.art, icon.theme, .dark, to: folder.appendingPathComponent("icon-dark.png"))

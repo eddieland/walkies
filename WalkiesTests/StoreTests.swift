@@ -1,5 +1,5 @@
 import XCTest
-@testable import WalkQuest
+@testable import Walkies
 
 final class StoreTests: XCTestCase {
     private var calendar: Calendar = {
@@ -14,9 +14,9 @@ final class StoreTests: XCTestCase {
 
     override func setUpWithError() throws {
         // A folder per test, so a file set aside beside the save file is cleaned up too.
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("walkquest-test-\(UUID().uuidString)")
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("walkies-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        url = folder.appendingPathComponent("walkquest.json")
+        url = folder.appendingPathComponent("walkies.json")
     }
 
     override func tearDown() {
@@ -116,7 +116,7 @@ final class StoreTests: XCTestCase {
 
         let files = try filesInFolder()
         XCTAssertEqual(files.count, 2)
-        let aside = try XCTUnwrap(files.first { $0.hasPrefix("walkquest-unreadable-") && $0.hasSuffix(".json") })
+        let aside = try XCTUnwrap(files.first { $0.hasPrefix("walkies-unreadable-") && $0.hasSuffix(".json") })
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent(aside)), garbage)
 
         // The new file is a normal save, and loading it sets nothing else aside.
@@ -131,7 +131,7 @@ final class StoreTests: XCTestCase {
         try wrong.write(to: url)
         let store = Store(url: url, calendar: calendar)
         store.startIfFirstLaunch(now: noon(0))
-        let aside = try XCTUnwrap(try filesInFolder().first { $0.hasPrefix("walkquest-unreadable-") })
+        let aside = try XCTUnwrap(try filesInFolder().first { $0.hasPrefix("walkies-unreadable-") })
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent(aside)), wrong)
     }
 
@@ -163,7 +163,7 @@ final class StoreTests: XCTestCase {
 
         let store = Store(url: url, calendar: calendar)
         XCTAssertTrue(store.state.days.isEmpty)
-        XCTAssertEqual(try filesInFolder(), ["walkquest.json"], "not set aside while it may still open later")
+        XCTAssertEqual(try filesInFolder(), ["walkies.json"], "not set aside while it may still open later")
 
         try setReadable(true, url)
         store.startIfFirstLaunch(now: noon(1))
@@ -171,7 +171,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.state.days.map(\.planDay), [1])
         XCTAssertEqual(store.state.days.first?.minutes, 40)
         XCTAssertTrue(store.needsCheckIn(now: noon(1)), "it carries on from the saved day, not a fresh Day 1")
-        XCTAssertEqual(try filesInFolder(), ["walkquest.json"])
+        XCTAssertEqual(try filesInFolder(), ["walkies.json"])
         XCTAssertEqual(try Data(contentsOf: url), bytes)
     }
 
@@ -184,7 +184,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.state.days.map(\.date), [calendar.startOfDay(for: noon(1))])
         let files = try filesInFolder()
         XCTAssertEqual(files.count, 2)
-        let aside = folder.appendingPathComponent(try XCTUnwrap(files.first { $0.hasPrefix("walkquest-unreadable-") }))
+        let aside = folder.appendingPathComponent(try XCTUnwrap(files.first { $0.hasPrefix("walkies-unreadable-") }))
         try setReadable(true, aside)
         XCTAssertEqual(try Data(contentsOf: aside), bytes)
     }
@@ -197,7 +197,7 @@ final class StoreTests: XCTestCase {
 
         let files = try filesInFolder()
         XCTAssertEqual(files.count, 2)
-        let aside = folder.appendingPathComponent(try XCTUnwrap(files.first { $0.hasPrefix("walkquest-unreadable-") }))
+        let aside = folder.appendingPathComponent(try XCTUnwrap(files.first { $0.hasPrefix("walkies-unreadable-") }))
         try setReadable(true, aside)
         XCTAssertEqual(try Data(contentsOf: aside), bytes)
     }
@@ -235,7 +235,7 @@ final class StoreTests: XCTestCase {
         try Data(fixture.utf8).write(to: url)
 
         let store = Store(url: url, calendar: calendar)
-        XCTAssertEqual(try filesInFolder(), ["walkquest.json"], "the fixture must load, not be set aside")
+        XCTAssertEqual(try filesInFolder(), ["walkies.json"], "the fixture must load, not be set aside")
         XCTAssertEqual(store.state.days.map(\.planDay), [1, 2])
         XCTAssertEqual(store.state.days[0].minutes, 40)
         XCTAssertNil(store.state.days[0].soreAtCheckIn)

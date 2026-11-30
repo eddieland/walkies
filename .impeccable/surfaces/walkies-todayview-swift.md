@@ -1,13 +1,13 @@
 ---
 version: 1
-slug: "walkquest-todayview-swift"
-primary_target: "WalkQuest/TodayView.swift"
+slug: "walkies-todayview-swift"
+primary_target: "Walkies/TodayView.swift"
 related_targets: []
 ---
 
 # Today screen: girly-pop theme
 
-Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. Status: brief confirmed by Eddie on 2026-11-30; first build done on 2026-11-30.
+Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Status: brief confirmed by Eddie on 2026-11-30; first build done on 2026-11-30.
 
 ## Who and what for
 - Eddie's wife (and Eddie, on a later theme) opening the app several times a day, often mid-work, to start or stop a walk and see how today is going.
@@ -56,7 +56,7 @@ Everything fits one screen without scrolling on an iPhone 18 Pro Max at the defa
 
 ## Unresolved decisions
 - Defaults taken for the first build, not yet confirmed by Eddie: the UI says "walk" instead of "bout"; the Level tile carries a small XP bar; the Steps tile stays; the week strip shows the last seven days.
-- Check-in and log sheets: covered by their own brief, `walkquest-sheets-swift.md`.
+- Check-in and log sheets: covered by their own brief, `walkies-sheets-swift.md`.
 
 ## Direction contract
 

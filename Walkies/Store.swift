@@ -21,7 +21,7 @@ final class Store {
     static var defaultURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("walkquest.json")
+        return dir.appendingPathComponent("walkies.json")
     }
 
     // MARK: - Derived
@@ -248,14 +248,14 @@ final class Store {
             data = try Data(contentsOf: url)
         } catch {
             // Not being able to open the file isn't proof it is bad, so it is tried again later.
-            print("WalkQuest: couldn't open saved state: \(error)")
+            print("Walkies: couldn't open saved state: \(error)")
             loadPending = true
             return
         }
         do {
             state = try JSONDecoder().decode(GameState.self, from: data)
         } catch {
-            print("WalkQuest: couldn't read saved state: \(error)")
+            print("Walkies: couldn't read saved state: \(error)")
             setAsideUnreadableFile()
         }
     }
@@ -279,15 +279,15 @@ final class Store {
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let folder = url.deletingLastPathComponent()
         let stamp = formatter.string(from: .now)
-        let names = ["walkquest-unreadable-\(stamp).json",
-                     "walkquest-unreadable-\(stamp)-\(UUID().uuidString).json"]
+        let names = ["walkies-unreadable-\(stamp).json",
+                     "walkies-unreadable-\(stamp)-\(UUID().uuidString).json"]
         for name in names {
             do {
                 try FileManager.default.moveItem(at: url, to: folder.appendingPathComponent(name))
-                print("WalkQuest: kept the unreadable file as \(name)")
+                print("Walkies: kept the unreadable file as \(name)")
                 return
             } catch {
-                print("WalkQuest: couldn't set the unreadable file aside as \(name): \(error)")
+                print("Walkies: couldn't set the unreadable file aside as \(name): \(error)")
             }
         }
     }
@@ -301,7 +301,7 @@ final class Store {
         do {
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
         } catch {
-            print("WalkQuest: couldn't save state: \(error)")
+            print("Walkies: couldn't save state: \(error)")
         }
     }
 }
@@ -311,7 +311,7 @@ extension Store {
     /// Seeded state for screenshots and previews. Writes to a temporary file.
     static func demo(_ scenario: String, now: Date = .now) -> Store {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("walkquest-demo-\(UUID().uuidString).json")
+            .appendingPathComponent("walkies-demo-\(UUID().uuidString).json")
         let store = Store(url: url)
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)

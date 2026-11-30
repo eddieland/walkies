@@ -1,5 +1,5 @@
 import XCTest
-@testable import WalkQuest
+@testable import Walkies
 
 final class WalkDetectionTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_800_000_000)

@@ -52,7 +52,7 @@ Open decisions:
 - **Vocabulary.** "bout", "XP", "level", "streak" and "quest" are all open to change.
 
 Decided:
-- **Name.** The app is called Walkies (it was WalkQuest). The bundle ID, the saved file and the code still use the old name, so existing installs keep their data.
+- **Name.** The app is called Walkies (it was WalkQuest).
 - **Themes, hers first.** The look is swappable per phone. The girly-pop theme is designed and built first; a second theme for Eddie comes later.
 
 ## Brand Commitments
@@ -62,8 +62,8 @@ Decided:
 
 ## Evidence on Hand
 
-- Game rules: `WalkQuest/Progression.swift`, plan data: `WalkQuest/Plan.swift`.
-- Current UI: `WalkQuest/TodayView.swift`, `WalkQuest/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`.
+- Game rules: `Walkies/Progression.swift`, plan data: `Walkies/Plan.swift`.
+- Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 
 ## Product Principles

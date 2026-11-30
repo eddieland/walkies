@@ -12,11 +12,11 @@ A small iPhone app for building up treadmill-desk walking: the 9-day plan, a bou
    ```
 4. **Generate and open the project:**
    ```sh
-   cd walkquest
+   cd walkies
    xcodegen generate
-   open WalkQuest.xcodeproj
+   open Walkies.xcodeproj
    ```
-5. **Signing:** select the WalkQuest target → Signing & Capabilities → choose your team. If Xcode says the bundle ID is taken, change `com.eddieland.walkquest` to something unique (it's in `project.yml`).
+5. **Signing:** select the Walkies target → Signing & Capabilities → choose your team. If Xcode says the bundle ID is taken, change `com.eddieland.walkies` to something unique (it's in `project.yml`).
 6. **Run on your phone:** plug in your iPhone, turn on Developer Mode (Settings → Privacy & Security → Developer Mode), pick the phone as the run destination and press ⌘R. Allow Health access when asked.
 
 Today counts as Day 1. If you walked before installing, tap **+** and log the bout.
@@ -29,13 +29,13 @@ Today counts as Day 1. If you walked before installing, tap **+** and log the bo
 - **Streak:** consecutive days with the target met. An unfinished today doesn't break it.
 - After Day 9 the target grows by 15 min/day, up to 4 hours, in bouts of up to 60 min.
 
-All game rules are in `WalkQuest/Progression.swift` and `WalkQuest/Plan.swift`.
+All game rules are in `Walkies/Progression.swift` and `Walkies/Plan.swift`.
 
 ## Working on it
 
 ```sh
 xcodegen generate   # after adding/removing files or editing project.yml
-xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 Use `xcrun simctl list devices available` if that simulator name doesn't exist.

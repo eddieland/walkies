@@ -1,9 +1,9 @@
 import SwiftUI
 
 @main
-struct WalkQuestApp: App {
-    @State private var store = WalkQuestApp.makeStore()
-    @State private var health = WalkQuestApp.makeHealth()
+struct WalkiesApp: App {
+    @State private var store = WalkiesApp.makeStore()
+    @State private var health = WalkiesApp.makeHealth()
 
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase

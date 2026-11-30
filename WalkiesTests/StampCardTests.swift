@@ -1,5 +1,5 @@
 import XCTest
-@testable import WalkQuest
+@testable import Walkies
 
 final class StampCardTests: XCTestCase {
     private let plan = DayPlan(day: 2, totalMinutes: 60, bouts: 3, note: nil)

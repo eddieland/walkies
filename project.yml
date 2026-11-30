@@ -1,4 +1,4 @@
-name: WalkQuest
+name: Walkies
 options:
   bundleIdPrefix: com.eddieland
   deploymentTarget:
@@ -16,12 +16,12 @@ settings:
     DEVELOPMENT_TEAM: 397P3UR879
 
 targets:
-  WalkQuest:
+  Walkies:
     type: application
     platform: iOS
-    sources: [WalkQuest]
+    sources: [Walkies]
     info:
-      path: WalkQuest/Info.plist
+      path: Walkies/Info.plist
       properties:
         CFBundleDisplayName: Walkies
         UILaunchScreen: {}
@@ -29,35 +29,35 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSHealthShareUsageDescription: "Walkies reads your steps and walking workouts to show your step count and to spot walks you forgot to record."
     entitlements:
-      path: WalkQuest/WalkQuest.entitlements
+      path: Walkies/Walkies.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.eddieland.walkquest
+        PRODUCT_BUNDLE_IDENTIFIER: com.eddieland.walkies
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Themes other than the first bring their own icon set, which the app switches to.
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         TARGETED_DEVICE_FAMILY: "1"
 
-  WalkQuestTests:
+  WalkiesTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [WalkQuestTests]
+    sources: [WalkiesTests]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
-      - target: WalkQuest
+      - target: Walkies
 
 schemes:
-  WalkQuest:
+  Walkies:
     build:
       targets:
-        WalkQuest: all
+        Walkies: all
     run:
       config: Debug
     test:
       config: Debug
-      targets: [WalkQuestTests]
+      targets: [WalkiesTests]

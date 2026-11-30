@@ -158,7 +158,7 @@ The owner's stated references are Sailor Moon (Sailor Pluto), Hello Kitty and pi
 
 Pink, cream and garnet do most of the work; red, yellow and dark green are the accents.
 
-Every colour lives in `WalkQuest/Theme.swift` and has a light and a dark value. The names below are the names used in the code.
+Every colour lives in `Walkies/Theme.swift` and has a light and a dark value. The names below are the names used in the code.
 
 ### Primary
 - **Gingham Pink** (`ground`, `pink`): the screen background and the lighter stripe of the candy bar. In dark appearance the background becomes **Deep Garnet** (`ground-dark`), while `pink` stays pink.
@@ -191,7 +191,7 @@ Every colour lives in `WalkQuest/Theme.swift` and has a light and a dark value. 
 
 ## Typography
 
-**Display Font:** Mochiy Pop One (bundled at `WalkQuest/Fonts/MochiyPopOne-Regular.ttf`, SIL Open Font License; falls back to the system font)
+**Display Font:** Mochiy Pop One (bundled at `Walkies/Fonts/MochiyPopOne-Regular.ttf`, SIL Open Font License; falls back to the system font)
 **Body Font:** SF Rounded (the system font in its rounded design)
 
 **Character:** The display font is chunky, soft and a little wobbly, like marker lettering on a sticker. The rounded system font next to it is calm and easy to read at small sizes, and it is always used bold or heavier so it holds up against the thick outlines.
@@ -244,7 +244,7 @@ Soft, round and outlined. Nothing has a sharp corner except the points of the ri
 - **Scallops.** The top edge of the card is a row of round bumps about 26 wide. Stamps are circles with a ring of 16 bumps (12 on the small week stamps). Scallops belong to the card and to stamps only.
 - **Corners.** Card 28, tiles and the suggestion card 22, week strip panel 20, ribbon 8. Pills, bars and buttons are fully rounded.
 - **Dashes mean "not yet".** A dashed outline marks something unfinished or empty: a walk that fell short, a slot not reached, a day with nothing recorded. A solid outline means done or ready.
-- **Drawn decorations** (all in `WalkQuest/Shapes.swift`): the bow, the four-point sparkle, the ribbon with its notched tail, gingham, and diagonal candy stripes. They are original drawings made of simple curves.
+- **Drawn decorations** (all in `Walkies/Shapes.swift`): the bow, the four-point sparkle, the ribbon with its notched tail, gingham, and diagonal candy stripes. They are original drawings made of simple curves.
 - **Stamps tilt.** Each pressed stamp is turned a few degrees (between 9 left and 9 right), like a real stamp. Nothing else on the screen is tilted except the "Card complete!" badge (7 degrees).
 
 ### Named Rules
@@ -273,7 +273,7 @@ Pieces look like stickers: solid fill, one outline, rounded.
 - **Week strip:** a see-through panel with 20 corners and no outline, holding seven small stamps with weekday names. It is the quietest piece on the screen.
 
 ### Sheets
-The morning check-in and the log-a-walk sheet are standard iOS sheets with our own background and contents. Their brief is `.impeccable/surfaces/walkquest-sheets-swift.md`.
+The morning check-in and the log-a-walk sheet are standard iOS sheets with our own background and contents. Their brief is `.impeccable/surfaces/walkies-sheets-swift.md`.
 - **Sheet ground:** the same gingham as Today, fully opaque. Half height at ordinary text sizes; full height at the accessibility sizes, so nothing is cut off. The content scrolls.
 - **Sheet title:** the title ribbon one size smaller (22), top left. The far corner holds the round close button (a 46 cream circle with an x). The check-in cannot be closed, so its corner holds a small open stamp with a red bow instead. The title row stops growing at the second accessibility text size.
 - **Sheet card:** the same build as a tile at full width: cream, 22 corners, 3 outline, no slab, 18 padding. All content is garnet, with the quieter second line in dark green.

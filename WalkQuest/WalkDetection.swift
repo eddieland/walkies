@@ -23,8 +23,9 @@ enum WalkDetection {
     /// A bucket this busy can be part of a walk. Low, because a walk rarely lines up with
     /// bucket edges and a treadmill desk undercounts.
     static let activeStepsPerMinute = 20.0
-    /// The stretch as a whole must average this. Pottering about is well under it.
-    static let walkingStepsPerMinute = 35.0
+    /// The stretch as a whole must average this. Set from a real treadmill-desk walk that
+    /// Health counted at about 34 steps a minute; pottering about stays under it.
+    static let walkingStepsPerMinute = 25.0
     /// Shorter stretches aren't worth asking about.
     static let minimumMinutes = 10.0
 

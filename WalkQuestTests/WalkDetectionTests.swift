@@ -31,6 +31,11 @@ final class WalkDetectionTests: XCTestCase {
         XCTAssertEqual(WalkDetection.stretches(in: buckets([110, 120, 130, 110])), [])
     }
 
+    func testUndercountedTreadmillDeskWalkIsFound() {
+        // Real Health readings from a 25-minute desk walk: about 34 steps a minute.
+        XCTAssertEqual(WalkDetection.stretches(in: buckets([24, 103, 126, 262, 189, 167, 14])), [span(5, 30)])
+    }
+
     func testSlowWalkOffTheBucketEdgesIsFound() {
         // About 1,000 steps in 20 minutes, starting partway through a bucket.
         XCTAssertEqual(WalkDetection.stretches(in: buckets([0, 100, 250, 250, 250, 150, 0])), [span(5, 30)])

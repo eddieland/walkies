@@ -1,6 +1,8 @@
-# WalkQuest
+# Walkies
 
 SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend). Gamifies a walking build-up. Product context lives in `PRODUCT.md`.
+
+The app is called Walkies; it was WalkQuest. Folders, targets, the scheme, the bundle ID (`com.eddieland.walkquest`) and the saved file (`walkquest.json`) keep the old name. Do not change the bundle ID or the file name: either would cut existing installs off from their data.
 
 ## Layout
 - `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and not committed. Run `xcodegen generate` after adding or removing files.

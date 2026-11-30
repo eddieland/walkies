@@ -23,11 +23,11 @@ targets:
     info:
       path: WalkQuest/Info.plist
       properties:
-        CFBundleDisplayName: WalkQuest
+        CFBundleDisplayName: Walkies
         UILaunchScreen: {}
         UIAppFonts: [MochiyPopOne-Regular.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: "WalkQuest reads your steps and walking workouts to show your step count and to spot walks you forgot to record."
+        NSHealthShareUsageDescription: "Walkies reads your steps and walking workouts to show your step count and to spot walks you forgot to record."
     entitlements:
       path: WalkQuest/WalkQuest.entitlements
       properties:

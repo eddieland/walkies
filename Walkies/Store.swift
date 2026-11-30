@@ -385,14 +385,17 @@ extension Store {
         ] }
         let walked: [Int]
         switch scenario {
-        case "fresh", "overrun", "timer", "repeat": walked = []
+        case "fresh", "overrun", "timer", "repeat", "first": walked = []
         case "walking": walked = [30]
         case "limit": walked = [20, 13]
         case "done": walked = [30, 31, 30]
         default: walked = longRun?.walked ?? [30, 22]
         }
-        // "checkin" leaves today without a record, so the morning check-in shows.
-        if scenario != "checkin" {
+        // "first" is the very first day: Day 1 with no check-in and nothing before it.
+        if scenario == "first" {
+            days = [DayRecord(date: today, planDay: 1)]
+        } else if scenario != "checkin" {
+            // "checkin" leaves today without a record, so the morning check-in shows.
             days.append(DayRecord(date: today, planDay: longRun?.planDay ?? 5,
                                   bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
                                   soreAtCheckIn: false,

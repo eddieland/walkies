@@ -36,8 +36,9 @@ enum Progression {
         guard let previous, today.planDay == previous.planDay else { return nil }
         // At the cap a repeat is the same target as moving up, so there is nothing to explain.
         if Plan.phase(for: today.planDay) == .steady { return nil }
-        // A day held at her limit would have repeated whatever she answered.
-        if previous.limitHolds { return nil }
+        // A day held at her limit would have repeated whatever she answered. And when today is held
+        // (the limit was set or lowered since), its target is the limit whether it repeats or not.
+        if previous.limitHolds || today.limitHolds { return nil }
         if today.soreAtCheckIn == true { return .sore }
         if daysBetween > 1 { return .skippedDay }
         return previous.targetMet ? nil : .missedTarget

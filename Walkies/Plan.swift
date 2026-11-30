@@ -80,12 +80,17 @@ struct Programme {
     /// The day's plan under a daily limit: the lesser total, in no more walks than the day had.
     /// It takes the most walks that are each at least `shortestLimitedBoutMinutes` and split the
     /// total evenly, so "three 30-minute walks" is never "four 22-minute walks".
+    /// A held day has no note: the note belongs to one day of the programme, and a held day
+    /// comes round every day for as long as the limit stays.
     func plan(for day: Int, limit: Int?) -> DayPlan {
         let full = plan(for: day)
-        guard let limit = effective(limit), limit < full.totalMinutes else { return full }
+        guard let limit = effective(limit), limit <= full.totalMinutes else { return full }
+        guard limit < full.totalMinutes else {
+            return DayPlan(day: full.day, totalMinutes: full.totalMinutes, bouts: full.bouts, note: nil)
+        }
         let most = max(1, min(full.bouts, limit / Self.shortestLimitedBoutMinutes))
         let bouts = (1...most).last { limit % $0 == 0 } ?? 1
-        return DayPlan(day: full.day, totalMinutes: limit, bouts: bouts, note: full.note)
+        return DayPlan(day: full.day, totalMinutes: limit, bouts: bouts, note: nil)
     }
 
     func plan(for day: Int) -> DayPlan {

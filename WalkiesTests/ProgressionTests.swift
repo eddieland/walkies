@@ -336,7 +336,20 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Plan.plan(for: 1, limit: 60), Plan.plan(for: 1))
         XCTAssertEqual(Plan.plan(for: 9, limit: 180), Plan.plan(for: 9))
         XCTAssertEqual(Plan.plan(for: 2, limit: 60), Plan.plan(for: 2), "a limit equal to the target leaves the day as it is")
-        XCTAssertEqual(Plan.plan(for: 4, limit: 30).note, Plan.plan(for: 4).note)
+        XCTAssertEqual(Plan.plan(for: 4, limit: 90).note, "Easy day: let it absorb.", "under the limit the day keeps its note")
+    }
+
+    func testAHeldDayHasNoNote() {
+        // A held day comes round every day, so a note written for one day of the build-up would
+        // show for as long as the limit stays.
+        XCTAssertNotNil(Plan.plan(for: 4).note)
+        XCTAssertNil(Plan.plan(for: 4, limit: 30).note)
+        XCTAssertNil(Plan.plan(for: 4, limit: 60).note, "held with the day's own total")
+        XCTAssertNil(Plan.plan(for: 7, limit: 120).note)
+        // Nothing else about a day held at its own total changes.
+        let day7 = Plan.plan(for: 7, limit: 120)
+        XCTAssertEqual([day7.day, day7.totalMinutes, day7.bouts], [7, 120, 3])
+        XCTAssertEqual(Plan.plan(for: 7, limit: 150).note, Plan.plan(for: 7).note, "not held: Day 7 is under 150")
     }
 
     func testALimitAtOrAboveTheCapIsNoLimit() {
@@ -396,6 +409,17 @@ final class ProgressionTests: XCTestCase {
         today.soreAtCheckIn = true
         XCTAssertNil(Progression.repeatReason(today: today, previous: held, daysBetween: 1))
         XCTAssertNil(Progression.repeatReason(today: today, previous: held, daysBetween: 3))
+        // A limit set today, after a repeat was already decided: the pill says "Your limit" and
+        // the target is the limit either way, so there is no day number left to explain.
+        let missed = limited(planDay: 5, limit: nil, minutes: 30)
+        XCTAssertEqual(Progression.repeatReason(today: limited(planDay: 5, limit: nil, minutes: 0),
+                                                previous: missed, daysBetween: 1), .missedTarget)
+        XCTAssertNil(Progression.repeatReason(today: limited(planDay: 5, limit: 60, minutes: 0),
+                                              previous: missed, daysBetween: 1))
+        var soreToday = limited(planDay: 5, limit: 90, minutes: 0)
+        soreToday.soreAtCheckIn = true
+        XCTAssertNil(Progression.repeatReason(today: soreToday, previous: missed, daysBetween: 1),
+                     "Day 5 is 90 minutes: held at a limit of 90")
         // Under the limit a repeat is still explained.
         XCTAssertEqual(Progression.repeatReason(today: limited(planDay: 1, limit: 60, minutes: 0),
                                                 previous: limited(planDay: 1, limit: 60, minutes: 10), daysBetween: 1),

@@ -1,29 +1,12 @@
-// Draws the app icon from the app's own shapes and writes the three PNGs the asset catalog needs.
-// Run from the repo root on a Mac:
-//   swiftc -parse-as-library WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon
-// The colours repeat the girly-pop values in Theme.swift, which cannot be compiled here because it needs UIKit.
+// Draws each theme's app icon from the theme's colours and the app's own shapes, and writes its icon set
+// (light, dark and tinted) into the asset catalog. Run from the repo root on a Mac:
+//   swiftc -parse-as-library WalkQuest/Theme.swift WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon
 
 import AppKit
 import SwiftUI
 
-/// Just the part of the app's Theme that Gingham reads.
-struct Theme {
-    var ground: Color
-    var check: Color
-}
-
-extension EnvironmentValues {
-    @Entry var theme = Theme(ground: .pink, check: .white)
-}
-
-extension Color {
-    init(hex: UInt32) {
-        self.init(.sRGB,
-                  red: Double((hex >> 16) & 0xFF) / 255,
-                  green: Double((hex >> 8) & 0xFF) / 255,
-                  blue: Double(hex & 0xFF) / 255)
-    }
-}
+/// Every theme that needs an icon. A new theme goes here, with its `alternateIcon` set.
+let themes: [Theme] = [.girlyPop]
 
 /// A right shoe print: a sole and a heel, drawn on a 24 × 40 grid. Flip it for the left.
 struct ShoePrint: Shape {
@@ -48,38 +31,15 @@ struct ShoePrint: Shape {
     }
 }
 
-struct Palette {
-    var ground: Color
-    var check: Color
-    var stamp: Color
-    var outline: Color
-    var prints: Color
-    var bow: Color
-    var sparkle: Color
-}
-
-extension Palette {
-    static let light = Palette(ground: Color(hex: 0xFF7FB0), check: .white.opacity(0.22),
-                               stamp: Color(hex: 0xFFF4EC), outline: Color(hex: 0x6B1230),
-                               prints: Color(hex: 0xE8324F), bow: Color(hex: 0xE8324F), sparkle: .white)
-    static let dark = Palette(ground: Color(hex: 0x4A0E2A), check: .white.opacity(0.06),
-                              stamp: Color(hex: 0xFFE9EF), outline: Color(hex: 0xE9B949),
-                              prints: Color(hex: 0xE8324F), bow: Color(hex: 0xE8324F), sparkle: Color(hex: 0xFFD9E6))
-    /// Greys only. iOS lays the user's tint over this one by brightness.
-    static let tinted = Palette(ground: .black, check: .white.opacity(0.05),
-                                stamp: Color(white: 0.92), outline: Color(white: 0.12),
-                                prints: Color(white: 0.3), bow: Color(white: 0.62), sparkle: Color(white: 0.7))
-}
-
 /// One walk stamp with a bow on it, on gingham. Laid out on a 1024 square.
 struct IconArt: View {
-    var palette: Palette
+    @Environment(\.theme) private var theme
 
     private var print: some View {
         ZStack {
-            ShoePrint().fill(palette.prints)
+            ShoePrint().fill(theme.accent)
             // A same-colour line with round joins, to soften the corners.
-            ShoePrint().stroke(palette.prints, style: StrokeStyle(lineWidth: 12, lineJoin: .round))
+            ShoePrint().stroke(theme.accent, style: StrokeStyle(lineWidth: 12, lineJoin: .round))
         }
         .frame(width: 174, height: 290)
     }
@@ -87,15 +47,14 @@ struct IconArt: View {
     var body: some View {
         ZStack {
             Gingham(square: 128)
-                .environment(\.theme, Theme(ground: palette.ground, check: palette.check))
 
-            Sparkle().fill(palette.sparkle).frame(width: 120, height: 120).offset(x: 372, y: -330)
-            Sparkle().fill(palette.sparkle).frame(width: 64, height: 64).offset(x: 290, y: -420)
-            Sparkle().fill(palette.sparkle).frame(width: 84, height: 84).offset(x: -386, y: 352)
+            Sparkle().fill(theme.card).frame(width: 120, height: 120).offset(x: 372, y: -330)
+            Sparkle().fill(theme.card).frame(width: 64, height: 64).offset(x: 290, y: -420)
+            Sparkle().fill(theme.card).frame(width: 84, height: 84).offset(x: -386, y: 352)
 
             ZStack {
-                ScallopedCircle().fill(palette.stamp)
-                ScallopedCircle().stroke(palette.outline, style: StrokeStyle(lineWidth: 30, lineJoin: .round))
+                ScallopedCircle().fill(theme.card)
+                ScallopedCircle().stroke(theme.outline, style: StrokeStyle(lineWidth: 30, lineJoin: .round))
                 HStack(spacing: 40) {
                     print.scaleEffect(x: -1).rotationEffect(.degrees(-9)).offset(y: 58)
                     print.rotationEffect(.degrees(9)).offset(y: -58)
@@ -105,7 +64,7 @@ struct IconArt: View {
             .frame(width: 744, height: 744)
             .offset(y: 44)
 
-            Bow(fill: palette.bow, stroke: palette.outline, lineWidth: 26)
+            Bow(fill: theme.accent, stroke: theme.outline, lineWidth: 26)
                 .frame(width: 340)
                 .offset(y: -312)
         }
@@ -113,27 +72,77 @@ struct IconArt: View {
     }
 }
 
+extension Theme {
+    /// The same picture in greys. iOS lays the user's tint over this one by brightness,
+    /// so it is the same for every theme.
+    var tinted: Theme {
+        var grey = self
+        grey.ground = .black
+        grey.check = .white.opacity(0.05)
+        grey.card = Color(white: 0.92)
+        grey.outline = Color(white: 0.12)
+        grey.accent = Color(white: 0.3)
+        return grey
+    }
+}
+
 @main
 struct AppIconTool {
     @MainActor
     static func main() throws {
-        let folder = URL(fileURLWithPath: "WalkQuest/Assets.xcassets/AppIcon.appiconset")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let icons: [(String, Palette)] = [("icon.png", .light), ("icon-dark.png", .dark), ("icon-tinted.png", .tinted)]
-        for (name, palette) in icons {
-            let renderer = ImageRenderer(content: IconArt(palette: palette))
-            renderer.scale = 1
-            guard let drawn = renderer.cgImage,
-                  // Redrawn without an alpha channel, which an app icon must not have.
-                  let context = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
-                                          space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
-                fatalError("Could not draw \(name)")
-            }
-            context.draw(drawn, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
-            let png = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
-            try png.write(to: folder.appendingPathComponent(name))
-            print("Wrote \(name)")
+        for theme in themes {
+            let folder = URL(fileURLWithPath: "WalkQuest/Assets.xcassets/\(theme.alternateIcon ?? "AppIcon").appiconset")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try draw(theme, .light, to: folder.appendingPathComponent("icon.png"))
+            try draw(theme, .dark, to: folder.appendingPathComponent("icon-dark.png"))
+            try draw(theme.tinted, .dark, to: folder.appendingPathComponent("icon-tinted.png"))
+            try contents.write(to: folder.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
+            Swift.print("Wrote \(folder.lastPathComponent)")
         }
     }
+
+    @MainActor
+    static func draw(_ theme: Theme, _ scheme: ColorScheme, to file: URL) throws {
+        let renderer = ImageRenderer(content: IconArt().environment(\.theme, theme).environment(\.colorScheme, scheme))
+        renderer.scale = 1
+        guard let drawn = renderer.cgImage,
+              // Redrawn without an alpha channel, which an app icon must not have.
+              let context = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            fatalError("Could not draw \(file.lastPathComponent)")
+        }
+        context.draw(drawn, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+        let png = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
+        try png.write(to: file)
+    }
+
+    static let contents = """
+    {
+      "images" : [
+        {
+          "filename" : "icon.png",
+          "idiom" : "universal",
+          "platform" : "ios",
+          "size" : "1024x1024"
+        },
+        {
+          "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ],
+          "filename" : "icon-dark.png",
+          "idiom" : "universal",
+          "platform" : "ios",
+          "size" : "1024x1024"
+        },
+        {
+          "appearances" : [ { "appearance" : "luminosity", "value" : "tinted" } ],
+          "filename" : "icon-tinted.png",
+          "idiom" : "universal",
+          "platform" : "ios",
+          "size" : "1024x1024"
+        }
+      ],
+      "info" : { "author" : "xcode", "version" : 1 }
+    }
+
+    """
 }

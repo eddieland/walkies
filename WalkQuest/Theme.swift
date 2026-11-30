@@ -1,5 +1,12 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+typealias PlatformColor = UIColor
+#else
+// Only for Tools/AppIcon.swift, which draws the app icon from the theme on the Mac.
+import AppKit
+typealias PlatformColor = NSColor
+#endif
 
 /// Everything that makes one look different from another: colours, type and motion.
 /// Views read it from the environment so a second theme can be swapped in per phone.
@@ -29,6 +36,9 @@ struct Theme {
     var buttonMotif: Color
 
     var displayFontName: String
+    /// The Home Screen icon that goes with this look: the name of its icon set in the asset catalog,
+    /// or nil for the app's main icon. Tools/AppIcon.swift draws the set from these colours.
+    var alternateIcon: String? = nil
 
     func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
         .custom(displayFontName, size: size, relativeTo: style)
@@ -51,9 +61,7 @@ extension Theme {
     /// Stamp-rally card on pink gingham. Dark appearance moves the ground to deep garnet.
     static let girlyPop = Theme(
         ground: Color(light: 0xFF7FB0, dark: 0x4A0E2A),
-        check: Color(UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor.white.withAlphaComponent(0.06)
-            : UIColor.white.withAlphaComponent(0.22) }),
+        check: Color(light: .white.withAlphaComponent(0.22), dark: .white.withAlphaComponent(0.06)),
         card: Color(light: 0xFFF4EC, dark: 0xFFE9EF),
         ink: Color(light: 0x6B1230, dark: 0x6B1230),
         onGround: Color(light: 0x6B1230, dark: 0xFFD9E6),
@@ -64,9 +72,8 @@ extension Theme {
         gold: Color(light: 0xFFD23F, dark: 0xFFD23F),
         pink: Color(light: 0xFF7FB0, dark: 0xFF7FB0),
         track: Color(light: 0xFFD3E2, dark: 0xF8CBDA),
-        wash: Color(UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor.black.withAlphaComponent(0.32)
-            : UIColor(red: 1, green: 0.957, blue: 0.925, alpha: 0.4) }),
+        wash: Color(light: PlatformColor(red: 1, green: 0.957, blue: 0.925, alpha: 0.4),
+                    dark: .black.withAlphaComponent(0.32)),
         buttonFill: Color(light: 0x6B1230, dark: 0xFF7FB0),
         buttonLabel: Color(light: 0xFFFFFF, dark: 0x4A0E2A),
         buttonMotif: Color(light: 0xFF7FB0, dark: 0x6B1230),
@@ -80,13 +87,19 @@ extension EnvironmentValues {
 
 extension Color {
     init(light: UInt32, dark: UInt32) {
-        self.init(UIColor { traits in
-            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
-        })
+        self.init(light: PlatformColor(hex: light), dark: PlatformColor(hex: dark))
+    }
+
+    init(light: PlatformColor, dark: PlatformColor) {
+        #if canImport(UIKit)
+        self.init(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+        #else
+        self.init(NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
+        #endif
     }
 }
 
-private extension UIColor {
+private extension PlatformColor {
     convenience init(hex: UInt32) {
         self.init(
             red: CGFloat((hex >> 16) & 0xFF) / 255,

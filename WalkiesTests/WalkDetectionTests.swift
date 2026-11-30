@@ -106,4 +106,42 @@ final class WalkDetectionTests: XCTestCase {
         let found = WalkDetection.suggestions(walks: [span(0, 20), span(60, 80)], claimed: [], asOf: at(80))
         XCTAssertEqual(found.map(\.interval), [span(0, 20)])
     }
+
+    // MARK: - Reading Health again
+
+    func testHeldStretchAsksForAnotherReadOneBucketAfterItsEnd() {
+        let next = WalkDetection.nextReadTime(walks: [span(0, 30)], claimed: [], asOf: at(33))
+        XCTAssertEqual(next, at(35))
+    }
+
+    func testStretchIsOfferedAtThatReadIfItHasNotGrown() {
+        // The second read, at the time asked for, shows the same walk: it is offered and nothing is pending.
+        let walks = [span(0, 30)]
+        let next = WalkDetection.nextReadTime(walks: walks, claimed: [], asOf: at(33))!
+        XCTAssertEqual(WalkDetection.suggestions(walks: walks, claimed: [], asOf: next).map(\.interval), walks)
+        XCTAssertNil(WalkDetection.nextReadTime(walks: walks, claimed: [], asOf: next))
+    }
+
+    func testStretchThatKeepsGrowingKeepsAskingForAnotherRead() {
+        // Still walking at the second read: the stretch now runs up to it, so it waits again.
+        let next = WalkDetection.nextReadTime(walks: [span(0, 35)], claimed: [], asOf: at(35))
+        XCTAssertEqual(next, at(40))
+        XCTAssertEqual(WalkDetection.suggestions(walks: [span(0, 35)], claimed: [], asOf: at(35)), [])
+    }
+
+    func testShortStretchStillGoingAsksForAnotherRead() {
+        // Four minutes in is too short to offer, but it may be a walk by the next read.
+        XCTAssertEqual(WalkDetection.nextReadTime(walks: [span(0, 4)], claimed: [], asOf: at(4)), at(9))
+    }
+
+    func testNoReadIsAskedForOnceWalkingHasEnded() {
+        XCTAssertNil(WalkDetection.nextReadTime(walks: [span(0, 30)], claimed: [], asOf: later))
+        XCTAssertNil(WalkDetection.nextReadTime(walks: [], claimed: [], asOf: later))
+    }
+
+    func testNoReadIsAskedForWhileTheTimerCoversTheWalk() {
+        // The timer has claimed everything up to the read, so nothing unclaimed is still going.
+        let next = WalkDetection.nextReadTime(walks: [span(0, 40)], claimed: [span(15, 40)], asOf: at(40))
+        XCTAssertNil(next)
+    }
 }

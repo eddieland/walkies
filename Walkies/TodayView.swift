@@ -87,9 +87,14 @@ struct TodayView: View {
     private func content(now: Date) -> some View {
         if let today = store.todayRecord(now: now) {
             let walking = store.state.activeBoutStart != nil
+            let claimed = store.claimedIntervals(now: now)
+            let readAt = health.walksReadAt ?? now
             let suggestion = WalkDetection.suggestions(
-                walks: health.walksToday, claimed: store.claimedIntervals(now: now),
-                asOf: health.walksReadAt ?? now).first
+                walks: health.walksToday, claimed: claimed, asOf: readAt).first
+            // A stretch that was still going when Health was read is held back, so Health is read
+            // again once it could have ended. Without this it would wait for the next time the app opens.
+            let readAgain = WalkDetection.nextReadTime(
+                walks: health.walksToday, claimed: claimed, asOf: readAt).map { now >= $0 } ?? false
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
@@ -124,6 +129,10 @@ struct TodayView: View {
                 .padding(.bottom, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: readAgain, initial: true) { _, due in
+                guard due, DemoMode.scenario == nil else { return }
+                Task { await health.refresh() }
+            }
             .sensoryFeedback(.impact(weight: .medium), trigger: today.bouts.count)
             .sensoryFeedback(trigger: today.targetMet) { _, met in met ? .success : nil }
         } else {

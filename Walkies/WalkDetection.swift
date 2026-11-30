@@ -58,13 +58,29 @@ enum WalkDetection {
     /// - Parameter asOf: when Health was read. A stretch that ends within one bucket of that
     ///   may still be going, so it isn't offered until a later read shows it has ended.
     static func suggestions(walks: [DateInterval], claimed: [DateInterval], asOf: Date) -> [WalkSuggestion] {
-        let settled = asOf.addingTimeInterval(-TimeInterval(bucketMinutes * 60))
+        let settled = asOf.addingTimeInterval(-settleTime)
         return walks
             .flatMap { subtract(claimed, from: $0) }
             .filter { $0.duration >= minimumMinutes * 60 && $0.end <= settled }
             .sorted { $0.start < $1.start }
             .map { WalkSuggestion(interval: $0) }
     }
+
+    /// When Health should be read again: the earliest moment an unclaimed stretch that was still
+    /// going at the last read could count as ended. Nil when no stretch was still going.
+    /// A short one counts too, because it may have grown into a walk by then.
+    /// - Parameter asOf: when Health was read, as for `suggestions`.
+    static func nextReadTime(walks: [DateInterval], claimed: [DateInterval], asOf: Date) -> Date? {
+        let settled = asOf.addingTimeInterval(-settleTime)
+        return walks
+            .flatMap { subtract(claimed, from: $0) }
+            .filter { $0.end > settled }
+            .map { $0.end.addingTimeInterval(settleTime) }
+            .min()
+    }
+
+    /// How long after its last busy bucket a stretch is taken to have ended: one bucket.
+    private static var settleTime: TimeInterval { TimeInterval(bucketMinutes * 60) }
 
     static func subtract(_ holes: [DateInterval], from interval: DateInterval) -> [DateInterval] {
         var pieces = [interval]

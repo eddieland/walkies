@@ -78,4 +78,70 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Plan.plan(for: 10).bouts, 4)
         XCTAssertEqual(Plan.plan(for: 30).totalMinutes, 240)
     }
+
+    // MARK: - Forgotten timer
+
+    func testTimerReviewEdgesForATwentyMinutePlan() {
+        // Twice 20 is under the 90-minute floor, so the floor applies.
+        XCTAssertFalse(Progression.timerNeedsReview(elapsedMinutes: 90, plannedWalkMinutes: 20, startedOnEarlierDay: false))
+        XCTAssertTrue(Progression.timerNeedsReview(elapsedMinutes: 90.5, plannedWalkMinutes: 20, startedOnEarlierDay: false))
+    }
+
+    func testTimerReviewEdgesForASixtyMinutePlan() {
+        XCTAssertFalse(Progression.timerNeedsReview(elapsedMinutes: 120, plannedWalkMinutes: 60, startedOnEarlierDay: false))
+        XCTAssertTrue(Progression.timerNeedsReview(elapsedMinutes: 120.5, plannedWalkMinutes: 60, startedOnEarlierDay: false))
+    }
+
+    func testTimerStartedOnAnEarlierDayAlwaysNeedsReview() {
+        XCTAssertTrue(Progression.timerNeedsReview(elapsedMinutes: 5, plannedWalkMinutes: 20, startedOnEarlierDay: true))
+    }
+
+    // MARK: - Repeat reason
+
+    private func today(planDay: Int, sore: Bool?) -> DayRecord {
+        DayRecord(date: day(0), planDay: planDay, soreAtCheckIn: sore)
+    }
+
+    func testRepeatReasonSore() {
+        let previous = record(planDay: 2, minutes: 60, on: day(-1))
+        XCTAssertEqual(Progression.repeatReason(today: today(planDay: 2, sore: true), previous: previous, daysBetween: 1), .sore)
+    }
+
+    func testRepeatReasonSoreWinsOverASkippedDay() {
+        let previous = record(planDay: 2, minutes: 10, on: day(-3))
+        XCTAssertEqual(Progression.repeatReason(today: today(planDay: 2, sore: true), previous: previous, daysBetween: 3), .sore)
+    }
+
+    func testRepeatReasonSkippedDay() {
+        let previous = record(planDay: 2, minutes: 60, on: day(-2))
+        XCTAssertEqual(Progression.repeatReason(today: today(planDay: 2, sore: false), previous: previous, daysBetween: 2), .skippedDay)
+    }
+
+    func testRepeatReasonMissedTarget() {
+        let previous = record(planDay: 2, minutes: 30, on: day(-1))
+        XCTAssertEqual(Progression.repeatReason(today: today(planDay: 2, sore: false), previous: previous, daysBetween: 1), .missedTarget)
+    }
+
+    func testNoRepeatReasonWhenTheDayAdvanced() {
+        let previous = record(planDay: 2, minutes: 60, on: day(-1))
+        XCTAssertNil(Progression.repeatReason(today: today(planDay: 3, sore: false), previous: previous, daysBetween: 1))
+    }
+
+    func testNoRepeatReasonOnTheFirstDay() {
+        XCTAssertNil(Progression.repeatReason(today: today(planDay: 1, sore: nil), previous: nil, daysBetween: 0))
+    }
+
+    func testNoRepeatReasonWhenNoCauseStillHolds() {
+        // Same plan day, but the earlier card was filled afterwards: say nothing rather than something untrue.
+        let previous = record(planDay: 2, minutes: 60, on: day(-1))
+        XCTAssertNil(Progression.repeatReason(today: today(planDay: 2, sore: false), previous: previous, daysBetween: 1))
+    }
+
+    // MARK: - Level
+
+    func testLevelBoundaries() {
+        XCTAssertEqual(Progression.level(forXP: 0), 1)
+        XCTAssertEqual(Progression.level(forXP: 499), 1)
+        XCTAssertEqual(Progression.level(forXP: 500), 2)
+    }
 }

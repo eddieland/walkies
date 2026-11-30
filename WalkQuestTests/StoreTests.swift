@@ -9,14 +9,34 @@ final class StoreTests: XCTestCase {
     }()
 
     private let base = Date(timeIntervalSince1970: 1_800_000_000)
+    private var folder: URL!
     private var url: URL!
 
-    override func setUp() {
-        url = FileManager.default.temporaryDirectory.appendingPathComponent("walkquest-test-\(UUID().uuidString).json")
+    override func setUpWithError() throws {
+        // A folder per test, so a file set aside beside the save file is cleaned up too.
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("walkquest-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        url = folder.appendingPathComponent("walkquest.json")
     }
 
     override func tearDown() {
-        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func filesInFolder() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+    }
+
+    private func record(_ store: Store, _ offset: Int) -> DayRecord? {
+        store.todayRecord(now: noon(offset))
+    }
+
+    /// A store on Day 1 with the given minutes walked on day 0.
+    private func storeWithFirstDay(minutes: Int) -> Store {
+        let store = Store(url: url, calendar: calendar)
+        store.startIfFirstLaunch(now: noon(0))
+        if minutes > 0 { store.logBout(minutes: minutes, endingAt: noon(0)) }
+        return store
     }
 
     /// Noon on the day `offset` days from the base day.
@@ -79,5 +99,287 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(skipped?.minutes, 30)
         XCTAssertEqual(skipped?.planDay, 2)
         XCTAssertEqual(store.todayRecord(now: noon(2))?.minutes, 0)
+        // Today was held at Day 1 for the skipped day. Now it follows the filled-in day:
+        // that one is Day 2 and its 30 minutes miss the target, so today is Day 2 as well.
+        XCTAssertEqual(store.todayRecord(now: noon(2))?.planDay, 2)
+    }
+
+    // MARK: - Unreadable save file
+
+    func testUnreadableFileIsKeptAndNotOverwritten() throws {
+        let garbage = Data("not json at all".utf8)
+        try garbage.write(to: url)
+
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertTrue(store.state.days.isEmpty)
+        store.startIfFirstLaunch(now: noon(0))
+
+        let files = try filesInFolder()
+        XCTAssertEqual(files.count, 2)
+        let aside = try XCTUnwrap(files.first { $0.hasPrefix("walkquest-unreadable-") && $0.hasSuffix(".json") })
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent(aside)), garbage)
+
+        // The new file is a normal save, and loading it sets nothing else aside.
+        let relaunched = Store(url: url, calendar: calendar)
+        XCTAssertEqual(relaunched.state.days.map(\.planDay), [1])
+        XCTAssertEqual(try filesInFolder().count, 2)
+    }
+
+    func testFileInAnOlderShapeThatCannotDecodeIsKept() throws {
+        // Valid JSON, wrong shape: the same rule applies as for garbage.
+        let wrong = Data(#"{"days":"none"}"#.utf8)
+        try wrong.write(to: url)
+        let store = Store(url: url, calendar: calendar)
+        store.startIfFirstLaunch(now: noon(0))
+        let aside = try XCTUnwrap(try filesInFolder().first { $0.hasPrefix("walkquest-unreadable-") })
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent(aside)), wrong)
+    }
+
+    func testNoFileStartsEmptyAndSetsNothingAside() throws {
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertTrue(store.state.days.isEmpty)
+        XCTAssertEqual(try filesInFolder(), [])
+    }
+
+    /// Pins the save format as of the MVP work. Later fields must be optional so this keeps loading.
+    func testCurrentFormatFixtureStillLoads() throws {
+        let day0 = calendar.startOfDay(for: base).timeIntervalSinceReferenceDate
+        let day1 = day0 + 86_400
+        let fixture = """
+        {
+          "days": [
+            {
+              "date": \(day0),
+              "planDay": 1,
+              "bouts": [
+                {"id": "11111111-1111-1111-1111-111111111111", "start": \(day0 + 32_400), "end": \(day0 + 33_600)},
+                {"id": "22222222-2222-2222-2222-222222222222", "start": \(day0 + 50_400), "end": \(day0 + 51_600)}
+              ]
+            },
+            {
+              "date": \(day1),
+              "planDay": 2,
+              "bouts": [
+                {"id": "33333333-3333-3333-3333-333333333333", "start": \(day1 + 32_400), "end": \(day1 + 33_900)}
+              ],
+              "soreAtCheckIn": false
+            }
+          ],
+          "activeBoutStart": \(day1 + 43_200),
+          "answeredSuggestions": [
+            {"start": \(day1 + 36_000), "duration": 1500}
+          ]
+        }
+        """
+        try Data(fixture.utf8).write(to: url)
+
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertEqual(try filesInFolder(), ["walkquest.json"], "the fixture must load, not be set aside")
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2])
+        XCTAssertEqual(store.state.days[0].minutes, 40)
+        XCTAssertNil(store.state.days[0].soreAtCheckIn)
+        XCTAssertEqual(store.state.days[1].minutes, 25)
+        XCTAssertEqual(store.state.days[1].soreAtCheckIn, false)
+        XCTAssertEqual(store.state.days[1].bouts.first?.id, UUID(uuidString: "33333333-3333-3333-3333-333333333333"))
+        XCTAssertEqual(store.state.activeBoutStart, noon(1))
+        XCTAssertEqual(store.state.answeredSuggestions,
+                       [DateInterval(start: noon(1).addingTimeInterval(-7200), duration: 1500)])
+    }
+
+    // MARK: - Check-in
+
+    func testCheckInAdvancesAfterAMetDay() {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: false, now: noon(1))
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
+        XCTAssertEqual(record(store, 1)?.soreAtCheckIn, false)
+    }
+
+    func testCheckInHoldsAfterAMissedDay() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.checkIn(sore: false, now: noon(1))
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+    }
+
+    func testCheckInHoldsAfterASkippedDay() {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: false, now: noon(2))
+        XCTAssertEqual(record(store, 2)?.planDay, 1)
+    }
+
+    func testCheckInHoldsWhenSore() {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: true, now: noon(1))
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+        XCTAssertEqual(record(store, 1)?.soreAtCheckIn, true)
+    }
+
+    func testSecondCheckInTheSameDayIsIgnored() {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: true, now: noon(1))
+        store.checkIn(sore: false, now: noon(1).addingTimeInterval(3600))
+        XCTAssertEqual(store.state.days.count, 2)
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+        XCTAssertEqual(record(store, 1)?.soreAtCheckIn, true)
+    }
+
+    // MARK: - Changing the check-in answer
+
+    func testChangeCheckInFromSoreToFineAdvances() {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: true, now: noon(1))
+        store.logBout(minutes: 10, endingAt: noon(1))
+
+        store.changeCheckIn(sore: false, now: noon(1))
+
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
+        XCTAssertEqual(record(store, 1)?.soreAtCheckIn, false)
+        XCTAssertEqual(record(store, 1)?.minutes, 10, "today's walks stay")
+        XCTAssertEqual(Store(url: url, calendar: calendar).todayRecord(now: noon(1))?.planDay, 2, "and it is saved")
+    }
+
+    func testChangeCheckInFromFineToSoreHolds() {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: false, now: noon(1))
+        store.changeCheckIn(sore: true, now: noon(1))
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+        XCTAssertEqual(record(store, 1)?.soreAtCheckIn, true)
+    }
+
+    func testChangeCheckInOnTheFirstDayDoesNothing() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.changeCheckIn(sore: true, now: noon(0))
+        XCTAssertEqual(record(store, 0)?.planDay, 1)
+        XCTAssertNil(record(store, 0)?.soreAtCheckIn)
+    }
+
+    // MARK: - Timer
+
+    func testStopBoutFilesUnderTheDayItStarted() {
+        let store = storeWithFirstDay(minutes: 0)
+        let start = noon(0).addingTimeInterval(11.75 * 3600)  // 23:45
+        store.startBout(now: start)
+        store.checkIn(sore: false, now: noon(1))
+        store.stopBout(now: start.addingTimeInterval(30 * 60))  // 00:15 the next day
+
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(record(store, 0)?.minutes, 30)
+        XCTAssertEqual(record(store, 1)?.minutes, 0)
+    }
+
+    func testStopBoutCreditingMinutesCountsFromTheStart() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.startBout(now: noon(0))
+        store.stopBout(creditingMinutes: 25)
+
+        XCTAssertNil(store.state.activeBoutStart)
+        let bouts = record(store, 0)?.bouts ?? []
+        XCTAssertEqual(bouts.count, 1)
+        XCTAssertEqual(bouts.first?.start, noon(0))
+        XCTAssertEqual(bouts.first?.end, noon(0).addingTimeInterval(25 * 60))
+    }
+
+    func testStopBoutCreditingNothingRecordsNoWalk() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.startBout(now: noon(0))
+        store.stopBout(creditingMinutes: 0)
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(record(store, 0)?.bouts, [])
+    }
+
+    func testDiscardBoutAddsNothing() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.startBout(now: noon(0))
+        store.discardBout()
+
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(record(store, 0)?.bouts, [])
+        XCTAssertNil(Store(url: url, calendar: calendar).state.activeBoutStart, "and it is saved")
+    }
+
+    func testStopNeedsReview() {
+        let store = storeWithFirstDay(minutes: 0)  // Day 1: 20-minute walks, so the 90-minute floor applies
+        XCTAssertFalse(store.stopNeedsReview(now: noon(0)), "no timer running")
+
+        store.startBout(now: noon(0))
+        XCTAssertFalse(store.stopNeedsReview(now: noon(0).addingTimeInterval(90 * 60)))
+        XCTAssertTrue(store.stopNeedsReview(now: noon(0).addingTimeInterval(91 * 60)))
+    }
+
+    func testStopNeedsReviewWhenTheTimerStartedYesterday() {
+        let store = storeWithFirstDay(minutes: 0)
+        let start = noon(0).addingTimeInterval(11.75 * 3600)  // 23:45
+        store.startBout(now: start)
+        XCTAssertFalse(store.stopNeedsReview(now: start.addingTimeInterval(10 * 60)))
+        XCTAssertTrue(store.stopNeedsReview(now: start.addingTimeInterval(30 * 60)))
+    }
+
+    // MARK: - Deleting
+
+    func testDeleteBoutFlipsTargetMetAndXP() throws {
+        let store = storeWithFirstDay(minutes: 0)
+        store.logBout(minutes: 20, endingAt: noon(0))
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+        XCTAssertEqual(store.totalXP, 80 + 50 + 100)
+
+        let id = try XCTUnwrap(record(store, 0)?.bouts.last?.id)
+        store.deleteBout(id: id)
+
+        XCTAssertEqual(record(store, 0)?.targetMet, false)
+        XCTAssertEqual(store.totalXP, 40 + 25)
+    }
+
+    // MARK: - Late walks
+
+    func testLateWalkOnYesterdayAdvancesAnEmptyToday() {
+        let store = storeWithFirstDay(minutes: 20)  // Day 1 not met
+        store.checkIn(sore: false, now: noon(1))
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
+    }
+
+    func testLateWalkOnYesterdayLeavesTodayAloneOnceItHasAWalk() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.checkIn(sore: false, now: noon(1))
+        store.logBout(minutes: 5, endingAt: noon(1))
+
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+    }
+
+    func testLateWalkOnYesterdayStillHoldsWhenSore() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.checkIn(sore: true, now: noon(1))
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+    }
+
+    func testTimerLeftRunningOverMidnightAdvancesTodayWhenStopped() {
+        let store = storeWithFirstDay(minutes: 20)
+        let start = noon(0).addingTimeInterval(11.5 * 3600)  // 23:30
+        store.startBout(now: start)
+        store.checkIn(sore: false, now: noon(1))
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+
+        store.stopBout(creditingMinutes: 20)
+
+        XCTAssertEqual(record(store, 0)?.minutes, 40)
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
+    }
+
+    func testWalkOnAnOlderDayDoesNotRecomputeToday() {
+        let store = storeWithFirstDay(minutes: 20)   // day 0: Day 1 missed
+        store.checkIn(sore: false, now: noon(1))     // day 1: Day 1 again
+        store.logBout(minutes: 40, endingAt: noon(1))
+        store.checkIn(sore: false, now: noon(2))     // day 2: Day 2
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        XCTAssertEqual(record(store, 2)?.planDay, 2)
     }
 }

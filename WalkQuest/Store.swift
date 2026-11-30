@@ -82,6 +82,45 @@ final class Store {
         add(Bout(start: start, end: now))
     }
 
+    /// True when the running timer looks forgotten, so Stop should ask before crediting it.
+    func stopNeedsReview(now: Date = .now) -> Bool {
+        guard let start = state.activeBoutStart else { return false }
+        let startDay = calendar.startOfDay(for: start)
+        // The walk is filed under the day it started, so that day's plan sets what is plausible.
+        let record = state.days.first { $0.date == startDay } ?? state.days.max { $0.date < $1.date }
+        let planned = record?.plan.boutMinutes ?? Plan.plan(for: 1).boutMinutes
+        return Progression.timerNeedsReview(
+            elapsedMinutes: now.timeIntervalSince(start) / 60,
+            plannedWalkMinutes: planned,
+            startedOnEarlierDay: startDay < calendar.startOfDay(for: now))
+    }
+
+    /// Stops the timer but credits only the given length, counted from when it started.
+    func stopBout(creditingMinutes minutes: Int) {
+        guard let start = state.activeBoutStart else { return }
+        guard minutes > 0 else { return discardBout() }
+        state.activeBoutStart = nil
+        add(Bout(start: start, end: start.addingTimeInterval(Double(minutes) * 60)))
+    }
+
+    /// Stops the timer without recording a walk.
+    func discardBout() {
+        guard state.activeBoutStart != nil else { return }
+        state.activeBoutStart = nil
+        save()
+    }
+
+    /// Changes this morning's answer and works out today's plan day again. Today's walks stay.
+    /// Does nothing on the first day, when there was no check-in.
+    func changeCheckIn(sore: Bool, now: Date = .now) {
+        let today = calendar.startOfDay(for: now)
+        guard let i = state.days.firstIndex(where: { $0.date == today }),
+              previousRecord(before: state.days[i]) != nil else { return }
+        state.days[i].soreAtCheckIn = sore
+        recomputePlanDay(at: i)
+        save()
+    }
+
     /// For bouts done without the timer running.
     func logBout(minutes: Int, endingAt end: Date = .now) {
         add(Bout(start: end.addingTimeInterval(-Double(minutes) * 60), end: end))
@@ -132,17 +171,58 @@ final class Store {
             let planDay = Progression.planDay(after: previous, daysSinceLast: gap, sore: false)
             state.days.append(DayRecord(date: day, planDay: planDay, bouts: [bout]))
         }
+        recomputeLatestAfterWalk(on: day)
         save()
+    }
+
+    /// A walk logged late for the day before the latest one can change whether the latest day
+    /// advances. Only while the latest day has no walks, so a target never moves under her feet.
+    private func recomputeLatestAfterWalk(on day: Date) {
+        guard let latest = state.days.indices.max(by: { state.days[$0].date < state.days[$1].date }),
+              state.days[latest].bouts.isEmpty,
+              state.days[latest].soreAtCheckIn != nil,
+              previousRecord(before: state.days[latest])?.date == day else { return }
+        recomputePlanDay(at: latest)
+    }
+
+    /// Sets a record's plan day from the record before it and its own check-in answer.
+    private func recomputePlanDay(at index: Int) {
+        let record = state.days[index]
+        guard let previous = previousRecord(before: record) else { return }
+        let gap = calendar.dateComponents([.day], from: previous.date, to: record.date).day ?? 1
+        state.days[index].planDay = Progression.planDay(
+            after: previous, daysSinceLast: gap, sore: record.soreAtCheckIn ?? false)
     }
 
     // MARK: - Persistence
 
     private func load() {
-        guard let data = try? Data(contentsOf: url) else { return }
+        guard FileManager.default.fileExists(atPath: url.path) else { return }  // first launch
         do {
-            state = try JSONDecoder().decode(GameState.self, from: data)
+            state = try JSONDecoder().decode(GameState.self, from: Data(contentsOf: url))
         } catch {
-            print("WalkQuest: couldn't decode saved state: \(error)")
+            print("WalkQuest: couldn't read saved state: \(error)")
+            setAsideUnreadableFile()
+        }
+    }
+
+    /// Moves a save file that can't be read out of the way, so the next save doesn't destroy it.
+    private func setAsideUnreadableFile() {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let folder = url.deletingLastPathComponent()
+        let stamp = formatter.string(from: .now)
+        let names = ["walkquest-unreadable-\(stamp).json",
+                     "walkquest-unreadable-\(stamp)-\(UUID().uuidString).json"]
+        for name in names {
+            do {
+                try FileManager.default.moveItem(at: url, to: folder.appendingPathComponent(name))
+                print("WalkQuest: kept the unreadable file as \(name)")
+                return
+            } catch {
+                print("WalkQuest: couldn't set the unreadable file aside as \(name): \(error)")
+            }
         }
     }
 

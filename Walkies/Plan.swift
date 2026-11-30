@@ -48,9 +48,12 @@ struct Programme {
 
     private var lastTableTotal: Int { table.last?.totalMinutes ?? capMinutes }
 
-    /// The first day whose total is the cap. From this day on the programme is steady.
+    /// The first day whose total has stopped growing. From this day on the programme is steady.
+    /// That is the day the ramp reaches the cap, or the table's last day when there is no ramp.
     var firstSteadyDay: Int {
         let toGo = max(0, capMinutes - lastTableTotal)
+        // A programme with no step never grows past its table.
+        guard rampStepMinutes > 0 else { return table.count }
         return table.count + Int((Double(toGo) / Double(rampStepMinutes)).rounded(.up))
     }
 
@@ -72,11 +75,13 @@ struct Programme {
 
     /// What comes after a full card on the given day.
     func next(after day: Int) -> Next {
-        let day = max(day, 1)
+        let day = min(max(day, 1), Int.max - 1)
         if day < table.count { return .tableDay(day + 1) }
         let today = plan(for: day), tomorrow = plan(for: day + 1)
-        if tomorrow.totalMinutes == today.totalMinutes, phase(for: day) == .steady { return .same }
-        if phase(for: day + 1) == .steady { return .reachesCap(minutes: tomorrow.totalMinutes) }
+        if phase(for: day + 1) == .steady {
+            // A table that ends on the cap has nothing bigger to promise either.
+            return tomorrow.totalMinutes == today.totalMinutes ? .same : .reachesCap(minutes: tomorrow.totalMinutes)
+        }
         return .adds(minutes: tomorrow.totalMinutes - today.totalMinutes, finishedTable: day == table.count)
     }
 }

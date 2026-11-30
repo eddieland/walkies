@@ -79,6 +79,13 @@ final class Store {
         todayRecord(now: now) == nil && !state.days.isEmpty
     }
 
+    /// False once the plan has stopped growing: sore or not, the next card has the same target,
+    /// so the check-in must not say the answer decides it.
+    var checkInCanChangeTarget: Bool {
+        guard let latest = latestRecord else { return true }
+        return Plan.phase(for: latest.planDay) != .steady
+    }
+
     /// Minutes today, including a bout that's running right now.
     func minutesToday(now: Date = .now) -> Double {
         let done = todayRecord(now: now)?.minutes ?? 0

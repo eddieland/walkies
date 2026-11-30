@@ -44,7 +44,7 @@ Opened when a timer looks forgotten and she chooses to change its length.
 - Closing the sheet leaves the timer running.
 
 ## Behind the check-in
-Today shows its ribbon and one line on the gingham: "Answer one question to set today's target." No system symbol, no second sunrise.
+Today shows its ribbon and one line on the gingham: "Answer one question to set today's target." On the full plan the answer no longer sets the target, so the line reads "Answer one question to start today's card." No system symbol, no second sunrise.
 
 ## States to check
 - Check-in and log in light, Dark Mode and a large text size.

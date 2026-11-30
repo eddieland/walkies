@@ -138,7 +138,10 @@ struct TodayView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                Text("Answer one question to set today's target.")
+                // On the full plan the answer no longer sets the target, so the line doesn't say it does.
+                Text(store.checkInCanChangeTarget
+                     ? "Answer one question to set today's target."
+                     : "Answer one question to start today's card.")
                     .font(theme.body(.title3, weight: .bold))
                     .foregroundStyle(theme.onGround)
                     .padding(.top, 20)

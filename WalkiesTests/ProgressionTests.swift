@@ -137,7 +137,26 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(short.phase(for: 3), .steady)
         XCTAssertEqual(short.plan(for: 3).totalMinutes, 30)
         XCTAssertEqual(short.next(after: 1), .tableDay(2))
+        // The table's last day is already the cap, so a full card there promises nothing bigger.
+        XCTAssertEqual(short.next(after: 2), .same)
         XCTAssertEqual(short.next(after: 3), .same)
+    }
+
+    func testAProgrammeWithNoStepHoldsAtItsLastTableDay() {
+        let flat = Programme(name: "Flat", table: [
+            DayPlan(day: 1, totalMinutes: 20, bouts: 1, note: nil),
+            DayPlan(day: 2, totalMinutes: 30, bouts: 1, note: nil),
+        ], rampStepMinutes: 0, capMinutes: 60, longestBoutMinutes: 30)
+        XCTAssertEqual(flat.firstSteadyDay, 2)
+        XCTAssertEqual(flat.plan(for: 3).totalMinutes, 30)
+        XCTAssertEqual(flat.plan(for: 400).totalMinutes, 30)
+        XCTAssertEqual(flat.phase(for: 2), .buildUp(day: 2, of: 2))
+        XCTAssertEqual(flat.phase(for: 3), .steady)
+        XCTAssertEqual(flat.next(after: 2), .same)
+    }
+
+    func testWhatAFullCardLeadsToHasNoUpperBound() {
+        XCTAssertEqual(Plan.next(after: Int.max), .same)
     }
 
     func testARampStepThatOvershootsStopsAtTheCap() {

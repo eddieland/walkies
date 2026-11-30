@@ -544,4 +544,53 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.plannedBoutMinutes(on: noon(2)), 25)
         XCTAssertEqual(store.plannedBoutMinutes(on: noon(5)), 25, "no record that day: the latest day's plan")
     }
+
+    // MARK: - After the build-up
+
+    /// Fills the card and checks in fine each day until today is the given plan day.
+    /// Returns the store and today's offset from the base day.
+    private func storeOnPlanDay(_ planDay: Int) -> (Store, Int) {
+        let store = Store(url: url, calendar: calendar)
+        store.startIfFirstLaunch(now: noon(0))
+        var today = 0
+        while let latest = store.latestRecord, latest.planDay < planDay {
+            store.logBout(minutes: latest.plan.totalMinutes, endingAt: noon(today))
+            today += 1
+            store.checkIn(sore: false, now: noon(today))
+        }
+        return (store, today)
+    }
+
+    func testFullCardsCarryOnPastTheBuildUpToTheCap() {
+        let (store, today) = storeOnPlanDay(17)
+
+        XCTAssertEqual(today, 16, "one plan day per calendar day, with nothing to stop it at the table's end")
+        XCTAssertEqual(store.state.days.map(\.planDay), Array(1...17))
+        XCTAssertEqual(store.state.days.suffix(4).map(\.plan.totalMinutes), [225, 240, 240, 240])
+        XCTAssertEqual(store.streak(now: noon(today)), 16)
+    }
+
+    func testCheckInStopsDecidingTheTargetAtTheCap() throws {
+        XCTAssertTrue(Store(url: url, calendar: calendar).checkInCanChangeTarget, "nothing recorded yet")
+
+        let (store, today) = storeOnPlanDay(14)
+        XCTAssertTrue(store.checkInCanChangeTarget, "Day 14 is the last day still growing")
+
+        store.logBout(minutes: 225, endingAt: noon(today))
+        store.checkIn(sore: false, now: noon(today + 1))
+        XCTAssertEqual(record(store, today + 1)?.plan.totalMinutes, 240)
+        XCTAssertFalse(store.checkInCanChangeTarget)
+
+        // Sore at the cap: the plan day holds, but the target is the same and there is nothing to explain.
+        store.logBout(minutes: 240, endingAt: noon(today + 1))
+        store.checkIn(sore: true, now: noon(today + 2))
+        let held = try XCTUnwrap(record(store, today + 2))
+        XCTAssertEqual(held.planDay, 15)
+        XCTAssertEqual(held.plan.totalMinutes, 240)
+        XCTAssertNil(store.repeatReason(for: held))
+
+        store.changeCheckIn(sore: false, now: noon(today + 2))
+        XCTAssertEqual(record(store, today + 2)?.planDay, 16)
+        XCTAssertEqual(record(store, today + 2)?.plan.totalMinutes, 240)
+    }
 }

@@ -556,7 +556,7 @@
       "name": "Plan pill",
       "kind": "chip",
       "refersTo": "pill-plan",
-      "description": "States the day and plan. Not tappable.",
+      "description": "States the day and plan. Tapping it opens a menu to change this morning's check-in answer.",
       "html": "<span class=\"ds-pill-plan\">Day 5 of 9 · three 30-minute walks</span>",
       "css": ".ds-pill-plan { display: inline-block; padding: 5px 12px; font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 15px; font-weight: 700; color: #6B1230; background: #FFF4EC; border: 2px solid #6B1230; border-radius: 999px; }"
     },

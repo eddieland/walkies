@@ -465,6 +465,21 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(record(store, 2)?.planDay, 2)
     }
 
+    func testRepeatReasonForADayUsesTheGapBetweenRecords() throws {
+        // Day 0 met, then nothing until day 2: the skipped day is the cause, not the card.
+        let skipped = storeWithFirstDay(minutes: 40)
+        skipped.checkIn(sore: false, now: noon(2))
+        XCTAssertEqual(skipped.repeatReason(for: try XCTUnwrap(record(skipped, 2))), .skippedDay)
+        XCTAssertNil(skipped.repeatReason(for: try XCTUnwrap(record(skipped, 0))))
+
+        try? FileManager.default.removeItem(at: url)
+        let missed = storeWithFirstDay(minutes: 10)
+        missed.checkIn(sore: false, now: noon(1))
+        XCTAssertEqual(missed.repeatReason(for: try XCTUnwrap(record(missed, 1))), .missedTarget)
+        missed.changeCheckIn(sore: true, now: noon(1))
+        XCTAssertEqual(missed.repeatReason(for: try XCTUnwrap(record(missed, 1))), .sore)
+    }
+
     func testAWalkCanBeLoggedFromTheStartOfYesterdayUpToNow() {
         let store = Store(url: url, calendar: calendar)
         let now = noon(3).addingTimeInterval(90 * 60)

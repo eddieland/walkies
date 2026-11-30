@@ -24,7 +24,7 @@ Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. St
 
 ## Layout, top to bottom
 1. Ribbon title "Today", with the + button for logging a walk by hand.
-2. A pill with the day and plan, such as "Day 4 · four 15-minute walks".
+2. A pill with the day and plan, such as "Day 4 · four 15-minute walks". It opens a small menu to change this morning's check-in answer. Under it, one short line when there is something to say: why the day repeats, the day's note, or what comes next once the card is full.
 3. The card: large minutes numeral, "of 60 minutes walked", a candy-striped bar with a star marker, then one stamp slot per planned walk.
 4. Start walk button, which becomes Stop with a running timer.
 5. Three tiles: Level, Day streak, Steps.
@@ -37,6 +37,12 @@ Everything fits one screen without scrolling on an iPhone 18 Pro Max at the defa
 - Finishing a walk stamps its slot with a press-and-settle bounce and a haptic. Each stamp gets a different motif (bow, star, heart, sparkle).
 - Filling the card triggers one bigger celebration.
 - One motion rule for everything, and a plain crossfade when Reduce Motion is on.
+
+## Stopping a forgotten timer
+- Stop asks before crediting a timer that looks forgotten: keep all the minutes, change the length (the log sheet in timer mode), or discard the walk. Closing the dialog leaves the timer running.
+- Pressing and holding Stop offers "Discard walk" at any time.
+- The gold bow and the "Card complete!" badge follow the recorded walks, so a timer left running never shows a complete card.
+- If the day changes while the app is open, the morning question appears straight away.
 
 ## States to design
 - Before the morning check-in, no walks yet, mid-walk, a partial walk under the 90% threshold, target met, and a repeated day.

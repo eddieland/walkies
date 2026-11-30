@@ -127,7 +127,7 @@ components:
     backgroundColor: "{colors.gold}"
     textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
-    padding: "7px 14px"
+    padding: "7px 12px"
 ---
 
 # Design System: WalkQuest
@@ -256,14 +256,15 @@ Pieces look like stickers: solid fill, one outline, rounded.
 
 ### Buttons
 - **Start walk** (main button): full width, 64 tall, fully rounded, with the bow before the words in the display font. A 3 line in the card colour runs just inside its edge, and it sits on a slab. Garnet in light appearance, pink in dark.
-- **Stop:** the same button in Ribbon Red with white words, a stop square, and the running time.
+- **Stop:** the same button in Ribbon Red with white words, a stop square, and the running time. If the timer looks forgotten (it started on an earlier day, or ran past 90 minutes and twice the planned walk), Stop asks first with a standard iOS dialog: keep all the minutes, change the length, or discard the walk. Pressing and holding Stop offers "Discard walk" at any time.
 - **Pressed:** the button drops 5 onto its slab with the bounce, then springs back.
 - **Round + button:** a 46 cream circle with a 3 outline and a heavy plus. Used for "Log a walk" in the top corner.
 - **Small buttons inside a card** (used on the suggestion card): fully rounded, 44 tall. The yes button is filled garnet with cream words; the second choice is an outline only; the "no" choice is plain words.
 
 ### Chips
-- **Plan pill:** cream, 2 outline, bold body text, such as "Day 5 of 9 · three 30-minute walks". It states a fact and is not tappable.
-- **"Card complete!" badge:** yellow pill with a 2.5 garnet outline, display font, tilted 7 degrees over the top right corner of the card with a white sparkle on its corner. It pops in when the target is met.
+- **Plan pill:** cream, 2 outline, bold body text, such as "Day 5 of 9 · three 30-minute walks", with a small down chevron. Tapping it opens a small menu that states this morning's check-in answer and has one action to change it, like the stamp menu. On the very first day there was no check-in, so the pill has no chevron and no menu. At large text the words wrap and the pill becomes a rounded box (16 corners).
+- **Line under the pill:** one short line in body small, straight on the gingham. It says why a day repeats ("Day 5 again because you were sore.", "You missed a day, so it's Day 5 again.", "Yesterday's card wasn't full, so Day 5 gets another go."), followed by the day's note if it has one. Once the card is full it says "Card complete. Day 6 is next." instead.
+- **"Card complete!" badge:** yellow pill with a 2.5 garnet outline, display font, tilted 7 degrees over the top right corner of the card with a white sparkle on its top left corner. It sits to the right of the bow and never touches it: its words do not grow with the text size, and they shrink on a narrow phone. It pops in, and the bow turns yellow, when the recorded walks fill the card. A walk still being timed does not count until it is stopped.
 
 ### Cards / Containers
 - **Stamp card:** cream, scalloped top edge, 28 bottom corners, 3 outline, 6 slab. A bow sits on the middle of the top edge, half above the card; it is red, and turns yellow when the card is complete.

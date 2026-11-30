@@ -21,7 +21,7 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 ## Commands
 - Generate: `xcodegen generate`
 - Redraw the app icons (on the Mac, after changing theme colours): `swiftc -parse-as-library WalkQuest/Theme.swift WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
-- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
+- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
 - Test: `xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
 
 ## Working alongside other sessions

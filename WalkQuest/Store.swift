@@ -41,6 +41,14 @@ final class Store {
         state.days.max { $0.date < $1.date }
     }
 
+    /// Why the given day repeats the plan day before it, or nil when it doesn't.
+    /// Counts the days between the two records with the store's own calendar.
+    func repeatReason(for record: DayRecord) -> Progression.RepeatReason? {
+        guard let previous = previousRecord(before: record) else { return nil }
+        let gap = calendar.dateComponents([.day], from: previous.date, to: record.date).day ?? 1
+        return Progression.repeatReason(today: record, previous: previous, daysBetween: gap)
+    }
+
     /// Length of one planned walk on the given date's day, or on the latest day if that day has no record.
     func plannedBoutMinutes(on date: Date = .now) -> Int {
         let day = calendar.startOfDay(for: date)
@@ -318,7 +326,14 @@ extension Store {
                              soreAtCheckIn: false)
         }
 
-        var days = [
+        // "repeat" is a morning after a card that wasn't filled, so today is the same plan day again.
+        var days = scenario == "repeat" ? [
+            past(5, planDay: 1, [20, 20]),
+            past(4, planDay: 2, [20, 20, 20]),
+            past(3, planDay: 3, [25, 25, 25]),
+            past(2, planDay: 4, [30, 30]),
+            past(1, planDay: 5, [30, 22]),
+        ] : [
             past(5, planDay: 1, [20, 8]),
             past(4, planDay: 1, [20, 20]),
             past(3, planDay: 2, [20, 20, 20]),
@@ -327,7 +342,7 @@ extension Store {
         ]
         let walked: [Int]
         switch scenario {
-        case "fresh", "overrun", "timer": walked = []
+        case "fresh", "overrun", "timer", "repeat": walked = []
         case "walking": walked = [30]
         case "done": walked = [30, 31, 30]
         default: walked = [30, 22]

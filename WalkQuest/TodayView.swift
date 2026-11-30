@@ -15,6 +15,8 @@ struct TodayView: View {
     /// Opens the log sheet in timer mode, to credit a timer that ran too long with its real length.
     @State private var changingTimerLength = DemoMode.scenario == "timer"
     @State private var adjusting: WalkSuggestion?
+    /// Minutes on a timer that looks forgotten, while Stop is asking what to do with it.
+    @State private var reviewingStop: Int?
     /// Refreshed when the app comes to the foreground, so the check-in appears on a new day.
     @State private var foregroundedAt = Date.now
 
@@ -36,6 +38,23 @@ struct TodayView: View {
         .sheet(isPresented: checkInBinding) {
             CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
         }
+        .confirmationDialog(
+            "That's a long walk",
+            isPresented: Binding(get: { reviewingStop != nil }, set: { if !$0 { reviewingStop = nil } }),
+            titleVisibility: .visible,
+            presenting: reviewingStop
+        ) { minutes in
+            Button("Keep all \(minutes) minutes") {
+                withAnimation(motion) { store.stopBout() }
+            }
+            Button("Change the length") { changingTimerLength = true }
+            Button("Discard walk", role: .destructive) {
+                withAnimation(motion) { store.discardBout() }
+            }
+            Button("Keep walking", role: .cancel) {}
+        } message: { minutes in
+            Text("The timer has run for \(Self.spokenLength(minutes: minutes)). Was it all one walk?")
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
             foregroundedAt = .now
@@ -43,6 +62,10 @@ struct TodayView: View {
             store.startIfFirstLaunch()
             Task { await health.refresh() }
         }
+    }
+
+    private static func spokenLength(minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
     }
 
     private var checkInBinding: Binding<Bool> {
@@ -63,6 +86,7 @@ struct TodayView: View {
                     StampCardView(
                         minutes: store.minutesToday(now: now),
                         target: today.plan.totalMinutes,
+                        complete: today.targetMet,
                         slots: StampCard.slots(for: today.plan, bouts: today.bouts, walking: walking),
                         onDelete: { id in withAnimation(motion) { store.deleteBout(id: id) } }
                     )
@@ -102,15 +126,32 @@ struct TodayView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
+            // This shows when the day changes with the app open, so ask the morning question now
+            // instead of waiting for the next time the app comes to the front.
+            .onAppear { foregroundedAt = .now }
         }
     }
 
     // MARK: - Header
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 12) {
             RibbonTitle(text: "Today")
-            Spacer()
+            Spacer(minLength: 0)
+            // Sparkles sit in the gap between the ribbon and the + button, clear of the plan pill.
+            // They go when large text leaves no gap.
+            ViewThatFits(in: .horizontal) {
+                ZStack {
+                    Sparkle().frame(width: 15, height: 15).position(x: 8, y: 12)
+                    Sparkle().frame(width: 12, height: 12).position(x: 61, y: 9)
+                    Sparkle().frame(width: 22, height: 22).position(x: 40, y: 37)
+                }
+                .foregroundStyle(theme.paper)
+                .frame(width: 68, height: 50)
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .layoutPriority(-1)
+            .accessibilityHidden(true)
             Button {
                 showingLog = true
             } label: {
@@ -123,23 +164,25 @@ struct TodayView: View {
 
     private func planSummary(_ today: DayRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 0) {
-                Text(planLine(today))
-                    .font(theme.body(.subheadline, weight: .bold))
-                    .foregroundStyle(theme.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(theme.card))
-                    .overlay(Capsule().strokeBorder(theme.outline, lineWidth: 2))
-                Spacer(minLength: 8)
-                ZStack {
-                    Sparkle().frame(width: 22, height: 22).offset(x: -84, y: -24)
-                    Sparkle().frame(width: 12, height: 12).offset(x: -60, y: -2)
-                    Sparkle().frame(width: 15, height: 15).offset(x: -108, y: 4)
+            if store.previousRecord(before: today) != nil {
+                let sore = today.soreAtCheckIn == true
+                Menu {
+                    Section(sore ? "This morning: still sore" : "This morning: feeling fine") {
+                        Button(sore ? "Change to feeling fine" : "Change to still sore") {
+                            withAnimation(motion) { store.changeCheckIn(sore: !sore) }
+                        }
+                    }
+                } label: {
+                    planPill(today, menu: true)
+                        // A full-height tap target without making the row taller.
+                        .padding(.vertical, 7)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -7)
                 }
-                .foregroundStyle(theme.paper)
-                .frame(width: 1, height: 1)
-                .accessibilityHidden(true)
+                .buttonStyle(.plain)
+                .accessibilityHint("Changes this morning's answer")
+            } else {
+                planPill(today, menu: false)
             }
             if let detail = planDetail(today) {
                 Text(detail)
@@ -148,6 +191,23 @@ struct TodayView: View {
                     .padding(.leading, 4)
             }
         }
+    }
+
+    private func planPill(_ today: DayRecord, menu: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(planLine(today))
+            if menu {
+                Image(systemName: "chevron.down")
+                    .font(theme.body(.caption, weight: .heavy))
+                    .accessibilityHidden(true)
+            }
+        }
+        .font(theme.body(.subheadline, weight: .bold))
+        .foregroundStyle(theme.ink)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 16).fill(theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(theme.outline, lineWidth: 2))
     }
 
     private func planLine(_ today: DayRecord) -> String {
@@ -165,12 +225,17 @@ struct TodayView: View {
         return formatter
     }()
 
+    /// One line under the pill: what comes next once the card is full, or why this day is a repeat.
     private func planDetail(_ today: DayRecord) -> String? {
+        if today.targetMet {
+            return "Card complete. Day \(today.planDay + 1) is next."
+        }
         var parts: [String] = []
-        if let previous = store.previousRecord(before: today), previous.planDay == today.planDay {
-            parts.append(today.soreAtCheckIn == true
-                         ? "Repeating this day because you were sore."
-                         : "Repeating this day to lock it in.")
+        switch store.repeatReason(for: today) {
+        case .sore: parts.append("Day \(today.planDay) again because you were sore.")
+        case .skippedDay: parts.append("You missed a day, so it's Day \(today.planDay) again.")
+        case .missedTarget: parts.append("Yesterday's card wasn't full, so Day \(today.planDay) gets another go.")
+        case nil: break
         }
         if let note = today.plan.note { parts.append(note) }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
@@ -183,7 +248,11 @@ struct TodayView: View {
         if let start = store.state.activeBoutStart {
             let elapsed = Duration.seconds(max(0, now.timeIntervalSince(start)))
             Button {
-                withAnimation(motion) { store.stopBout() }
+                if store.stopNeedsReview() {
+                    reviewingStop = Int(Date.now.timeIntervalSince(start) / 60)
+                } else {
+                    withAnimation(motion) { store.stopBout() }
+                }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "stop.fill")
@@ -192,6 +261,11 @@ struct TodayView: View {
                 }
             }
             .buttonStyle(StickerButtonStyle(fill: theme.accent, label: theme.onAccent))
+            .contextMenu {
+                Button("Discard walk", systemImage: "trash", role: .destructive) {
+                    withAnimation(motion) { store.discardBout() }
+                }
+            }
         } else {
             Button {
                 withAnimation(motion) { store.startBout() }
@@ -245,11 +319,15 @@ struct TodayView: View {
 struct StampCardView: View {
     let minutes: Double
     let target: Int
+    /// True once the recorded walks fill the card. A walk still being timed doesn't count yet.
+    let complete: Bool
     let slots: [StampSlot]
     let onDelete: (UUID) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let bowWidth: CGFloat = 66
 
     private var progress: Double {
         target > 0 ? min(minutes / Double(target), 1) : 0
@@ -317,28 +395,44 @@ struct StampCardView: View {
             }
         }
         .overlay(alignment: .top) {
-            Bow(fill: met ? theme.gold : theme.accent, stroke: theme.outline, lineWidth: 2.5)
-                .frame(width: 66)
+            Bow(fill: complete ? theme.gold : theme.accent, stroke: theme.outline, lineWidth: 2.5)
+                .frame(width: Self.bowWidth)
                 .offset(y: -18)
         }
-        .overlay(alignment: .topTrailing) {
-            if met {
-                Text("Card complete!")
-                    .font(theme.display(16, relativeTo: .callout))
-                    .foregroundStyle(theme.ink)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(theme.gold))
-                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2.5))
-                    .overlay(alignment: .topLeading) {
-                        Sparkle().fill(theme.paper).frame(width: 16, height: 16).offset(x: -8, y: -8)
+        .overlay(alignment: .top) {
+            // The badge gets the stretch of the top edge to the right of the bow, plus a little
+            // overhang past the corner, and shrinks its words before it would reach the bow.
+            HStack(spacing: 0) {
+                Color.clear.frame(maxWidth: .infinity)
+                Color.clear.frame(width: Self.bowWidth + 20)
+                ZStack(alignment: .topTrailing) {
+                    Color.clear
+                    if complete {
+                        Text("Card complete!")
+                            .font(theme.display(16, relativeTo: .callout))
+                            .dynamicTypeSize(...DynamicTypeSize.large)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .foregroundStyle(theme.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(theme.gold))
+                            .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2.5))
+                            .overlay(alignment: .topLeading) {
+                                Sparkle().fill(theme.paper).frame(width: 14, height: 14).offset(x: 0, y: -9)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            .rotationEffect(.degrees(7))
+                            .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
                     }
-                    .rotationEffect(.degrees(7))
-                    .offset(x: 6, y: -6)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.trailing, -10)
             }
+            .frame(height: 1, alignment: .top)
+            .offset(y: -4)
         }
-        .animation(theme.motion(reduced: reduceMotion), value: met)
+        .animation(theme.motion(reduced: reduceMotion), value: complete)
     }
 
     private var columns: [GridItem] {

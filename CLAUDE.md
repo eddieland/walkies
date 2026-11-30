@@ -1,12 +1,12 @@
 # Walkies
 
-SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend). Gamifies a walking build-up. Product context lives in `PRODUCT.md`.
+SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend). Gamifies daily walking: a 7-day build-up, then it carries on for good. Product context lives in `PRODUCT.md`.
 
 The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: folders, targets, the scheme, the bundle ID (`com.eddieland.walkies`) and the saved file (`walkies.json`).
 
 ## Layout
 - `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and not committed. Run `xcodegen generate` after adding or removing files.
-- `Walkies/Plan.swift`: plan data (the build-up table plus the ramp that follows it).
+- `Walkies/Plan.swift`: the plan as a `Programme` value (the 7-day build-up table, the ramp after it and the cap), plus the phase rule (build-up, ramp, steady). Nothing outside this file knows the table's length or the ramp numbers.
 - `Walkies/Progression.swift`: pure game rules (advance/repeat, XP, level, streak). Keep it free of I/O and UI.
 - `Walkies/Store.swift`: `@Observable` state persisted as JSON in Application Support.
 - `Walkies/Health.swift`: HealthKit reads (steps today, walking workouts).
@@ -25,7 +25,7 @@ The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: 
 ## Commands
 - Generate: `xcodegen generate`
 - Redraw the app icons (on the Mac, after changing theme colours): `swiftc -parse-as-library Walkies/Theme.swift Walkies/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
-- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat`, e.g. `xcrun simctl launch booted com.eddieland.walkies -demo mid`. Uses a throwaway file, not real data.
+- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat|graduate|ramp|steady`, e.g. `xcrun simctl launch booted com.eddieland.walkies -demo mid`. The last three show life after the build-up: `graduate` is a full card on Day 7, `ramp` is Day 9 with the target still growing, `steady` is a month into the 4-hour cap. Uses a throwaway file, not real data.
 - Test: `xcodebuild test -scheme Walkies -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' -derivedDataPath build/dd` (check names with `xcrun simctl list devices available`)
 
 ## Working alongside other sessions

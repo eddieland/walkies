@@ -25,9 +25,10 @@ Your progress is stored on the phone only. Deleting the app erases it; installin
 
 ## How the rules work
 
-- **The plan:** each plan day has a total number of minutes, split into walks of equal length. After the build-up table ends, the total grows by 15 minutes a day up to 4 hours, in walks of 60 minutes or less.
+- **The plan:** each plan day has a total number of minutes, split into walks of equal length. The build-up is 7 days: 40, 60, 75, 60, 90, 120 and 120 minutes. After Day 7 the total grows by 15 minutes a day, in walks of 60 minutes or less, until it reaches 4 hours on Day 15. From then on it is 4 hours every day, and the app keeps going for as long as you use it.
+- **What the pill says:** "Day 5 of 7" during the build-up, "Day 9" while the total is still growing, and "Full plan" at 4 hours.
 - **Minutes count, steps don't.** A walk counts as full at 90% of its planned length, and the day's card is complete at 90% of the day's total. The step count from Apple Health is shown for reference only.
-- **Check-in each morning:** you move up a day if yesterday's card was complete and nothing still aches. You repeat the day if your shins or feet are still sore, if yesterday's card wasn't complete, or if you skipped a day. The app says which one it was.
+- **Check-in each morning:** you move up a day if yesterday's card was complete and nothing still aches. You repeat the day if your shins or feet are still sore, if yesterday's card wasn't complete, or if you skipped a day. The app says which one it was. On the full plan a repeat is the same 4 hours, so the app says nothing about it.
 - **Changing your answer:** from the second day on, tap the plan pill on the Today screen to switch the check-in answer. Today's day is worked out again; walks already done today stay.
 - **Timer:** Start and Stop record a walk. If the timer was started on an earlier day, or ran longer than both 90 minutes and twice the planned walk, Stop asks whether to keep it, change the length or discard it.
 - **Logging by hand:** **+** adds a walk for today or yesterday, in whole minutes. A walk added to yesterday can still move today up a day, as long as today has no walks yet.

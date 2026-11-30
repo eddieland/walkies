@@ -26,7 +26,7 @@ The sheets are part of the stamp-rally world on Today, not a separate stock form
 1. Ribbon "Morning check-in" and the stamp.
 2. Card: the question in bold body text, then "Tired muscles don't count." in the quieter green.
 3. "Feeling fine" as the filled in-card button and "Still sore" as the outlined one, both full width and at least 44 tall.
-4. Under the buttons, one line that says what "Still sore" does: "If you're still sore, today repeats Day N."
+4. Under the buttons, one line that says what "Still sore" does: "If you're still sore, today repeats Day N." On the full plan the answer cannot change the target, so the line says "Today's target is the same either way."
 
 The yellow is not used here: nothing has been won yet.
 

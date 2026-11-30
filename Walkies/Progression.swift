@@ -28,10 +28,13 @@ enum Progression {
     }
 
     /// The cause of a repeated day, in the same order `planDay(after:daysSinceLast:sore:)` decides it.
-    /// Nil when today isn't a repeat, or when no cause still holds (a late walk filled the earlier card).
+    /// Nil when today isn't a repeat, when no cause still holds (a late walk filled the earlier card),
+    /// or when the plan has stopped growing and a repeat changes nothing.
     /// - Parameter daysBetween: calendar days from the previous record to today
     static func repeatReason(today: DayRecord, previous: DayRecord?, daysBetween: Int) -> RepeatReason? {
         guard let previous, today.planDay == previous.planDay else { return nil }
+        // At the cap a repeat is the same target as moving up, so there is nothing to explain.
+        if Plan.phase(for: today.planDay) == .steady { return nil }
         if today.soreAtCheckIn == true { return .sore }
         if daysBetween > 1 { return .skippedDay }
         return previous.targetMet ? nil : .missedTarget

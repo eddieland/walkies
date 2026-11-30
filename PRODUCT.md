@@ -16,7 +16,7 @@ Eddie builds and maintains the app. His wife is a user, not a developer, so noth
 
 ## Product Purpose
 
-Walkies turns a walking build-up into a small daily game: a target for the day, timed walking sessions, and rewards (XP, levels, a streak) for meeting it.
+Walkies turns daily walking into a small game: a target for the day, timed walking sessions, and rewards (XP, levels, a streak) for meeting it. It starts with a 7-day build-up, which is what prompted the app, and then carries on for as long as they keep using it: the target grows to a daily cap and stays there.
 
 Success means both of them keep opening it and walking. For Eddie's wife specifically, the app has to be something she wants to use; her motivation to open it is a product goal, not a side effect.
 
@@ -34,7 +34,8 @@ A private, two-person app made for exactly these users, so it can fit their tast
 ## Capabilities and Constraints
 
 Built today:
-- A 9-day build-up plan, then a ramp of +15 min/day up to 4 hours.
+- A 7-day build-up, then +15 minutes a day up to 4 hours, then 4 hours a day for good. The app has no last day: XP, levels and the streak keep counting.
+- Wording that follows the phase: "Day 5 of 7" in the build-up, "Day 9" while the target is still growing, "Full plan" at the cap.
 - A timer for walking sessions ("bouts"), plus manual logging and deletion.
 - Morning soreness check-in that advances the plan or repeats the day.
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
@@ -53,6 +54,9 @@ Open decisions:
 
 Decided:
 - **Name.** The app is called Walkies (it was WalkQuest).
+- **Use after the build-up.** Eddie plans to keep using the app once the build-up is over, so nothing in it may treat the build-up as the whole app.
+- **The 7-day table (a default, open to revision).** Eddie said the build-up should be 7 days, not 9, and gave no new table. The default taken: the first seven days of the old table unchanged (40, 60, 75, 60 easy, 90, 120, 120 minutes), with the old days 8 and 9 dropped. After Day 7 the target grows by 15 minutes a day to 4 hours, in walks of 60 minutes or less. The numbers live in one place, `Walkies/Plan.swift`.
+- **More than one programme, later.** Other programmes are expected (Eddie named a Couch-to-5K style one). The build-up is shaped as one `Programme` value so another can be added; there is no second programme and no picker yet.
 - **Themes, hers first.** The look is swappable per phone. The girly-pop theme is designed and built first; a second theme for Eddie comes later.
 
 ## Brand Commitments

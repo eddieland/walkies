@@ -229,12 +229,34 @@ struct TodayView: View {
     }
 
     private func planLine(_ today: DayRecord) -> String {
-        let day = today.planDay <= Plan.days.count
-            ? "Day \(today.planDay) of \(Plan.days.count)"
-            : "Day \(today.planDay)"
+        let day: String
+        switch Plan.phase(for: today.planDay) {
+        case .buildUp(let number, let count): day = "Day \(number) of \(count)"
+        // Past the table the day number still names the target, but there is no total to count against.
+        case .ramp: day = "Day \(today.planDay)"
+        // At the cap every day is the same, so a day number would only be a tally.
+        case .steady: day = "Full plan"
+        }
         let count = Self.spellOut.string(from: today.plan.bouts as NSNumber) ?? "\(today.plan.bouts)"
         let walks = today.plan.bouts == 1 ? "walk" : "walks"
         return "\(day) · \(count) \(today.plan.boutMinutes)-minute \(walks)"
+    }
+
+    /// "15 minutes", "1 hour", "4 hours".
+    private func length(_ minutes: Int) -> String {
+        guard minutes >= 60, minutes % 60 == 0 else { return "\(minutes) minutes" }
+        return minutes == 60 ? "1 hour" : "\(minutes / 60) hours"
+    }
+
+    /// What a full card leads to. It never promises a bigger target once the plan has stopped growing.
+    private func nextLine(_ today: DayRecord) -> String {
+        switch Plan.next(after: today.planDay) {
+        case .tableDay(let day): "Card complete. Day \(day) is next."
+        case .adds(let minutes, finishedTable: true): "Build-up done! Next card adds \(length(minutes))."
+        case .adds(let minutes, finishedTable: false): "Card complete. Next card adds \(length(minutes))."
+        case .reachesCap(let minutes): "Card complete. Next card is the full \(length(minutes))."
+        case .same: "Card complete. Same again next time."
+        }
     }
 
     private static let spellOut: NumberFormatter = {
@@ -246,7 +268,7 @@ struct TodayView: View {
     /// One line under the pill: what comes next once the card is full, or why this day is a repeat.
     private func planDetail(_ today: DayRecord) -> String? {
         if today.targetMet {
-            return "Card complete. Day \(today.planDay + 1) is next."
+            return nextLine(today)
         }
         var parts: [String] = []
         switch store.repeatReason(for: today) {

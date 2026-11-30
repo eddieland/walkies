@@ -329,30 +329,49 @@ extension Store {
                              soreAtCheckIn: false)
         }
 
+        /// A full card every day, one plan day per calendar day, ending yesterday.
+        func fullCards(through last: Int) -> [DayRecord] {
+            (1...last).map { planDay in
+                let plan = Plan.plan(for: planDay)
+                return past(last - planDay + 1, planDay: planDay,
+                            Array(repeating: plan.boutMinutes, count: plan.bouts))
+            }
+        }
+
+        // Life after the table: "graduate" fills the table's last day, "ramp" is two days past it
+        // and still growing, "steady" is a month into the cap.
+        let tableDays = Plan.current.table.count
+        let longRun: (planDay: Int, walked: [Int])? = switch scenario {
+        case "graduate": (tableDays, Array(repeating: Plan.plan(for: tableDays).boutMinutes, count: Plan.plan(for: tableDays).bouts))
+        case "ramp": (tableDays + 2, [Plan.plan(for: tableDays + 2).boutMinutes, 35])
+        case "steady": (Plan.current.firstSteadyDay + 30, [60, 60])
+        default: nil
+        }
+
         // "repeat" is a morning after a card that wasn't filled, so today is the same plan day again.
-        var days = scenario == "repeat" ? [
+        var days: [DayRecord] = if let longRun { fullCards(through: longRun.planDay - 1) } else if scenario == "repeat" { [
             past(5, planDay: 1, [20, 20]),
             past(4, planDay: 2, [20, 20, 20]),
             past(3, planDay: 3, [25, 25, 25]),
             past(2, planDay: 4, [30, 30]),
             past(1, planDay: 5, [30, 22]),
-        ] : [
+        ] } else { [
             past(5, planDay: 1, [20, 8]),
             past(4, planDay: 1, [20, 20]),
             past(3, planDay: 2, [20, 20, 20]),
             past(2, planDay: 3, [25, 25, 25]),
             past(1, planDay: 4, [30, 30]),
-        ]
+        ] }
         let walked: [Int]
         switch scenario {
         case "fresh", "overrun", "timer", "repeat": walked = []
         case "walking": walked = [30]
         case "done": walked = [30, 31, 30]
-        default: walked = [30, 22]
+        default: walked = longRun?.walked ?? [30, 22]
         }
         // "checkin" leaves today without a record, so the morning check-in shows.
         if scenario != "checkin" {
-            days.append(DayRecord(date: today, planDay: 5,
+            days.append(DayRecord(date: today, planDay: longRun?.planDay ?? 5,
                                   bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
                                   soreAtCheckIn: false))
         }

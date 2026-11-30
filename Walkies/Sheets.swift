@@ -28,7 +28,10 @@ struct CheckInSheet: View {
                     .buttonStyle(CardButtonStyle(filled: false))
                     .padding(.top, 10)
                 if let day = store.latestRecord?.planDay {
-                    Text("If you're still sore, today repeats Day \(day).")
+                    // At the cap the answer can't change the target, so the line doesn't say it will.
+                    Text(Plan.phase(for: day) == .steady
+                         ? "Today's target is the same either way."
+                         : "If you're still sore, today repeats Day \(day).")
                         .font(theme.body(.footnote))
                         .foregroundStyle(theme.ink)
                         .fixedSize(horizontal: false, vertical: true)

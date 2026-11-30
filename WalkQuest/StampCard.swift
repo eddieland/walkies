@@ -14,6 +14,8 @@ struct StampSlot: Identifiable, Equatable {
 
     let id: Int
     let state: State
+    /// The walk behind a stamped slot, so the stamp can show its time and be deleted.
+    var bout: Bout? = nil
 }
 
 /// Pure layout rule for the stamp card. No I/O or UI.
@@ -22,8 +24,8 @@ enum StampCard {
     /// Extra bouts beyond the plan add slots rather than being dropped.
     static func slots(for plan: DayPlan, bouts: [Bout], walking: Bool) -> [StampSlot] {
         let fullBout = Double(plan.boutMinutes) * Progression.targetTolerance
-        var states: [StampSlot.State] = bouts
-            .sorted { $0.start < $1.start }
+        let walked = bouts.sorted { $0.start < $1.start }
+        var states: [StampSlot.State] = walked
             .map { .stamped(minutes: Int($0.minutes), full: $0.minutes >= fullBout) }
         if walking {
             states.append(.walking)
@@ -33,6 +35,8 @@ enum StampCard {
         while states.count < plan.bouts {
             states.append(.empty)
         }
-        return states.enumerated().map { StampSlot(id: $0.offset, state: $0.element) }
+        return states.enumerated().map { index, state in
+            StampSlot(id: index, state: state, bout: index < walked.count ? walked[index] : nil)
+        }
     }
 }

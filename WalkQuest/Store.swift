@@ -94,15 +94,43 @@ final class Store {
         save()
     }
 
+    // MARK: - Suggested walks
+
+    /// Time already accounted for: recorded walks, the one running now, and suggestions already answered.
+    func claimedIntervals(now: Date = .now) -> [DateInterval] {
+        var claimed = state.days.flatMap(\.bouts).map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+        if let start = state.activeBoutStart, start < now {
+            claimed.append(DateInterval(start: start, end: now))
+        }
+        return claimed + (state.answeredSuggestions ?? [])
+    }
+
+    /// Credits a suggested walk as an ordinary bout.
+    func accept(_ suggestion: WalkSuggestion) {
+        add(Bout(start: suggestion.interval.start, end: suggestion.interval.end))
+    }
+
+    /// Stops a suggestion being offered again, whether it was declined or logged with different minutes.
+    func markAnswered(_ suggestion: WalkSuggestion) {
+        let recent = suggestion.interval.start.addingTimeInterval(-2 * 24 * 3600)
+        state.answeredSuggestions = (state.answeredSuggestions ?? []).filter { $0.end > recent } + [suggestion.interval]
+        save()
+    }
+
     private func add(_ bout: Bout) {
         let day = calendar.startOfDay(for: bout.start)
+        let latest = state.days.indices.max { state.days[$0].date < state.days[$1].date }
         if let i = state.days.firstIndex(where: { $0.date == day }) {
             state.days[i].bouts.append(bout)
-        } else if let i = state.days.indices.max(by: { state.days[$0].date < state.days[$1].date }) {
-            // No record for that day (e.g. logged before checking in): attach to the latest day.
-            state.days[i].bouts.append(bout)
+        } else if let latest, day > state.days[latest].date {
+            // No record for that day yet (e.g. logged before checking in): attach to the latest day.
+            state.days[latest].bouts.append(bout)
         } else {
-            state.days.append(DayRecord(date: day, planDay: 1, bouts: [bout]))
+            // A skipped day logged afterwards gets its own record, on the plan day it would have had.
+            let previous = state.days.filter { $0.date < day }.max { $0.date < $1.date }
+            let gap = previous.map { calendar.dateComponents([.day], from: $0.date, to: day).day ?? 1 } ?? 0
+            let planDay = Progression.planDay(after: previous, daysSinceLast: gap, sore: false)
+            state.days.append(DayRecord(date: day, planDay: planDay, bouts: [bout]))
         }
         save()
     }

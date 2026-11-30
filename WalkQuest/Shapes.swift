@@ -1,22 +1,27 @@
 import SwiftUI
 
 /// A circle with a ring of round bumps, like the edge of a rubber stamp.
+/// Each bump is less than a half circle, so neighbours meet in a clean V and a stroke stays even.
 struct ScallopedCircle: Shape {
     var bumps = 16
+    /// Half the angle each bump sweeps.
+    var sweep: Double = 68 * .pi / 180
 
     func path(in rect: CGRect) -> Path {
         let n = max(bumps, 6)
-        let outer = min(rect.width, rect.height) / 2
-        let s = sin(Double.pi / Double(n))
-        let ring = outer / (1 + s)
-        let bump = ring * s
+        let outer = Double(min(rect.width, rect.height) / 2)
+        let step = Double.pi / Double(n)
+        // q: radius of the points where neighbouring bumps meet.
+        let q = outer / (cos(step) + sin(step) * (1 - cos(sweep)) / sin(sweep))
+        let bump = q * sin(step) / sin(sweep)
+        let ring = q * cos(step) - bump * cos(sweep)
         var path = Path()
         for i in 0..<n {
             let angle = 2 * Double.pi * Double(i) / Double(n)
-            let center = CGPoint(x: rect.midX + ring * cos(angle), y: rect.midY + ring * sin(angle))
+            let center = CGPoint(x: Double(rect.midX) + ring * cos(angle), y: Double(rect.midY) + ring * sin(angle))
             path.addArc(center: center, radius: bump,
-                        startAngle: .radians(angle - .pi / 2),
-                        endAngle: .radians(angle + .pi / 2),
+                        startAngle: .radians(angle - sweep),
+                        endAngle: .radians(angle + sweep),
                         clockwise: false)
         }
         path.closeSubpath()
@@ -26,26 +31,26 @@ struct ScallopedCircle: Shape {
 
 /// A card whose top edge is a row of scallops. One path, so the outline is one even line.
 struct ScallopTopCard: Shape {
-    var scallopWidth: CGFloat = 24
+    var scallopWidth: CGFloat = 26
     var corner: CGFloat = 28
-
-    /// Height of the scalloped band, for callers that need to pad content below it.
-    static func scallopHeight(forWidth width: CGFloat, scallopWidth: CGFloat = 24) -> CGFloat {
-        let n = max(Int((width / scallopWidth).rounded()), 1)
-        return width / CGFloat(n) / 2
-    }
+    /// Half the angle each scallop sweeps, in degrees.
+    var sweep: Double = 68
 
     func path(in rect: CGRect) -> Path {
         let n = max(Int((rect.width / scallopWidth).rounded()), 1)
-        let r = rect.width / CGFloat(n) / 2
-        let top = rect.minY + r
+        let half = rect.width / CGFloat(n) / 2
+        let radians = sweep * .pi / 180
+        let r = half / CGFloat(sin(radians))
+        let rise = r * CGFloat(1 - cos(radians))
+        let centerY = rect.minY + r
+        let shoulder = rect.minY + rise
         let corner = min(corner, rect.height / 2, rect.width / 2)
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: top))
+        path.move(to: CGPoint(x: rect.minX, y: shoulder))
         for i in 0..<n {
-            let cx = rect.minX + r * CGFloat(2 * i + 1)
-            path.addArc(center: CGPoint(x: cx, y: top), radius: r,
-                        startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+            let cx = rect.minX + half * CGFloat(2 * i + 1)
+            path.addArc(center: CGPoint(x: cx, y: centerY), radius: r,
+                        startAngle: .degrees(270 - sweep), endAngle: .degrees(270 + sweep), clockwise: false)
         }
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - corner))
         path.addArc(center: CGPoint(x: rect.maxX - corner, y: rect.maxY - corner), radius: corner,
@@ -53,6 +58,26 @@ struct ScallopTopCard: Shape {
         path.addLine(to: CGPoint(x: rect.minX + corner, y: rect.maxY))
         path.addArc(center: CGPoint(x: rect.minX + corner, y: rect.maxY - corner), radius: corner,
                     startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A four-point sparkle with curved sides.
+struct Sparkle: Shape {
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let points = [CGPoint(x: rect.midX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.midY),
+                      CGPoint(x: rect.midX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.midY)]
+        var path = Path()
+        path.move(to: points[0])
+        for i in 1...4 {
+            let next = points[i % 4]
+            let previous = points[i - 1]
+            let control = CGPoint(x: c.x + (previous.x + next.x - 2 * c.x) * 0.12,
+                                  y: c.y + (previous.y + next.y - 2 * c.y) * 0.12)
+            path.addQuadCurve(to: next, control: control)
+        }
         path.closeSubpath()
         return path
     }

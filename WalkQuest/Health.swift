@@ -2,33 +2,77 @@ import Foundation
 import HealthKit
 import Observation
 
-/// Reads today's step count from Apple Health. Read-only for now.
+/// Reads today's steps and walking workouts from Apple Health. Read-only.
 @MainActor
 @Observable
 final class Health {
     private(set) var stepsToday: Int?
+    /// Stretches of walking Health saw today, whether or not they were timed here.
+    private(set) var walksToday: [DateInterval]
 
     private let healthStore = HKHealthStore()
     @ObservationIgnored private var authorized = false
+
+    init(walksToday: [DateInterval] = []) {
+        self.walksToday = walksToday
+    }
 
     func refresh() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let steps = HKQuantityType(.stepCount)
         do {
             if !authorized {
-                try await healthStore.requestAuthorization(toShare: [], read: [steps])
+                try await healthStore.requestAuthorization(toShare: [], read: [steps, HKObjectType.workoutType()])
                 authorized = true
             }
-            let start = Calendar.current.startOfDay(for: .now)
-            let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
-            let query = HKStatisticsQueryDescriptor(
-                predicate: .quantitySample(type: steps, predicate: predicate),
-                options: .cumulativeSum
-            )
-            let result = try await query.result(for: healthStore)
-            stepsToday = Int(result?.sumQuantity()?.doubleValue(for: .count()) ?? 0)
+            let now = Date.now
+            let start = Calendar.current.startOfDay(for: now)
+            let today = HKQuery.predicateForSamples(withStart: start, end: now)
+
+            let buckets = try await stepBuckets(of: steps, from: start, to: now, matching: today)
+            stepsToday = Int(buckets.reduce(0) { $0 + $1.steps })
+
+            let workouts = try await walkingWorkouts(matching: today)
+            walksToday = WalkDetection.walks(buckets: buckets, workouts: workouts).compactMap { walk in
+                // Clip to today: the current bucket runs past now, and a workout can start before midnight.
+                let from = max(walk.start, start), to = min(walk.end, now)
+                return from < to ? DateInterval(start: from, end: to) : nil
+            }
         } catch {
             print("WalkQuest: HealthKit error: \(error)")
+        }
+    }
+
+    /// Health merges the phone's and the watch's counts, so buckets don't double up.
+    private func stepBuckets(of steps: HKQuantityType, from start: Date, to end: Date,
+                             matching predicate: NSPredicate) async throws -> [StepBucket] {
+        let query = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: steps, predicate: predicate),
+            options: .cumulativeSum,
+            anchorDate: start,
+            intervalComponents: DateComponents(minute: WalkDetection.bucketMinutes)
+        )
+        let collection = try await query.result(for: healthStore)
+        var buckets: [StepBucket] = []
+        collection.enumerateStatistics(from: start, to: end) { statistics, _ in
+            let count = statistics.sumQuantity()?.doubleValue(for: .count()) ?? 0
+            buckets.append(StepBucket(start: statistics.startDate, steps: count))
+        }
+        return buckets
+    }
+
+    /// Empty if the user didn't allow workouts; steps still work on their own.
+    private func walkingWorkouts(matching predicate: NSPredicate) async throws -> [DateInterval] {
+        let walking = NSCompoundPredicate(orPredicateWithSubpredicates: [
+            HKQuery.predicateForWorkouts(with: .walking),
+            HKQuery.predicateForWorkouts(with: .hiking),
+        ])
+        let query = HKSampleQueryDescriptor(
+            predicates: [.workout(NSCompoundPredicate(andPredicateWithSubpredicates: [predicate, walking]))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        return try await query.result(for: healthStore).map {
+            DateInterval(start: $0.startDate, end: max($0.startDate, $0.endDate))
         }
     }
 }

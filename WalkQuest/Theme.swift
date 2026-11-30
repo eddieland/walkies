@@ -21,6 +21,8 @@ struct Theme {
     var gold: Color
     var pink: Color
     var track: Color
+    /// Translucent panel laid on the ground, behind the week strip.
+    var wash: Color
     var buttonFill: Color
     var buttonLabel: Color
     /// The bow on the main button.
@@ -38,6 +40,11 @@ struct Theme {
 
     /// The one motion rule: a quick overshoot that settles.
     var spring: Animation { .spring(response: 0.4, dampingFraction: 0.55) }
+
+    /// Every animation goes through here, so Reduce Motion swaps the bounce for a short fade everywhere.
+    func motion(reduced: Bool) -> Animation {
+        reduced ? .easeOut(duration: 0.2) : spring
+    }
 }
 
 extension Theme {
@@ -57,6 +64,9 @@ extension Theme {
         gold: Color(light: 0xFFD23F, dark: 0xFFD23F),
         pink: Color(light: 0xFF7FB0, dark: 0xFF7FB0),
         track: Color(light: 0xFFD3E2, dark: 0xF8CBDA),
+        wash: Color(UIColor { $0.userInterfaceStyle == .dark
+            ? UIColor.black.withAlphaComponent(0.32)
+            : UIColor(red: 1, green: 0.957, blue: 0.925, alpha: 0.4) }),
         buttonFill: Color(light: 0x6B1230, dark: 0xFF7FB0),
         buttonLabel: Color(light: 0xFFFFFF, dark: 0x4A0E2A),
         buttonMotif: Color(light: 0xFF7FB0, dark: 0x6B1230),

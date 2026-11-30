@@ -27,7 +27,7 @@ targets:
         UILaunchScreen: {}
         UIAppFonts: [MochiyPopOne-Regular.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: "WalkQuest reads your step count to show it next to your walks."
+        NSHealthShareUsageDescription: "WalkQuest reads your steps and walking workouts to show your step count and to spot walks you forgot to record."
     entitlements:
       path: WalkQuest/WalkQuest.entitlements
       properties:

@@ -39,6 +39,7 @@ Built today:
 - Morning soreness check-in that advances the plan or repeats the day.
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
 - Today's steps read from HealthKit.
+- Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
 
 Constraints:
 - SwiftUI, iOS 17+. No backend, no SwiftData, no third-party packages unless a feature needs one.

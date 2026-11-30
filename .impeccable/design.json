@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "title": "Design System: WalkQuest",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "primary",
+        "displayName": "Gingham Pink",
+        "canonical": "oklch(75.5% 0.163 358)",
+        "tonalRamp": [
+          "#1B010B",
+          "#4C0027",
+          "#7E0A45",
+          "#AA3166",
+          "#D35789",
+          "#FD7DAE",
+          "#FFBBD1",
+          "#FEE8EE"
+        ]
+      },
+      "ground-dark": {
+        "role": "primary",
+        "displayName": "Deep Garnet (ground, dark appearance)",
+        "canonical": "oklch(28.1% 0.094 357)",
+        "tonalRamp": [
+          "#15060B",
+          "#3F1627",
+          "#6B2D46",
+          "#904E67",
+          "#B7718A",
+          "#DE95AF",
+          "#F2C1D2",
+          "#FBE9EF"
+        ]
+      },
+      "check": {
+        "role": "neutral",
+        "displayName": "Gingham Check (white at 22%)",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
+      "check-dark": {
+        "role": "neutral",
+        "displayName": "Gingham Check (white at 6%, dark appearance)",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card Cream",
+        "canonical": "oklch(97.4% 0.016 59)",
+        "tonalRamp": [
+          "#0D0B09",
+          "#2B2521",
+          "#4C433D",
+          "#6D645D",
+          "#918780",
+          "#B6ACA4",
+          "#D6CFCB",
+          "#F0EEEC"
+        ]
+      },
+      "card-dark": {
+        "role": "neutral",
+        "displayName": "Card Cream (dark appearance)",
+        "canonical": "oklch(95.3% 0.025 359)",
+        "tonalRamp": [
+          "#0E0A0B",
+          "#2E2326",
+          "#514045",
+          "#736066",
+          "#978389",
+          "#BCA8AD",
+          "#DBCDD1",
+          "#F2EDEE"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Garnet Ink",
+        "canonical": "oklch(35.1% 0.123 7)",
+        "tonalRamp": [
+          "#190408",
+          "#480C1F",
+          "#771F3A",
+          "#9E435A",
+          "#C6677D",
+          "#EF8CA1",
+          "#FFBCC8",
+          "#FEE8EC"
+        ]
+      },
+      "on-ground": {
+        "role": "neutral",
+        "displayName": "Text on the ground",
+        "canonical": "oklch(35.1% 0.123 7)",
+        "tonalRamp": [
+          "#190408",
+          "#480C1F",
+          "#771F3A",
+          "#9E435A",
+          "#C6677D",
+          "#EF8CA1",
+          "#FFBCC8",
+          "#FEE8EC"
+        ]
+      },
+      "on-ground-dark": {
+        "role": "neutral",
+        "displayName": "Text on the ground (dark appearance)",
+        "canonical": "oklch(92.1% 0.045 355)",
+        "tonalRamp": [
+          "#10090B",
+          "#342027",
+          "#593B46",
+          "#7C5B67",
+          "#A07E8A",
+          "#C6A3AF",
+          "#E2CAD2",
+          "#F5ECEF"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Outline",
+        "canonical": "oklch(35.1% 0.123 7)",
+        "tonalRamp": [
+          "#190408",
+          "#480C1F",
+          "#771F3A",
+          "#9E435A",
+          "#C6677D",
+          "#EF8CA1",
+          "#FFBCC8",
+          "#FEE8EC"
+        ]
+      },
+      "outline-dark": {
+        "role": "neutral",
+        "displayName": "Outline Gold (dark appearance)",
+        "canonical": "oklch(80.9% 0.138 85)",
+        "tonalRamp": [
+          "#120900",
+          "#332400",
+          "#584105",
+          "#816004",
+          "#AC8204",
+          "#D6A632",
+          "#EBCD8E",
+          "#F8EDD7"
+        ]
+      },
+      "base": {
+        "role": "neutral",
+        "displayName": "Slab",
+        "canonical": "oklch(35.1% 0.123 7)",
+        "tonalRamp": [
+          "#190408",
+          "#480C1F",
+          "#771F3A",
+          "#9E435A",
+          "#C6677D",
+          "#EF8CA1",
+          "#FFBCC8",
+          "#FEE8EC"
+        ]
+      },
+      "base-dark": {
+        "role": "neutral",
+        "displayName": "Slab (dark appearance)",
+        "canonical": "oklch(19.9% 0.061 358)",
+        "tonalRamp": [
+          "#12080B",
+          "#381D26",
+          "#5F3745",
+          "#835766",
+          "#A87A89",
+          "#CF9EAE",
+          "#E7C7D1",
+          "#F7EBEE"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Ribbon Red",
+        "canonical": "oklch(61.2% 0.215 18)",
+        "tonalRamp": [
+          "#200002",
+          "#4F0010",
+          "#820A24",
+          "#BE0B36",
+          "#EF3A54",
+          "#FE8389",
+          "#FCBFBF",
+          "#FEE9E8"
+        ]
+      },
+      "accent-alt": {
+        "role": "tertiary",
+        "displayName": "Pluto Green",
+        "canonical": "oklch(29.7% 0.035 181)",
+        "tonalRamp": [
+          "#060D0B",
+          "#182B27",
+          "#2F4B46",
+          "#506D67",
+          "#72918A",
+          "#96B6AF",
+          "#C2D6D2",
+          "#E9F0EF"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Star Yellow",
+        "canonical": "oklch(87.9% 0.162 91)",
+        "tonalRamp": [
+          "#110A00",
+          "#302502",
+          "#554303",
+          "#7D6300",
+          "#A5851B",
+          "#D2A911",
+          "#EACF80",
+          "#F8EED3"
+        ]
+      },
+      "pink": {
+        "role": "primary",
+        "displayName": "Gingham Pink (stripe)",
+        "canonical": "oklch(75.5% 0.163 358)",
+        "tonalRamp": [
+          "#1B010B",
+          "#4C0027",
+          "#7E0A45",
+          "#AA3166",
+          "#D35789",
+          "#FD7DAE",
+          "#FFBBD1",
+          "#FEE8EE"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Bar Pink",
+        "canonical": "oklch(90.9% 0.053 356)",
+        "tonalRamp": [
+          "#11080B",
+          "#361E27",
+          "#5C3946",
+          "#7F5A67",
+          "#A47C8A",
+          "#CAA1AF",
+          "#E4C8D2",
+          "#F6EBEF"
+        ]
+      },
+      "track-dark": {
+        "role": "neutral",
+        "displayName": "Bar Pink (dark appearance)",
+        "canonical": "oklch(88.5% 0.054 356)",
+        "tonalRamp": [
+          "#11080B",
+          "#361E27",
+          "#5C3946",
+          "#805967",
+          "#A57C8A",
+          "#CBA0AF",
+          "#E5C8D1",
+          "#F6EBEF"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash (cream at 40%)",
+        "canonical": "oklch(97.4% 0.016 59)",
+        "tonalRamp": [
+          "#0D0B09",
+          "#2B2521",
+          "#4C433D",
+          "#6D645D",
+          "#918780",
+          "#B6ACA4",
+          "#D6CFCB",
+          "#F0EEEC"
+        ]
+      },
+      "wash-dark": {
+        "role": "neutral",
+        "displayName": "Wash (black at 32%, dark appearance)",
+        "canonical": "oklch(0.0% 0.000 0)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
+      "button-fill": {
+        "role": "primary",
+        "displayName": "Main button",
+        "canonical": "oklch(35.1% 0.123 7)",
+        "tonalRamp": [
+          "#190408",
+          "#480C1F",
+          "#771F3A",
+          "#9E435A",
+          "#C6677D",
+          "#EF8CA1",
+          "#FFBCC8",
+          "#FEE8EC"
+        ]
+      },
+      "button-fill-dark": {
+        "role": "primary",
+        "displayName": "Main button (dark appearance)",
+        "canonical": "oklch(75.5% 0.163 358)",
+        "tonalRamp": [
+          "#1B010B",
+          "#4C0027",
+          "#7E0A45",
+          "#AA3166",
+          "#D35789",
+          "#FD7DAE",
+          "#FFBBD1",
+          "#FEE8EE"
+        ]
+      },
+      "button-label": {
+        "role": "neutral",
+        "displayName": "Main button words",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
+      "button-label-dark": {
+        "role": "neutral",
+        "displayName": "Main button words (dark appearance)",
+        "canonical": "oklch(28.1% 0.094 357)",
+        "tonalRamp": [
+          "#15060B",
+          "#3F1627",
+          "#6B2D46",
+          "#904E67",
+          "#B7718A",
+          "#DE95AF",
+          "#F2C1D2",
+          "#FBE9EF"
+        ]
+      },
+      "button-motif": {
+        "role": "primary",
+        "displayName": "Main button bow",
+        "canonical": "oklch(75.5% 0.163 358)",
+        "tonalRamp": [
+          "#1B010B",
+          "#4C0027",
+          "#7E0A45",
+          "#AA3166",
+          "#D35789",
+          "#FD7DAE",
+          "#FFBBD1",
+          "#FEE8EE"
+        ]
+      },
+      "button-motif-dark": {
+        "role": "primary",
+        "displayName": "Main button bow (dark appearance)",
+        "canonical": "oklch(35.1% 0.123 7)",
+        "tonalRamp": [
+          "#190408",
+          "#480C1F",
+          "#771F3A",
+          "#9E435A",
+          "#C6677D",
+          "#EF8CA1",
+          "#FFBCC8",
+          "#FEE8EC"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The minutes walked today. Mochiy Pop One at 72 points, scaling with the phone's text size."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The screen title on the ribbon. Mochiy Pop One at 28 points."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The Start and Stop button and the number in each tile. Mochiy Pop One at 22 points; the Card complete badge uses 16."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Plan pill, the caption beside the big number, suggestion text. SF Rounded bold at the iOS subheadline and callout sizes (15 to 16 points)."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Notes under the plan pill. SF Rounded semibold at the iOS footnote size (13 points)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Text under stamps, tile labels and weekday names. SF Rounded heavy at the iOS caption sizes (11 to 12 points)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-slab",
+        "value": "0 6px 0 #6B1230",
+        "purpose": "Solid drop under the stamp card: the card's own shape in the slab colour, 6 points lower. No blur."
+      },
+      {
+        "name": "button-slab",
+        "value": "0 5px 0 #6B1230",
+        "purpose": "Solid drop under the Start and Stop button. Pressing moves the button down 5 points onto it."
+      },
+      {
+        "name": "ribbon-slab",
+        "value": "0 4px 0 #6B1230",
+        "purpose": "Solid drop under the title ribbon."
+      }
+    ],
+    "motion": [
+      {
+        "name": "spring",
+        "value": "SwiftUI .spring(response: 0.4, dampingFraction: 0.55)",
+        "purpose": "The one bounce used for every movement: stamps, the complete badge, button presses."
+      },
+      {
+        "name": "reduced",
+        "value": "ease-out 0.2s",
+        "purpose": "Replaces the bounce everywhere when Reduce Motion is on. Also used for changing numbers."
+      },
+      {
+        "name": "stamp-press",
+        "value": "scale from 1.8 to 1 with fade-in, on the spring",
+        "purpose": "A new stamp arriving in its slot. Paired with a medium haptic tap."
+      },
+      {
+        "name": "badge-pop",
+        "value": "scale from 0.3 to 1 with fade-in, on the spring",
+        "purpose": "The Card complete badge appearing. Paired with a success haptic."
+      }
+    ],
+    "breakpoints": [],
+    "appearance": {
+      "note": "Light and dark are both designed. Tokens ending in -dark are the dark-appearance value of the token with the same name; tokens without a -dark partner are the same in both.",
+      "source": "WalkQuest/Theme.swift (Theme.girlyPop)"
+    }
+  },
+  "components": [
+    {
+      "name": "Start walk button",
+      "kind": "button",
+      "refersTo": "button-start",
+      "description": "The main action. Full width, sits on a solid slab and drops onto it when pressed.",
+      "html": "<button class=\"ds-btn-start\"><svg viewBox=\"0 0 40 28\" width=\"34\" height=\"24\" aria-hidden=\"true\"><path d=\"M20 14 C12 1 2 2 3 14 C2 26 12 27 20 14 C28 1 38 2 37 14 C38 26 28 27 20 14 Z\" fill=\"#FF7FB0\"/><circle cx=\"20\" cy=\"14\" r=\"5\" fill=\"#FF7FB0\"/></svg>Start walk</button>",
+      "css": ".ds-btn-start { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; font-family: 'Mochiy Pop One', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 22px; color: #FFFFFF; background: #6B1230; border: 3px solid #FFF4EC; border-radius: 999px; box-shadow: 0 5px 0 #6B1230; cursor: pointer; transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); } .ds-btn-start:hover { transform: translateY(1px); box-shadow: 0 4px 0 #6B1230; } .ds-btn-start:active { transform: translateY(5px); box-shadow: 0 0 0 #6B1230; } .ds-btn-start:focus-visible { outline: 3px solid #FFD23F; outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .ds-btn-start { transition: opacity 0.2s ease-out; } }"
+    },
+    {
+      "name": "Stop button",
+      "kind": "button",
+      "refersTo": "button-stop",
+      "description": "Replaces Start walk while a walk is being timed. Shows the running time.",
+      "html": "<button class=\"ds-btn-stop\"><span class=\"ds-btn-stop-square\" aria-hidden=\"true\"></span>Stop · 12:04</button>",
+      "css": ".ds-btn-stop { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; font-family: 'Mochiy Pop One', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 22px; font-variant-numeric: tabular-nums; color: #FFFFFF; background: #E8324F; border: 3px solid #FFF4EC; border-radius: 999px; box-shadow: 0 5px 0 #6B1230; cursor: pointer; transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); } .ds-btn-stop-square { width: 18px; height: 18px; border-radius: 3px; background: #FFFFFF; } .ds-btn-stop:hover { transform: translateY(1px); box-shadow: 0 4px 0 #6B1230; } .ds-btn-stop:active { transform: translateY(5px); box-shadow: 0 0 0 #6B1230; } .ds-btn-stop:focus-visible { outline: 3px solid #FFD23F; outline-offset: 3px; }"
+    },
+    {
+      "name": "Round + button",
+      "kind": "button",
+      "refersTo": "button-round",
+      "description": "Small round button in the top corner, used for logging a walk by hand.",
+      "html": "<button class=\"ds-btn-round\" aria-label=\"Log a walk\"><svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M10 3v14M3 10h14\" stroke=\"#6B1230\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg></button>",
+      "css": ".ds-btn-round { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; background: #FFF4EC; border: 3px solid #6B1230; border-radius: 999px; cursor: pointer; transition: transform 0.2s; } .ds-btn-round:hover { transform: scale(1.06); } .ds-btn-round:active { transform: scale(0.94); } .ds-btn-round:focus-visible { outline: 3px solid #FFD23F; outline-offset: 3px; }"
+    },
+    {
+      "name": "Card buttons",
+      "kind": "button",
+      "refersTo": "button-confirm",
+      "description": "Small yes / change / no choices inside a card, as on the walk suggestion.",
+      "html": "<div class=\"ds-card-buttons\"><button class=\"ds-btn-confirm\">Add 20 min</button><button class=\"ds-btn-outline\">Change</button><button class=\"ds-btn-plain\">Not a walk</button></div>",
+      "css": ".ds-card-buttons { display: flex; gap: 8px; flex-wrap: wrap; } .ds-card-buttons button { min-height: 44px; font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 15px; font-weight: 700; border-radius: 999px; cursor: pointer; transition: opacity 0.2s; } .ds-btn-confirm { padding: 0 16px; color: #FFF4EC; background: #6B1230; border: none; } .ds-btn-outline { padding: 0 16px; color: #6B1230; background: transparent; border: 2px solid #6B1230; } .ds-btn-plain { padding: 0 8px; color: #6B1230; background: transparent; border: none; } .ds-card-buttons button:hover { opacity: 0.85; } .ds-card-buttons button:focus-visible { outline: 3px solid #E8324F; outline-offset: 2px; }"
+    },
+    {
+      "name": "Title ribbon",
+      "kind": "nav",
+      "refersTo": "ribbon-title",
+      "description": "The screen title, on a red ribbon with a notched tail, an outline and a slab.",
+      "html": "<div class=\"ds-ribbon\"><svg viewBox=\"0 0 150 58\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M10 6 H148 L130 29 L148 52 H10 A8 8 0 0 1 2 44 V14 A8 8 0 0 1 10 6 Z\" fill=\"#6B1230\"/><path d=\"M10 2 H148 L130 25 L148 48 H10 A8 8 0 0 1 2 40 V10 A8 8 0 0 1 10 2 Z\" fill=\"#E8324F\" stroke=\"#6B1230\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg><span>Today</span></div>",
+      "css": ".ds-ribbon { position: relative; display: inline-block; padding: 8px 34px 12px 18px; font-family: 'Mochiy Pop One', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 28px; line-height: 1.2; color: #FFFFFF; } .ds-ribbon svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-ribbon span { position: relative; }"
+    },
+    {
+      "name": "Plan pill",
+      "kind": "chip",
+      "refersTo": "pill-plan",
+      "description": "States the day and plan. Not tappable.",
+      "html": "<span class=\"ds-pill-plan\">Day 5 of 9 · three 30-minute walks</span>",
+      "css": ".ds-pill-plan { display: inline-block; padding: 5px 12px; font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 15px; font-weight: 700; color: #6B1230; background: #FFF4EC; border: 2px solid #6B1230; border-radius: 999px; }"
+    },
+    {
+      "name": "Stamp card",
+      "kind": "card",
+      "refersTo": "card-stamp",
+      "description": "The cream card with a scalloped top edge, a bow, one outline and a slab. Holds today's minutes, the candy bar and the stamps.",
+      "html": "<div class=\"ds-stamp-card\"><svg class=\"ds-stamp-card-bg\" viewBox=\"0 0 300 158\" aria-hidden=\"true\"><path d=\"M2.00 11.08 A14.51 14.51 0 0 1 28.91 11.08 A14.51 14.51 0 0 1 55.82 11.08 A14.51 14.51 0 0 1 82.73 11.08 A14.51 14.51 0 0 1 109.64 11.08 A14.51 14.51 0 0 1 136.55 11.08 A14.51 14.51 0 0 1 163.45 11.08 A14.51 14.51 0 0 1 190.36 11.08 A14.51 14.51 0 0 1 217.27 11.08 A14.51 14.51 0 0 1 244.18 11.08 A14.51 14.51 0 0 1 271.09 11.08 A14.51 14.51 0 0 1 298.00 11.08 L298.00 120.00 A28 28 0 0 1 270.00 148.00 L30.00 148.00 A28 28 0 0 1 2.00 120.00 Z\" fill=\"#6B1230\" transform=\"translate(0 6)\"/><path d=\"M2.00 11.08 A14.51 14.51 0 0 1 28.91 11.08 A14.51 14.51 0 0 1 55.82 11.08 A14.51 14.51 0 0 1 82.73 11.08 A14.51 14.51 0 0 1 109.64 11.08 A14.51 14.51 0 0 1 136.55 11.08 A14.51 14.51 0 0 1 163.45 11.08 A14.51 14.51 0 0 1 190.36 11.08 A14.51 14.51 0 0 1 217.27 11.08 A14.51 14.51 0 0 1 244.18 11.08 A14.51 14.51 0 0 1 271.09 11.08 A14.51 14.51 0 0 1 298.00 11.08 L298.00 120.00 A28 28 0 0 1 270.00 148.00 L30.00 148.00 A28 28 0 0 1 2.00 120.00 Z\" fill=\"#FFF4EC\" stroke=\"#6B1230\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg><svg class=\"ds-stamp-card-bow\" viewBox=\"-3 -3 46 34\" aria-hidden=\"true\"><path d=\"M20 14 C12 1 2 2 3 14 C2 26 12 27 20 14 C28 1 38 2 37 14 C38 26 28 27 20 14 Z\" fill=\"#E8324F\" stroke=\"#6B1230\" stroke-width=\"2\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"14\" r=\"5\" fill=\"#E8324F\" stroke=\"#6B1230\" stroke-width=\"2\"/></svg><div class=\"ds-stamp-card-row\"><span class=\"ds-stamp-card-num\">52</span><span class=\"ds-stamp-card-cap\">of 90 minutes walked</span></div><div class=\"ds-candy\"><div class=\"ds-candy-fill\"></div></div></div>",
+      "css": ".ds-stamp-card { position: relative; width: 300px; height: 158px; box-sizing: border-box; padding: 34px 18px 20px; } .ds-stamp-card-bg { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-stamp-card-bow { position: absolute; top: -18px; left: 50%; width: 66px; transform: translateX(-50%); } .ds-stamp-card-row { position: relative; display: flex; align-items: baseline; gap: 10px; } .ds-stamp-card-num { font-family: 'Mochiy Pop One', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 60px; line-height: 1; color: #6B1230; font-variant-numeric: tabular-nums; } .ds-stamp-card-cap { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 15px; font-weight: 700; color: #17332E; } .ds-candy { position: relative; height: 16px; margin-top: 10px; box-sizing: border-box; background: #FFD3E2; border: 2px solid #6B1230; border-radius: 999px; overflow: hidden; } .ds-candy-fill { width: 58%; height: 100%; background: repeating-linear-gradient(135deg, #E8324F 0 6px, #FF7FB0 6px 12px); }"
+    },
+    {
+      "name": "Stamp",
+      "kind": "custom",
+      "description": "One slot per planned walk. Left to right: pressed (full walk), pressed (short walk), next, not reached.",
+      "html": "<div class=\"ds-stamps\"><figure class=\"ds-stamp\"><svg viewBox=\"0 0 96 96\" style=\"transform: rotate(-8deg)\"><path d=\"M87.68 40.11 A8.51 8.51 0 0 1 87.68 55.89 L87.68 55.89 A8.51 8.51 0 0 1 81.64 70.48 L81.64 70.48 A8.51 8.51 0 0 1 70.48 81.64 L70.48 81.64 A8.51 8.51 0 0 1 55.89 87.68 L55.89 87.68 A8.51 8.51 0 0 1 40.11 87.68 L40.11 87.68 A8.51 8.51 0 0 1 25.52 81.64 L25.52 81.64 A8.51 8.51 0 0 1 14.36 70.48 L14.36 70.48 A8.51 8.51 0 0 1 8.32 55.89 L8.32 55.89 A8.51 8.51 0 0 1 8.32 40.11 L8.32 40.11 A8.51 8.51 0 0 1 14.36 25.52 L14.36 25.52 A8.51 8.51 0 0 1 25.52 14.36 L25.52 14.36 A8.51 8.51 0 0 1 40.11 8.32 L40.11 8.32 A8.51 8.51 0 0 1 55.89 8.32 L55.89 8.32 A8.51 8.51 0 0 1 70.48 14.36 L70.48 14.36 A8.51 8.51 0 0 1 81.64 25.52 L81.64 25.52 A8.51 8.51 0 0 1 87.68 40.11 Z\" fill=\"#FFE1EA\" stroke=\"#E8324F\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><g transform=\"translate(28 34)\"><path d=\"M20 14 C12 1 2 2 3 14 C2 26 12 27 20 14 C28 1 38 2 37 14 C38 26 28 27 20 14 Z\" fill=\"#E8324F\"/><circle cx=\"20\" cy=\"14\" r=\"5\" fill=\"#E8324F\"/></g></svg><figcaption>30 min</figcaption></figure><figure class=\"ds-stamp\"><svg viewBox=\"0 0 96 96\" style=\"transform: rotate(6deg)\"><path d=\"M87.68 40.11 A8.51 8.51 0 0 1 87.68 55.89 L87.68 55.89 A8.51 8.51 0 0 1 81.64 70.48 L81.64 70.48 A8.51 8.51 0 0 1 70.48 81.64 L70.48 81.64 A8.51 8.51 0 0 1 55.89 87.68 L55.89 87.68 A8.51 8.51 0 0 1 40.11 87.68 L40.11 87.68 A8.51 8.51 0 0 1 25.52 81.64 L25.52 81.64 A8.51 8.51 0 0 1 14.36 70.48 L14.36 70.48 A8.51 8.51 0 0 1 8.32 55.89 L8.32 55.89 A8.51 8.51 0 0 1 8.32 40.11 L8.32 40.11 A8.51 8.51 0 0 1 14.36 25.52 L14.36 25.52 A8.51 8.51 0 0 1 25.52 14.36 L25.52 14.36 A8.51 8.51 0 0 1 40.11 8.32 L40.11 8.32 A8.51 8.51 0 0 1 55.89 8.32 L55.89 8.32 A8.51 8.51 0 0 1 70.48 14.36 L70.48 14.36 A8.51 8.51 0 0 1 81.64 25.52 L81.64 25.52 A8.51 8.51 0 0 1 87.68 40.11 Z\" fill=\"none\" stroke=\"#17332E\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"7 6\"/><g transform=\"translate(35 35) scale(1.1)\"><path d=\"M12 2 l2.9 6.6 7.1 .7 -5.4 4.8 1.6 7 -6.2 -3.7 -6.2 3.7 1.6 -7 -5.4 -4.8 7.1 -.7z\" fill=\"#17332E\"/></g></svg><figcaption>22 min</figcaption></figure><figure class=\"ds-stamp\"><svg viewBox=\"0 0 96 96\"><path d=\"M87.68 40.11 A8.51 8.51 0 0 1 87.68 55.89 L87.68 55.89 A8.51 8.51 0 0 1 81.64 70.48 L81.64 70.48 A8.51 8.51 0 0 1 70.48 81.64 L70.48 81.64 A8.51 8.51 0 0 1 55.89 87.68 L55.89 87.68 A8.51 8.51 0 0 1 40.11 87.68 L40.11 87.68 A8.51 8.51 0 0 1 25.52 81.64 L25.52 81.64 A8.51 8.51 0 0 1 14.36 70.48 L14.36 70.48 A8.51 8.51 0 0 1 8.32 55.89 L8.32 55.89 A8.51 8.51 0 0 1 8.32 40.11 L8.32 40.11 A8.51 8.51 0 0 1 14.36 25.52 L14.36 25.52 A8.51 8.51 0 0 1 25.52 14.36 L25.52 14.36 A8.51 8.51 0 0 1 40.11 8.32 L40.11 8.32 A8.51 8.51 0 0 1 55.89 8.32 L55.89 8.32 A8.51 8.51 0 0 1 70.48 14.36 L70.48 14.36 A8.51 8.51 0 0 1 81.64 25.52 L81.64 25.52 A8.51 8.51 0 0 1 87.68 40.11 Z\" fill=\"#FFFFFF\" stroke=\"#6B1230\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><g transform=\"translate(28 28) scale(1.65)\" opacity=\"0.28\"><path d=\"M12 21 C5 15 2 12 2 8 a5 5 0 0 1 10 -2 a5 5 0 0 1 10 2 c0 4 -3 7 -10 13z\" fill=\"#6B1230\"/></g></svg><figcaption>next</figcaption></figure><figure class=\"ds-stamp\"><svg viewBox=\"0 0 96 96\"><path d=\"M87.68 40.11 A8.51 8.51 0 0 1 87.68 55.89 L87.68 55.89 A8.51 8.51 0 0 1 81.64 70.48 L81.64 70.48 A8.51 8.51 0 0 1 70.48 81.64 L70.48 81.64 A8.51 8.51 0 0 1 55.89 87.68 L55.89 87.68 A8.51 8.51 0 0 1 40.11 87.68 L40.11 87.68 A8.51 8.51 0 0 1 25.52 81.64 L25.52 81.64 A8.51 8.51 0 0 1 14.36 70.48 L14.36 70.48 A8.51 8.51 0 0 1 8.32 55.89 L8.32 55.89 A8.51 8.51 0 0 1 8.32 40.11 L8.32 40.11 A8.51 8.51 0 0 1 14.36 25.52 L14.36 25.52 A8.51 8.51 0 0 1 25.52 14.36 L25.52 14.36 A8.51 8.51 0 0 1 40.11 8.32 L40.11 8.32 A8.51 8.51 0 0 1 55.89 8.32 L55.89 8.32 A8.51 8.51 0 0 1 70.48 14.36 L70.48 14.36 A8.51 8.51 0 0 1 81.64 25.52 L81.64 25.52 A8.51 8.51 0 0 1 87.68 40.11 Z\" fill=\"none\" stroke=\"#6B1230\" stroke-opacity=\"0.3\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-dasharray=\"4 5\"/></svg><figcaption>&nbsp;</figcaption></figure></div>",
+      "css": ".ds-stamps { display: flex; gap: 12px; padding: 14px; background: #FFF4EC; border-radius: 22px; } .ds-stamp { margin: 0; width: 76px; text-align: center; } .ds-stamp svg { display: block; width: 100%; } .ds-stamp figcaption { margin-top: 6px; font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 12px; font-weight: 800; color: #6B1230; }"
+    },
+    {
+      "name": "Tile",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "A small fact: an icon, a number in the display font, a label, and sometimes a thin bar.",
+      "html": "<div class=\"ds-tile\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M12 2 l2.9 6.6 7.1 .7 -5.4 4.8 1.6 7 -6.2 -3.7 -6.2 3.7 1.6 -7 -5.4 -4.8 7.1 -.7z\" fill=\"#E8324F\"/></svg><div class=\"ds-tile-value\">3</div><div class=\"ds-tile-label\">Level</div><div class=\"ds-tile-bar\"><div class=\"ds-tile-bar-fill\"></div></div></div>",
+      "css": ".ds-tile { width: 110px; padding: 12px 6px; text-align: center; color: #6B1230; background: #FFF4EC; border: 3px solid #6B1230; border-radius: 22px; } .ds-tile-value { font-family: 'Mochiy Pop One', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; } .ds-tile-label { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 12px; font-weight: 700; } .ds-tile-bar { height: 9px; margin: 6px 10px 0; box-sizing: border-box; background: #FFD3E2; border: 1.5px solid #6B1230; border-radius: 999px; overflow: hidden; } .ds-tile-bar-fill { width: 64%; height: 100%; background: #E8324F; border-radius: 999px; }"
+    },
+    {
+      "name": "Card complete badge",
+      "kind": "chip",
+      "refersTo": "badge-complete",
+      "description": "Pops in, tilted, over the top right corner of the stamp card when the day's target is met.",
+      "html": "<span class=\"ds-badge-complete\">Card complete!</span>",
+      "css": ".ds-badge-complete { display: inline-block; padding: 7px 14px; font-family: 'Mochiy Pop One', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 16px; color: #6B1230; background: #FFD23F; border: 2.5px solid #6B1230; border-radius: 999px; transform: rotate(7deg); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Stamp Rally Card",
+    "overview": "Today is a paper stamp card, like the ones you carry around a stamp rally. Each planned walk has an empty slot waiting on the card. Finishing a walk presses a stamp into its slot, and a full card is the win. Everything sits on pink gingham, like a picnic cloth, with a cream card on top, a red ribbon for the title, bows, sparkles and thick dark-red (\"garnet\") outlines around every piece.\n\nThe look is cute, bold and flat. Shapes are filled with solid colour and outlined with one even line, the way a sticker or a rubber stamp is. There are no gradients, no blur and no soft shadows. Pieces that can be pressed sit on a solid dark slab, so they look like thick stickers you can push down.\n\nThe owner's stated references are Sailor Moon (Sailor Pluto), Hello Kitty and pink. They show up as moods, not as copies: Sailor Pluto as the garnet ink and the dark green second stamp colour, Hello Kitty as bows, thick outlines and red and yellow accents. All the art is drawn for this app. No characters or logos are copied.",
+    "keyCharacteristics": [
+      "Pink gingham ground with a cream card on top.",
+      "One even outline around every card, tile, pill and stamp.",
+      "Scalloped edges: the top of the card and the rim of every stamp.",
+      "A chunky rounded display font for big words and numbers, the system rounded font for the rest.",
+      "One bouncy motion for everything, replaced by a short fade when Reduce Motion is on.",
+      "Light and dark appearances are both designed. Dark moves the ground to deep garnet and turns the outlines gold."
+    ],
+    "rules": [
+      {
+        "name": "The Theme Rule",
+        "body": "Views take every colour from the theme, never from a colour written into the view. A second theme must be able to replace the whole look by supplying one new `Theme`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Light Card Rule",
+        "body": "Cards, tiles and pills stay light in both appearances, and what is drawn on them stays garnet. Dark appearance changes the ground, the outlines and the main button, not the cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Is A Reward Rule",
+        "body": "Yellow marks progress and winning: the star, today, a completed card. It is not used for ordinary decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Short Words Rule",
+        "body": "The display font is for a title, a number or a button: a few words at most, never smaller than 16. Sentences and small labels use the rounded system font.",
+        "section": "typography"
+      },
+      {
+        "name": "The Slab Rule",
+        "body": "The slab always goes straight down, never sideways, and is always the exact shape of the piece above it. Only the card, the ribbon and the main button have one. Tiles, pills and stamps sit flat.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Original Art Rule",
+        "body": "Bows, stars, hearts, sparkles and ribbons are fine. Anything that is recognisably a Sailor Moon or Hello Kitty character, logo, face or emblem is not. The references set the mood; the drawings are our own.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do take every colour from the theme, and ask the theme for fonts (`display` and `body`) and for motion (`motion(reduced:)`).",
+      "Do give every card, tile, pill and stamp one even outline in the outline or ink colour (3 for large pieces, 2 to 2.5 for small ones).",
+      "Do keep cards light with garnet content in both light and dark appearance.",
+      "Do use the display font for titles, big numbers and the main button only.",
+      "Do give each planned item its place from the start, so finishing something fills a slot instead of moving the layout.",
+      "Do use a dashed outline for \"not yet\" and a solid outline for \"done or ready\".",
+      "Do check every new piece in dark appearance and at large text sizes; both are part of the design.",
+      "Do keep the Today screen within one iPhone 18 Pro Max screen at the default text size.",
+      "Do draw new decorations from simple curves in `Shapes.swift`, in the same family as the bow and sparkle."
+    ],
+    "donts": [
+      "Don't copy or closely imitate any Sailor Moon or Hello Kitty character, logo, face or emblem.",
+      "Don't write a colour straight into a view; the second theme would not be able to change it.",
+      "Don't add blurred shadows, glows or gradients. Depth is the solid slab and layering only.",
+      "Don't put a slab under tiles, pills or stamps, or push a slab sideways.",
+      "Don't use yellow for plain decoration; it means progress or a win.",
+      "Don't set sentences or small labels in the display font.",
+      "Don't add a second kind of animation. Use the one bounce, and the fade when Reduce Motion is on.",
+      "Don't add anything to Today that makes it scroll on an iPhone 18 Pro Max at the default text size."
+    ]
+  }
+}

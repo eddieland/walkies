@@ -25,4 +25,7 @@ struct DayRecord: Codable, Identifiable, Hashable {
 struct GameState: Codable {
     var days: [DayRecord] = []
     var activeBoutStart: Date?
+    /// Suggested walks the user has already answered, so they aren't offered again.
+    /// Optional so files saved before this existed still load.
+    var answeredSuggestions: [DateInterval]?
 }

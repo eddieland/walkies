@@ -7,7 +7,7 @@ related_targets: []
 
 # Today screen: girly-pop theme
 
-Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. Status: brief confirmed by Eddie on 2026-11-30; not built yet.
+Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. Status: brief confirmed by Eddie on 2026-11-30; first build done on 2026-11-30.
 
 ## Who and what for
 - Eddie's wife (and Eddie, on a later theme) opening the app several times a day, often mid-work, to start or stop a walk and see how today is going.
@@ -29,6 +29,8 @@ Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. St
 4. Start walk button, which becomes Stop with a running timer.
 5. Three tiles: Level, Day streak, Steps.
 6. A week strip of mini stamps, one per day.
+
+Everything fits one screen without scrolling on an iPhone 18 Pro Max at the default text size (Eddie's request). There is no separate list of walks: tapping a stamp shows that walk's time and a Delete action.
 
 ## Behaviour and motion
 - Every planned walk has a slot from the start, so stamping never shifts the layout.

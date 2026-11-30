@@ -37,13 +37,16 @@ struct LogBoutSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
 
+    /// Set when adjusting a walk Health spotted, to start from its length and time.
+    var suggestion: WalkSuggestion?
+
     @State private var minutes = 20
     @State private var endedAt = Date.now
 
     var body: some View {
         NavigationStack {
             Form {
-                Stepper("\(minutes) min", value: $minutes, in: 1...120, step: 5)
+                Stepper("\(minutes) min", value: $minutes, in: 1...240, step: 5)
                 DatePicker("Ended at", selection: $endedAt, in: ...Date.now,
                            displayedComponents: [.date, .hourAndMinute])
             }
@@ -56,9 +59,15 @@ struct LogBoutSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         store.logBout(minutes: minutes, endingAt: endedAt)
+                        if let suggestion { store.markAnswered(suggestion) }
                         dismiss()
                     }
                 }
+            }
+            .onAppear {
+                guard let suggestion else { return }
+                minutes = suggestion.minutes
+                endedAt = suggestion.interval.end
             }
         }
         .presentationDetents([.medium])

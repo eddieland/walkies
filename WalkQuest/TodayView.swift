@@ -5,8 +5,15 @@ struct TodayView: View {
     @Environment(Health.self) private var health
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ScaledMetric(relativeTo: .title3) private var plusSize: CGFloat = 46
+    @ScaledMetric(relativeTo: .title2) private var bowWidth: CGFloat = 34
+
+    private var motion: Animation { theme.motion(reduced: reduceMotion) }
 
     @State private var showingLog = false
+    @State private var adjusting: WalkSuggestion?
     /// Refreshed when the app comes to the foreground, so the check-in appears on a new day.
     @State private var foregroundedAt = Date.now
 
@@ -19,6 +26,7 @@ struct TodayView: View {
         }
         .tint(theme.ink)
         .sheet(isPresented: $showingLog) { LogBoutSheet().tint(theme.ink) }
+        .sheet(item: $adjusting) { LogBoutSheet(suggestion: $0).tint(theme.ink) }
         .sheet(isPresented: checkInBinding) {
             CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
         }
@@ -39,6 +47,8 @@ struct TodayView: View {
     private func content(now: Date) -> some View {
         if let today = store.todayRecord(now: now) {
             let walking = store.state.activeBoutStart != nil
+            let suggestion = WalkDetection.suggestions(
+                walks: health.walksToday, claimed: store.claimedIntervals(now: now)).first
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
@@ -47,21 +57,31 @@ struct TodayView: View {
                     StampCardView(
                         minutes: store.minutesToday(now: now),
                         target: today.plan.totalMinutes,
-                        slots: StampCard.slots(for: today.plan, bouts: today.bouts, walking: walking)
+                        slots: StampCard.slots(for: today.plan, bouts: today.bouts, walking: walking),
+                        onDelete: { id in withAnimation(motion) { store.deleteBout(id: id) } }
                     )
                     .padding(.top, 34)
                     walkButton(now: now)
                         .padding(.top, 24)
+                    if let suggestion {
+                        SuggestionCard(
+                            suggestion: suggestion,
+                            onAdd: { withAnimation(theme.spring) { store.accept(suggestion) } },
+                            onAdjust: { adjusting = suggestion },
+                            onDecline: { withAnimation(theme.spring) { store.markAnswered(suggestion) } }
+                        )
+                        .padding(.top, 20)
+                        .transition(.opacity)
+                    }
                     tiles(now: now)
                         .padding(.top, 20)
                     WeekStrip(days: week(endingAt: now))
                         .padding(.top, 14)
-                    walks(today)
-                        .padding(.top, 30)
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 32)
+                .padding(.bottom, 12)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .sensoryFeedback(.impact(weight: .medium), trigger: today.bouts.count)
             .sensoryFeedback(trigger: today.targetMet) { _, met in met ? .success : nil }
         } else {
@@ -105,7 +125,7 @@ struct TodayView: View {
                 Image(systemName: "plus")
                     .font(.system(.title3, design: .rounded, weight: .heavy))
                     .foregroundStyle(theme.ink)
-                    .frame(width: 46, height: 46)
+                    .frame(width: plusSize, height: plusSize)
                     .background(Circle().fill(theme.card))
                     .overlay(Circle().strokeBorder(theme.outline, lineWidth: 3))
             }
@@ -116,13 +136,24 @@ struct TodayView: View {
 
     private func planSummary(_ today: DayRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(planLine(today))
-                .font(theme.body(.subheadline, weight: .bold))
-                .foregroundStyle(theme.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .background(Capsule().fill(theme.card))
-                .overlay(Capsule().strokeBorder(theme.outline, lineWidth: 2))
+            HStack(alignment: .top, spacing: 0) {
+                Text(planLine(today))
+                    .font(theme.body(.subheadline, weight: .bold))
+                    .foregroundStyle(theme.ink)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(theme.card))
+                    .overlay(Capsule().strokeBorder(theme.outline, lineWidth: 2))
+                Spacer(minLength: 8)
+                ZStack {
+                    Sparkle().frame(width: 22, height: 22).offset(x: -84, y: -24)
+                    Sparkle().frame(width: 12, height: 12).offset(x: -60, y: -2)
+                    Sparkle().frame(width: 15, height: 15).offset(x: -108, y: 4)
+                }
+                .foregroundStyle(.white)
+                .frame(width: 1, height: 1)
+                .accessibilityHidden(true)
+            }
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -136,8 +167,16 @@ struct TodayView: View {
         let day = today.planDay <= Plan.days.count
             ? "Day \(today.planDay) of \(Plan.days.count)"
             : "Day \(today.planDay)"
-        return "\(day) · \(today.plan.bouts) × \(today.plan.boutMinutes) min"
+        let count = Self.spellOut.string(from: today.plan.bouts as NSNumber) ?? "\(today.plan.bouts)"
+        let walks = today.plan.bouts == 1 ? "walk" : "walks"
+        return "\(day) · \(count) \(today.plan.boutMinutes)-minute \(walks)"
     }
+
+    private static let spellOut: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .spellOut
+        return formatter
+    }()
 
     private func planDetail(_ today: DayRecord) -> String? {
         var parts: [String] = []
@@ -157,7 +196,7 @@ struct TodayView: View {
         if let start = store.state.activeBoutStart {
             let elapsed = Duration.seconds(max(0, now.timeIntervalSince(start)))
             Button {
-                withAnimation(theme.spring) { store.stopBout() }
+                withAnimation(motion) { store.stopBout() }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "stop.fill")
@@ -168,10 +207,10 @@ struct TodayView: View {
             .buttonStyle(StickerButtonStyle(fill: theme.accent, label: .white))
         } else {
             Button {
-                withAnimation(theme.spring) { store.startBout() }
+                withAnimation(motion) { store.startBout() }
             } label: {
                 HStack(spacing: 12) {
-                    Bow(fill: theme.buttonMotif).frame(width: 34)
+                    Bow(fill: theme.buttonMotif).frame(width: bowWidth)
                     Text("Start walk")
                 }
             }
@@ -184,12 +223,9 @@ struct TodayView: View {
     private func tiles(now: Date) -> some View {
         let intoLevel = store.totalXP % Progression.xpPerLevel
         return HStack(spacing: 10) {
-            Tile(symbol: "star.fill", value: "\(store.level)", label: "Level") {
-                ProgressView(value: Double(intoLevel), total: Double(Progression.xpPerLevel))
-                    .tint(theme.accent)
-                    .accessibilityLabel("XP toward next level")
-                    .accessibilityValue("\(intoLevel) of \(Progression.xpPerLevel)")
-            }
+            Tile(symbol: "star.fill", value: "\(store.level)", label: "Level",
+                 progress: Double(intoLevel) / Double(Progression.xpPerLevel),
+                 detail: "\(intoLevel) of \(Progression.xpPerLevel) XP toward the next level")
             Tile(symbol: "heart.fill", value: "\(store.streak(now: now))", label: "Day streak")
             Tile(symbol: "shoeprints.fill",
                  value: health.stepsToday.map { $0.formatted() } ?? "—",
@@ -215,42 +251,6 @@ struct TodayView: View {
             return WeekDay(date: date, status: status)
         }
     }
-
-    // MARK: - Walks
-
-    private func walks(_ today: DayRecord) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Today's walks")
-                .font(theme.display(20, relativeTo: .title3))
-                .foregroundStyle(theme.onGround)
-                .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                if today.bouts.isEmpty {
-                    Text("No walks yet. Your first stamp is waiting.")
-                        .font(theme.body(.body))
-                        .foregroundStyle(theme.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 14)
-                }
-                let sorted = today.bouts.sorted { $0.start > $1.start }
-                ForEach(sorted) { bout in
-                    WalkRow(bout: bout, fullBoutMinutes: today.plan.boutMinutes) {
-                        withAnimation(theme.spring) { store.deleteBout(id: bout.id) }
-                    }
-                    if bout.id != sorted.last?.id {
-                        Rectangle().fill(theme.track).frame(height: 2)
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-            .background(RoundedRectangle(cornerRadius: 22).fill(theme.card))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(theme.outline, lineWidth: 3))
-            Text("Steps come from Apple Health and run low on a treadmill desk. Your minutes are what count.")
-                .font(theme.body(.footnote))
-                .foregroundStyle(theme.onGround)
-                .padding(.horizontal, 4)
-        }
-    }
 }
 
 // MARK: - Stamp card
@@ -259,6 +259,7 @@ struct StampCardView: View {
     let minutes: Double
     let target: Int
     let slots: [StampSlot]
+    let onDelete: (UUID) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -300,11 +301,24 @@ struct StampCardView: View {
 
             LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(slots) { slot in
-                    StampView(slot: slot)
+                    if let bout = slot.bout {
+                        Menu {
+                            Section(bout.start.formatted(date: .omitted, time: .shortened)) {
+                                Button("Delete walk", systemImage: "trash", role: .destructive) {
+                                    onDelete(bout.id)
+                                }
+                            }
+                        } label: {
+                            StampView(slot: slot)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        StampView(slot: slot)
+                    }
                 }
             }
             .padding(.top, 12)
-            .animation(theme.spring, value: slots)
+            .animation(theme.motion(reduced: reduceMotion), value: slots)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .padding(.horizontal, 18)
@@ -318,26 +332,28 @@ struct StampCardView: View {
             }
         }
         .overlay(alignment: .top) {
-            Bow(fill: theme.accent, stroke: theme.outline, lineWidth: 2.5)
+            Bow(fill: met ? theme.gold : theme.accent, stroke: theme.outline, lineWidth: 2.5)
                 .frame(width: 66)
                 .offset(y: -18)
         }
         .overlay(alignment: .topTrailing) {
             if met {
                 Text("Card complete!")
-                    .font(theme.display(13, relativeTo: .footnote))
+                    .font(theme.display(16, relativeTo: .callout))
                     .foregroundStyle(theme.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
                     .background(Capsule().fill(theme.gold))
-                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2))
-                    .rotationEffect(.degrees(6))
-                    .padding(.top, 30)
-                    .padding(.trailing, 12)
+                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2.5))
+                    .overlay(alignment: .topLeading) {
+                        Sparkle().fill(.white).frame(width: 16, height: 16).offset(x: -8, y: -8)
+                    }
+                    .rotationEffect(.degrees(7))
+                    .offset(x: 6, y: -6)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
             }
         }
-        .animation(theme.spring, value: met)
+        .animation(theme.motion(reduced: reduceMotion), value: met)
     }
 
     private var columns: [GridItem] {
@@ -351,7 +367,7 @@ struct StampCardView: View {
             .foregroundStyle(theme.ink)
             .monospacedDigit()
             .contentTransition(.numericText())
-            .animation(.default, value: Int(minutes))
+            .animation(theme.motion(reduced: true), value: Int(minutes))
     }
 
     private var caption: some View {
@@ -397,7 +413,7 @@ struct CandyBar: View {
                     .symbolEffect(.bounce, value: met)
                     .position(x: min(max(filled, 12), width - 12), y: geo.size.height / 2)
             }
-            .animation(theme.spring, value: progress >= 1)
+
         }
         .frame(height: 16)
     }
@@ -436,11 +452,15 @@ struct StampView: View {
         switch slot.state {
         case .stamped(_, let full):
             ZStack {
-                ScallopedCircle().fill(theme.track.opacity(0.7))
-                ScallopedCircle().stroke(colour, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-                Motif(index: slot.id, colour: colour).scaleEffect(0.42)
+                if full {
+                    ScallopedCircle().fill(theme.track.opacity(0.7))
+                    ScallopedCircle().stroke(colour, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                } else {
+                    ScallopedCircle()
+                        .stroke(colour, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round, dash: [7, 6]))
+                }
+                Motif(index: slot.id, colour: colour).scaleEffect(full ? 0.42 : 0.28)
             }
-            .opacity(full ? 1 : 0.5)
             .rotationEffect(.degrees(tilt))
             .transition(reduceMotion ? .opacity : .scale(scale: 1.8).combined(with: .opacity))
         case .walking:
@@ -482,7 +502,8 @@ struct StampView: View {
         let walk = "Walk \(slot.id + 1)"
         switch slot.state {
         case .stamped(let minutes, let full):
-            return full ? "\(walk), \(minutes) minutes, stamped" : "\(walk), \(minutes) minutes, short of a full walk"
+            let time = slot.bout.map { " at " + $0.start.formatted(date: .omitted, time: .shortened) } ?? ""
+            return full ? "\(walk)\(time), \(minutes) minutes, stamped" : "\(walk)\(time), \(minutes) minutes, short of a full walk"
         case .walking: return "\(walk), in progress"
         case .next: return "\(walk), up next"
         case .empty: return "\(walk), not started"
@@ -501,12 +522,77 @@ struct Motif: View {
             case 0: Bow(fill: colour)
             case 1: Image(systemName: "star.fill").resizable().scaledToFit()
             case 2: Image(systemName: "heart.fill").resizable().scaledToFit()
-            default: Image(systemName: "sparkle").resizable().scaledToFit()
+            default: Sparkle().aspectRatio(1, contentMode: .fit)
             }
         }
         .foregroundStyle(colour)
         .compositingGroup()
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Suggested walk
+
+/// Offers a walk Health spotted that was never timed. Nothing is credited until the user says so.
+struct SuggestionCard: View {
+    let suggestion: WalkSuggestion
+    let onAdd: () -> Void
+    let onAdjust: () -> Void
+    let onDecline: () -> Void
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(theme.accent)
+                    .accessibilityHidden(true)
+                Text("Looks like you walked about \(suggestion.minutes) min around \(time). Add it?")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(theme.body(.subheadline, weight: .bold))
+            .foregroundStyle(theme.ink)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { buttons }
+                VStack(alignment: .leading, spacing: 8) { buttons }
+            }
+            .font(theme.body(.subheadline, weight: .heavy))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 22).fill(theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(theme.outline, lineWidth: 3))
+    }
+
+    private var time: String {
+        suggestion.interval.start.formatted(date: .omitted, time: .shortened)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button(action: onAdd) {
+            Text("Add \(suggestion.minutes) min")
+                .foregroundStyle(theme.card)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(theme.ink))
+        }
+        Button(action: onAdjust) {
+            Text("Change")
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2))
+        }
+        .accessibilityLabel("Change the minutes or time")
+        Button(action: onDecline) {
+            Text("Not a walk")
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 8)
+                .frame(minHeight: 44)
+        }
     }
 }
 
@@ -517,12 +603,14 @@ struct StickerButtonStyle: ButtonStyle {
     let label: Color
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         return configuration.label
             .font(theme.display(22, relativeTo: .title2))
             .foregroundStyle(label)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 64)
             .background {
                 ZStack {
@@ -532,22 +620,24 @@ struct StickerButtonStyle: ButtonStyle {
                 }
             }
             .offset(y: pressed ? 5 : 0)
-            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: pressed)
+            .animation(theme.motion(reduced: reduceMotion), value: pressed)
     }
 }
 
-struct Tile<Footer: View>: View {
+struct Tile: View {
     let symbol: String
     let value: String
     let label: String
-    @ViewBuilder var footer: Footer
+    /// Draws a small bar under the label. Tiles without one keep the same space so all three line up.
+    var progress: Double? = nil
+    var detail: String? = nil
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: 2) {
             Image(systemName: symbol)
-                .font(.footnote)
+                .font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(theme.accent)
                 .accessibilityHidden(true)
             Text(value)
@@ -557,23 +647,32 @@ struct Tile<Footer: View>: View {
                 .minimumScaleFactor(0.6)
             Text(label)
                 .font(theme.body(.caption, weight: .bold))
-            footer
-                .padding(.horizontal, 10)
-                .padding(.top, 2)
+            Group {
+                if let progress {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(theme.track)
+                            Capsule().fill(theme.accent)
+                                .frame(width: max(geo.size.width * min(max(progress, 0), 1), geo.size.height))
+                            Capsule().strokeBorder(theme.ink, lineWidth: 1.5)
+                        }
+                    }
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(height: 9)
+            .padding(.horizontal, 10)
+            .padding(.top, 4)
         }
         .foregroundStyle(theme.ink)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: 22).fill(theme.card))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(theme.outline, lineWidth: 3))
         .accessibilityElement(children: .combine)
-    }
-}
-
-extension Tile where Footer == EmptyView {
-    init(symbol: String, value: String, label: String) {
-        self.init(symbol: symbol, value: value, label: label) { EmptyView() }
+        .accessibilityValue(detail ?? "")
     }
 }
 
@@ -607,7 +706,7 @@ struct WeekStrip: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 20).fill(theme.card.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: 20).fill(theme.wash))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
@@ -623,7 +722,7 @@ struct WeekStrip: View {
         case .today:
             ZStack {
                 ScallopedCircle(bumps: 12).fill(theme.gold)
-                ScallopedCircle(bumps: 12).stroke(theme.outline, style: line)
+                ScallopedCircle(bumps: 12).stroke(theme.ink, style: line)
             }
         case .missed:
             ZStack {
@@ -643,40 +742,5 @@ struct WeekStrip: View {
         case .missed: "Target not met"
         case .none: "No walks recorded"
         }
-    }
-}
-
-struct WalkRow: View {
-    let bout: Bout
-    let fullBoutMinutes: Int
-    let onDelete: () -> Void
-
-    @Environment(\.theme) private var theme
-
-    private var full: Bool {
-        bout.minutes >= Double(fullBoutMinutes) * Progression.targetTolerance
-    }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(bout.start, format: .dateTime.hour().minute())
-            Spacer()
-            Text("\(Int(bout.minutes)) min").monospacedDigit()
-            if full {
-                Image(systemName: "checkmark.seal.fill")
-                    .foregroundStyle(theme.accent)
-                    .accessibilityLabel("Full walk")
-            }
-            Menu {
-                Button("Delete walk", systemImage: "trash", role: .destructive, action: onDelete)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("More")
-        }
-        .font(theme.body(.body))
-        .foregroundStyle(theme.ink)
     }
 }

@@ -7,18 +7,19 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 - `WalkQuest/Plan.swift`: plan data (the 9-day table plus the post-plan ramp).
 - `WalkQuest/Progression.swift`: pure game rules (advance/repeat, XP, level, streak). Keep it free of I/O and UI.
 - `WalkQuest/Store.swift`: `@Observable` state persisted as JSON in Application Support.
-- `WalkQuest/Health.swift`: HealthKit reads (steps today).
+- `WalkQuest/Health.swift`: HealthKit reads (steps today, walking workouts).
+- `WalkQuest/WalkDetection.swift`: pure rule for spotting untimed walks in Health data and offering them as bouts.
 - `WalkQuest/TodayView.swift`, `Sheets.swift`: UI.
 - `WalkQuest/Theme.swift`: colours, fonts and motion for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded.
 - `WalkQuest/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
 - `WalkQuest/StampCard.swift`: pure rule for which stamp slots show on today's card.
 - `WalkQuest/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.
-- `WalkQuestTests/`: XCTest unit tests for Progression, Plan and StampCard.
+- `WalkQuestTests/`: XCTest unit tests for Progression, Plan, StampCard, WalkDetection and Store.
 - `PRODUCT.md`, `.impeccable/surfaces/`: product context and per-screen design briefs.
 
 ## Commands
 - Generate: `xcodegen generate`
-- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
+- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
 - Test: `xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
 
 ## Conventions
@@ -26,4 +27,8 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 - Swift 5 language mode for now (`SWIFT_VERSION: "5.0"`), to avoid strict-concurrency churn.
 - Every rule change in `Progression` gets a unit test.
 - The UI says "walk"; the code and data model say "bout".
+- Design: the look is the girly-pop stamp card (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink). All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` (and `DESIGN.md` once it exists) before changing UI, and use `/impeccable` for design work.
+- The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes.
+- After UI changes, look at the result: run the simulator with `-demo`, in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`.
+- Not styled yet: the morning check-in and log-a-walk sheets.
 - Bout minutes are the source of truth. Step counts from the ring or watch undercount on a treadmill desk and are shown for reference only.

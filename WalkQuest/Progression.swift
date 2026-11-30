@@ -22,6 +22,30 @@ enum Progression {
         return last.targetMet ? last.planDay + 1 : last.planDay
     }
 
+    /// Why today repeats the previous plan day, for telling her the true cause.
+    enum RepeatReason: Equatable {
+        case sore, skippedDay, missedTarget
+    }
+
+    /// The cause of a repeated day, in the same order `planDay(after:daysSinceLast:sore:)` decides it.
+    /// Nil when today isn't a repeat, or when no cause still holds (a late walk filled the earlier card).
+    /// - Parameter daysBetween: calendar days from the previous record to today
+    static func repeatReason(today: DayRecord, previous: DayRecord?, daysBetween: Int) -> RepeatReason? {
+        guard let previous, today.planDay == previous.planDay else { return nil }
+        if today.soreAtCheckIn == true { return .sore }
+        if daysBetween > 1 { return .skippedDay }
+        return previous.targetMet ? nil : .missedTarget
+    }
+
+    /// A timer is treated as forgotten once it runs past this, or past twice the planned walk if that's longer.
+    static let timerReviewFloorMinutes = 90.0
+
+    /// True when a stopped timer is implausible and the app should ask before crediting it.
+    static func timerNeedsReview(elapsedMinutes: Double, plannedWalkMinutes: Int, startedOnEarlierDay: Bool) -> Bool {
+        if startedOnEarlierDay { return true }
+        return elapsedMinutes > max(timerReviewFloorMinutes, Double(plannedWalkMinutes) * 2)
+    }
+
     static func xp(for day: DayRecord) -> Int {
         let fullBout = Double(day.plan.boutMinutes) * targetTolerance
         var xp = 0

@@ -247,6 +247,8 @@ final class StoreTests: XCTestCase {
                        [DateInterval(start: noon(1).addingTimeInterval(-7200), duration: 1500)])
         // Written before the daily limit existed: no limit anywhere, and the targets are the table's.
         XCTAssertNil(store.state.dailyLimitMinutes)
+        XCTAssertNil(store.state.look)
+        XCTAssertEqual(store.look, .girlyPop, "a file with no look keeps the first one")
         XCTAssertEqual(store.state.days.map(\.limitMinutes), [nil, nil])
         XCTAssertEqual(store.state.days.map(\.plan.totalMinutes), [40, 60])
     }
@@ -735,5 +737,36 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 20, "Day 1 is two 20-minute walks")
         store.setDailyLimit(30, now: noon(0))
         XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 15)
+    }
+
+    // MARK: - Look
+
+    func testTheLookSurvivesARelaunch() {
+        let store = storeWithFirstDay(minutes: 0)
+        XCTAssertEqual(store.look, .girlyPop)
+        store.setLook(.tealInk)
+        XCTAssertEqual(Store(url: url, calendar: calendar).look, .tealInk)
+
+        store.setLook(.girlyPop)
+        XCTAssertEqual(Store(url: url, calendar: calendar).look, .girlyPop)
+    }
+
+    func testALookThisBuildDoesNotKnowLoadsAsTheFirstLook() throws {
+        let store = storeWithFirstDay(minutes: 20)
+        store.setLook(.tealInk)
+        let saved = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(saved.contains("tealInk"))
+        try saved.replacingOccurrences(of: "tealInk", with: "aLookFromLater").write(to: url, atomically: true, encoding: .utf8)
+
+        let reopened = Store(url: url, calendar: calendar)
+        XCTAssertEqual(reopened.look, .girlyPop)
+        XCTAssertEqual(reopened.state.days.count, 1, "the rest of the file still loads")
+        XCTAssertEqual(try filesInFolder(), ["walkies.json"], "the file is not set aside")
+    }
+
+    func testEveryLookHasItsOwnThemeAndIcon() {
+        XCTAssertNil(Look.girlyPop.theme.alternateIcon, "the first look uses the app's main icon")
+        XCTAssertEqual(Look.tealInk.theme.alternateIcon, "AppIcon-TealInk")
+        XCTAssertEqual(Set(Look.allCases.map(\.title)).count, Look.allCases.count)
     }
 }

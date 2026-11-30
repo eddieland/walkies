@@ -259,7 +259,7 @@
           "#F8EED3"
         ]
       },
-      "pink": {
+      "stripe": {
         "role": "primary",
         "displayName": "Gingham Pink (stripe)",
         "canonical": "oklch(75.5% 0.163 358)",

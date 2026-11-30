@@ -99,7 +99,15 @@ final class Store {
         Progression.streak(state.days, today: now, calendar: calendar)
     }
 
+    /// The look chosen on this phone. A file with no choice, or one this build doesn't know, gets the first look.
+    var look: Look { state.look.flatMap(Look.init(rawValue:)) ?? .girlyPop }
+
     // MARK: - Actions
+
+    func setLook(_ look: Look) {
+        state.look = look.rawValue
+        save()
+    }
 
     /// On first launch there's nothing to check in against, so start at Day 1.
     /// Called each time the app comes to the front, so it also finishes a load that had to wait.

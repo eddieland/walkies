@@ -19,7 +19,7 @@ colors:
   on-accent: "#FFFFFF"
   accent-alt: "#17332E"
   gold: "#FFD23F"
-  pink: "#FF7FB0"
+  stripe: "#FF7FB0"
   paper: "#FFFFFF"
   track: "#FFD3E2"
   track-dark: "#F8CBDA"
@@ -132,7 +132,7 @@ components:
 
 # Design System: Walkies
 
-This file describes the look of the app as it was actually built, so that new screens match it. It covers the first theme, `Theme.girlyPop`. A second theme for the other user comes later and will get its own colour values; the shapes, layout and rules below are what the two themes are expected to share unless decided otherwise.
+This file describes the look of the app as it was actually built, so that new screens match it. Most of it covers the first theme, `Theme.girlyPop` ("Pink gingham" in the app). The second theme, `Theme.tealInk` ("Teal ink"), shares the shapes, layout and rules below and changes the colour values, the fonts, the motion and a few decorations; its own section, "Second Theme: Teal Ink", lists exactly what differs. Each phone picks its look from the plan pill's menu.
 
 Sizes are iOS points. They are written as `px` in the block above only because the file format asks for it.
 
@@ -161,7 +161,7 @@ Pink, cream and garnet do most of the work; red, yellow and dark green are the a
 Every colour lives in `Walkies/Theme.swift` and has a light and a dark value. The names below are the names used in the code.
 
 ### Primary
-- **Gingham Pink** (`ground`, `pink`): the screen background and the lighter stripe of the candy bar. In dark appearance the background becomes **Deep Garnet** (`ground-dark`), while `pink` stays pink.
+- **Gingham Pink** (`ground`, `stripe`): the screen background and the lighter stripe of the candy bar. In dark appearance the background becomes **Deep Garnet** (`ground-dark`), while `stripe` stays pink.
 - **Garnet Ink** (`ink`): all text and pictures drawn on a card, the outlines of stamps and bars, and the filled "Add" button. It is the same in light and dark, because cards stay light in both.
 
 ### Secondary
@@ -262,7 +262,7 @@ Pieces look like stickers: solid fill, one outline, rounded.
 - **Small buttons inside a card** (used on the suggestion card): fully rounded, 44 tall. The yes button is filled garnet with cream words; the second choice is an outline only; the "no" choice is plain words.
 
 ### Chips
-- **Plan pill:** cream, 2 outline, bold body text, such as "Day 5 of 7 · three 30-minute walks", with a small down chevron. After the 7-day build-up it drops the count ("Day 9 · three 50-minute walks"), and once the target has stopped growing it drops the day number too ("Full plan · four 60-minute walks"). Tapping it opens a small menu, like the stamp menu: it states this morning's check-in answer with one action to change it, then "Daily limit", which opens a list (No limit, then 20 to 180 minutes) with a tick on the one in use. On the very first day there was no check-in, so the menu has the daily limit only. When the day is held at her limit the pill reads "Your limit · three 20-minute walks". At large text the words wrap and the pill becomes a rounded box (16 corners).
+- **Plan pill:** cream, 2 outline, bold body text, such as "Day 5 of 7 · three 30-minute walks", with a small down chevron. After the 7-day build-up it drops the count ("Day 9 · three 50-minute walks"), and once the target has stopped growing it drops the day number too ("Full plan · four 60-minute walks"). Tapping it opens a small menu, like the stamp menu: it states this morning's check-in answer with one action to change it, then "Daily limit", which opens a list (No limit, then 20 to 180 minutes) with a tick on the one in use, then "Look", which lists the themes (Pink gingham, Teal ink) the same way. On the very first day there was no check-in, so the menu has the daily limit and the look only. When the day is held at her limit the pill reads "Your limit · three 20-minute walks". At large text the words wrap and the pill becomes a rounded box (16 corners).
 - **Line under the pill:** one short line in body small, straight on the gingham. It says why a day repeats ("Day 5 again because you were sore.", "You missed a day, so it's Day 5 again.", "Yesterday's card wasn't full, so Day 5 gets another go."), followed by the day's note if it has one. Once the card is full it says what comes next instead: "Card complete. Day 6 is next." in the build-up, "Build-up done! Next card adds 15 minutes." on its last day, "Card complete. Next card adds 15 minutes." while the target grows, "Card complete. Next card is the full 4 hours." on the last growing day, and "Card complete. Same again next time." on the full plan. On the full plan a repeat is the same target, so no repeat line shows. The same goes for a day held at her limit: a full card says "Card complete. Same again next time.", and neither a repeat line nor the day's note shows, because the pill no longer names a day.
 - **"Card complete!" badge:** yellow pill with a 2.5 garnet outline, display font, tilted 7 degrees over the top right corner of the card with a white sparkle on its top left corner. It sits to the right of the bow and never touches it: its words do not grow with the text size, and they shrink on a narrow phone. It pops in, and the bow turns yellow, when the recorded walks fill the card. A walk still being timed does not count until it is stopped.
 
@@ -309,6 +309,66 @@ The week strip uses the same stamp shape, small and without pictures: red for a 
 - **Reduce Motion.** With that setting on, every bounce becomes a 0.2 second fade and the walking figure stops pulsing.
 - **Changing numbers** roll over with a short fade; they do not bounce.
 
+## Second Theme: Teal Ink
+
+`Theme.tealInk` is the same stamp card for the other user. It is a first proposal: no references for his taste have been collected, so it was chosen to be a calm, plain counterpart to the pink theme and nothing more. Expect it to change once he says what he likes.
+
+Everything not listed here is the same as above: the layout, sizes, outlines, scallops, slabs, corner radii, dashes for "not yet", stamp tilt, the sheets, and every rule.
+
+### Colours
+Deep teal, bone and near-black ink do most of the work; rust is the accent and amber is the reward.
+
+| Name in code | Light | Dark | Used for |
+|---|---|---|---|
+| `ground` | #245A61 | #0B1E22 | screen and sheet background |
+| `check` | white at 13% | white at 8% | the dots on the ground |
+| `card` | #F4EEE1 | #EDE6D6 | cards, tiles, pills, round buttons |
+| `ink` | #12292E | #12292E | everything drawn on a card |
+| `on-ground` | #F4EEE1 | #D5E4E1 | words straight on the ground |
+| `outline` | #12292E | #4F8F92 | line around cards, tiles, pills, ribbon |
+| `base` | #12292E | #030B0D | slabs, and the hole in the eyelet |
+| `accent` | #C8551F | #C8551F | ribbon, Stop button, bars, tile icons, first stamp colour |
+| `on-accent` | #FFFFFF | #FFFFFF | words on rust |
+| `accent-alt` | #1F5F66 | #1F5F66 | second stamp colour, quiet lines on a card |
+| `gold` | #F2B33D | #F2B33D | rewards only, as in the first theme |
+| `stripe` | #DD7440 | #DD7440 | second stripe of the progress bar, close to the accent so the stripes are quiet |
+| `paper` | #FFFDF7 | #FFFDF7 | open stamp slot |
+| `track` | #D9E3DC | #D3DDD6 | empty bar, fill behind a finished stamp |
+| `wash` | black at 16% | black at 34% | week strip panel |
+| `button-fill` / `button-label` / `button-motif` | #12292E / #F4EEE1 / #DD7440 | #EDE6D6 / #12292E / #C8551F | Start walk |
+
+Contrast, checked from the values: ink on card about 13:1, teal on card about 6:1, bone on the light ground about 6.7:1, pale text on the dark ground about 13:1, white on rust about 4.4:1 (used only for the ribbon title and the Stop button, which are large and bold), rust on card about 3.5 to 3.8:1 (used for icons and pictures, not for words).
+
+The Light Card Rule holds: cards stay light and ink stays the same in both appearances. Dark changes the ground, the outlines (to a soft teal) and the main button (to bone with ink words).
+
+### Type
+- **Display:** Charter Black, a sturdy serif that ships with iOS, so nothing is bundled. Same sizes and the same Short Words Rule.
+- **Body:** the system font in its standard design (SF Pro), not rounded. Same weights.
+
+### Motion
+One spring, as before, but it settles without overshooting (response 0.32, damping 0.9). Reduce Motion still gets the 0.2 second fade.
+
+### Decorations
+The theme decides these; views ask the theme and never name a bow or a heart themselves.
+
+| Place | Pink gingham | Teal ink |
+|---|---|---|
+| Ground pattern (`pattern`) | gingham check, 18 squares | small dots on the same 18 grid |
+| Top edge of the card (`cardEmblem`) | bow, red, yellow when complete | eyelet (a ring with a punched hole), rust, amber when complete |
+| Start walk button (`buttonEmblem`) | bow | walking figure |
+| Pictures in stamps (`motifs`) | bow, star, heart, sparkle | shoe prints, star, four-point star, flag |
+| Open stamp on the check-in sheet | the first motif (bow) | the first motif (shoe prints) |
+| Loose sparkles by the title and on the badge (`sparkles`) | yes | none |
+| Hearts either side of the card heading (`headingSymbol`) | yes | none |
+| Day streak tile icon (`streakSymbol`) | heart | flame |
+
+### Home Screen icon
+`AppIcon-TealInk`: the walk stamp with two rust shoe prints on the dotted teal ground, on a slab, with no bow or sparkles. Choosing the look switches the icon; iOS shows its own notice when it does.
+
+### Not themed
+- The launch colour is one colour set in the asset catalog (pink, garnet in dark). iOS reads it before any code runs, so it cannot follow the choice: a phone on Teal ink sees a moment of pink at launch.
+- Menus, the Stop dialog and the date controls are standard iOS and follow light and dark, not the theme.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -321,6 +381,7 @@ The week strip uses the same stamp shape, small and without pictures: red for a 
 - **Do** check every new piece in dark appearance and at large text sizes; both are part of the design.
 - **Do** keep the Today screen within one iPhone 18 Pro Max screen at the default text size.
 - **Do** draw new decorations from simple curves in `Shapes.swift`, in the same family as the bow and sparkle.
+- **Do** put a decoration that only one look should have behind the theme (`cardEmblem`, `buttonEmblem`, `motifs`, `sparkles`, `headingSymbol`, `pattern`), so the other look can swap it or leave it off.
 
 ### Don't:
 - **Don't** copy or closely imitate any Sailor Moon or Hello Kitty character, logo, face or emblem.

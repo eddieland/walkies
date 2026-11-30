@@ -5,7 +5,6 @@ struct WalkiesApp: App {
     @State private var store = WalkiesApp.makeStore()
     @State private var health = WalkiesApp.makeHealth()
 
-    @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -13,11 +12,17 @@ struct WalkiesApp: App {
             TodayView()
                 .environment(store)
                 .environment(health)
+                .environment(\.theme, (DemoMode.look ?? store.look).theme)
                 // iOS refuses to change the icon until the app is active.
-                .onChange(of: scenePhase, initial: true) {
-                    if scenePhase == .active { AppIcon.match(theme) }
-                }
+                .onChange(of: scenePhase, initial: true) { matchIcon() }
+                .onChange(of: store.look) { matchIcon() }
         }
+    }
+
+    /// The Home Screen icon follows the look this phone chose, not one forced for a screenshot.
+    private func matchIcon() {
+        guard scenePhase == .active, DemoMode.look == nil else { return }
+        AppIcon.match(store.look.theme)
     }
 
     private static func makeStore() -> Store {
@@ -57,8 +62,17 @@ enum AppIcon {
 /// `overrun` is that timer without the sheet, and `repeat` is the morning after a card that
 /// wasn't filled. `graduate` is a full card on the build-up's last day, `ramp` is two days past
 /// the build-up and `steady` is a month into the 4-hour cap. `limit` is `mid` with a 60-minute
-/// daily limit and `first` is the very first day. Always off in release builds.
+/// daily limit and `first` is the very first day. `-theme girlyPop|tealInk` shows a look without
+/// choosing it, for screenshots. Always off in release builds.
 enum DemoMode {
+    static var look: Look? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "theme").flatMap(Look.init(rawValue:))
+        #else
+        nil
+        #endif
+    }
+
     static var scenario: String? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "demo")

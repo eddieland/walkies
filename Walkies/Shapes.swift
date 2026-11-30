@@ -146,6 +146,53 @@ struct Bow: View {
     }
 }
 
+/// A grommet: a ring with a hole punched through, where a card would hang from.
+struct Eyelet: View {
+    var fill: Color
+    var stroke: Color? = nil
+    var lineWidth: CGFloat = 2
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        GeometryReader { geo in
+            let hole = geo.size.width * 0.4
+            ZStack {
+                Circle().fill(fill)
+                if let stroke { Circle().strokeBorder(stroke, lineWidth: lineWidth) }
+                Circle().fill(theme.base).frame(width: hole, height: hole)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Draws one of a theme's decorations in a single colour, with an outline where the shape takes one.
+struct DecorationView: View {
+    let decoration: Decoration
+    var fill: Color
+    var stroke: Color? = nil
+    var lineWidth: CGFloat = 2
+
+    var body: some View {
+        Group {
+            switch decoration {
+            case .bow:
+                Bow(fill: fill, stroke: stroke, lineWidth: lineWidth)
+            case .eyelet:
+                Eyelet(fill: fill, stroke: stroke, lineWidth: lineWidth)
+            case .sparkle:
+                Sparkle().aspectRatio(1, contentMode: .fit)
+            case .symbol(let name):
+                Image(systemName: name).resizable().scaledToFit()
+            }
+        }
+        .foregroundStyle(fill)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The screen or sheet title: display font on a ribbon with a notched tail, sitting on its slab.
 struct RibbonTitle: View {
     let text: String
@@ -184,7 +231,7 @@ struct RoundGlyph: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(.title3, design: .rounded, weight: .heavy))
+            .font(theme.body(.title3, weight: .heavy))
             .foregroundStyle(theme.ink)
             .frame(width: size, height: size)
             .background(Circle().fill(fill ?? theme.card))
@@ -210,6 +257,43 @@ private struct HorizontalLine: Shape {
         path.move(to: CGPoint(x: rect.minX, y: rect.midY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
         return path
+    }
+}
+
+/// The theme's ground, pattern and all, filling whatever space it is given.
+struct Ground: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        switch theme.pattern {
+        case .gingham: Gingham()
+        case .dots: DotGrid()
+        }
+    }
+}
+
+/// Small dots on the ground colour, like a dot-grid notebook page. Spaced to the gingham's square.
+struct DotGrid: View {
+    @Environment(\.theme) private var theme
+    var spacing: CGFloat = 18
+
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(theme.ground))
+            let r = spacing / 12
+            var dots = Path()
+            var y = spacing / 2
+            while y < size.height {
+                var x = spacing / 2
+                while x < size.width {
+                    dots.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+                    x += spacing
+                }
+                y += spacing
+            }
+            context.fill(dots, with: .color(theme.check))
+        }
+        .accessibilityHidden(true)
     }
 }
 

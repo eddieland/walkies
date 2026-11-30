@@ -36,4 +36,7 @@ struct GameState: Codable {
     /// The most minutes a day she wants the plan to ask for. Nil means no limit.
     /// Optional so files saved before this existed still load.
     var dailyLimitMinutes: Int?
+    /// The look chosen on this phone, as a `Look` raw value. Nil means the first look, pink gingham.
+    /// Optional so files saved before this existed still load; a string so an unknown value can't stop a load.
+    var look: String?
 }

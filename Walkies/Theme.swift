@@ -28,7 +28,8 @@ struct Theme {
     var onAccent: Color
     var accentAlt: Color
     var gold: Color
-    var pink: Color
+    /// The second stripe of the progress bar, beside the accent.
+    var stripe: Color
     /// The brightest surface: the face of an open stamp slot, and sparkles.
     var paper: Color
     var track: Color
@@ -40,6 +41,23 @@ struct Theme {
     var buttonMotif: Color
 
     var displayFontName: String
+    /// The design of the system font used for everything that isn't display type.
+    var bodyDesign: Font.Design = .rounded
+    /// The one motion rule for this look.
+    var spring: Animation = .spring(response: 0.4, dampingFraction: 0.55)
+
+    /// What is drawn over the ground colour.
+    var pattern: GroundPattern = .gingham
+    /// The decoration on the top edge of the stamp card, and the one on the main button. Nil leaves it off.
+    var cardEmblem: Decoration? = .bow
+    var buttonEmblem: Decoration? = .bow
+    /// The pictures inside stamps, taken in turn.
+    var motifs: [Decoration] = [.bow, .symbol("star.fill"), .symbol("heart.fill"), .sparkle]
+    /// Loose sparkles beside the title and on the "Card complete!" badge.
+    var sparkles = true
+    /// The symbol either side of the stamp card's heading. Nil leaves the heading bare.
+    var headingSymbol: String? = "heart.fill"
+    var streakSymbol = "heart.fill"
     /// The Home Screen icon that goes with this look: the name of its icon set in the asset catalog,
     /// or nil for the app's main icon. Tools/AppIcon.swift draws the set from these colours.
     var alternateIcon: String? = nil
@@ -49,13 +67,10 @@ struct Theme {
     }
 
     func body(_ style: Font.TextStyle, weight: Font.Weight = .semibold) -> Font {
-        .system(style, design: .rounded, weight: weight)
+        .system(style, design: bodyDesign, weight: weight)
     }
 
-    /// The one motion rule: a quick overshoot that settles.
-    var spring: Animation { .spring(response: 0.4, dampingFraction: 0.55) }
-
-    /// Every animation goes through here, so Reduce Motion swaps the bounce for a short fade everywhere.
+    /// Every animation goes through here, so Reduce Motion swaps the spring for a short fade everywhere.
     func motion(reduced: Bool) -> Animation {
         reduced ? .easeOut(duration: 0.2) : spring
     }
@@ -75,7 +90,7 @@ extension Theme {
         onAccent: Color(light: 0xFFFFFF, dark: 0xFFFFFF),
         accentAlt: Color(light: 0x17332E, dark: 0x17332E),
         gold: Color(light: 0xFFD23F, dark: 0xFFD23F),
-        pink: Color(light: 0xFF7FB0, dark: 0xFF7FB0),
+        stripe: Color(light: 0xFF7FB0, dark: 0xFF7FB0),
         paper: Color(light: 0xFFFFFF, dark: 0xFFFFFF),
         track: Color(light: 0xFFD3E2, dark: 0xF8CBDA),
         wash: Color(light: PlatformColor(red: 1, green: 0.957, blue: 0.925, alpha: 0.4),
@@ -85,6 +100,72 @@ extension Theme {
         buttonMotif: Color(light: 0xFF7FB0, dark: 0x6B1230),
         displayFontName: "MochiyPopOne-Regular"
     )
+
+    /// The same stamp card in deep teal, bone and rust, with a serif display face and no bounce.
+    /// A first proposal for Eddie, chosen without references from him.
+    static let tealInk = Theme(
+        ground: Color(light: 0x245A61, dark: 0x0B1E22),
+        check: Color(light: .white.withAlphaComponent(0.13), dark: .white.withAlphaComponent(0.08)),
+        card: Color(light: 0xF4EEE1, dark: 0xEDE6D6),
+        ink: Color(light: 0x12292E, dark: 0x12292E),
+        onGround: Color(light: 0xF4EEE1, dark: 0xD5E4E1),
+        outline: Color(light: 0x12292E, dark: 0x4F8F92),
+        base: Color(light: 0x12292E, dark: 0x030B0D),
+        accent: Color(light: 0xC8551F, dark: 0xC8551F),
+        onAccent: Color(light: 0xFFFFFF, dark: 0xFFFFFF),
+        accentAlt: Color(light: 0x1F5F66, dark: 0x1F5F66),
+        gold: Color(light: 0xF2B33D, dark: 0xF2B33D),
+        stripe: Color(light: 0xDD7440, dark: 0xDD7440),
+        paper: Color(light: 0xFFFDF7, dark: 0xFFFDF7),
+        track: Color(light: 0xD9E3DC, dark: 0xD3DDD6),
+        wash: Color(light: .black.withAlphaComponent(0.16), dark: .black.withAlphaComponent(0.34)),
+        buttonFill: Color(light: 0x12292E, dark: 0xEDE6D6),
+        buttonLabel: Color(light: 0xF4EEE1, dark: 0x12292E),
+        buttonMotif: Color(light: 0xDD7440, dark: 0xC8551F),
+        displayFontName: "Charter-Black",
+        bodyDesign: .default,
+        spring: .spring(response: 0.32, dampingFraction: 0.9),
+        pattern: .dots,
+        cardEmblem: .eyelet,
+        buttonEmblem: .symbol("figure.walk"),
+        motifs: [.symbol("shoeprints.fill"), .symbol("star.fill"), .sparkle, .symbol("flag.fill")],
+        sparkles: false,
+        headingSymbol: nil,
+        streakSymbol: "flame.fill",
+        alternateIcon: "AppIcon-TealInk"
+    )
+}
+
+enum GroundPattern {
+    case gingham, dots
+}
+
+/// A small drawn picture a theme can place: on the card's top edge, on the main button, inside a stamp.
+enum Decoration: Hashable {
+    case bow, sparkle, eyelet
+    case symbol(String)
+}
+
+/// The looks a phone can choose between. The save file keeps the raw value.
+enum Look: String, CaseIterable, Identifiable {
+    case girlyPop, tealInk
+
+    var id: String { rawValue }
+
+    var theme: Theme {
+        switch self {
+        case .girlyPop: .girlyPop
+        case .tealInk: .tealInk
+        }
+    }
+
+    /// The name shown in the Look menu.
+    var title: String {
+        switch self {
+        case .girlyPop: "Pink gingham"
+        case .tealInk: "Teal ink"
+        }
+    }
 }
 
 extension EnvironmentValues {

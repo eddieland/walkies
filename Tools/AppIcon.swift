@@ -16,6 +16,7 @@ struct Icon {
 /// Every theme's icon. A new theme goes here with its own picture, and sets its `alternateIcon`.
 let icons: [Icon] = [
     Icon(theme: .girlyPop, art: AnyView(StampIcon()), tinted: StampIcon.greys(of: .girlyPop)),
+    Icon(theme: .tealInk, art: AnyView(PostmarkIcon()), tinted: StampIcon.greys(of: .tealInk)),
 ]
 
 /// A right shoe print: a sole and a heel, drawn on a 24 × 40 grid. Flip it for the left.
@@ -90,6 +91,37 @@ struct StampIcon: View {
         grey.outline = Color(white: 0.12)
         grey.accent = Color(white: 0.3)
         return grey
+    }
+}
+
+/// The teal-ink picture: the same walk stamp on its own, larger, on the dot grid. No bow, no sparkles.
+struct PostmarkIcon: View {
+    @Environment(\.theme) private var theme
+
+    private var print: some View {
+        ZStack {
+            ShoePrint().fill(theme.accent)
+            ShoePrint().stroke(theme.accent, style: StrokeStyle(lineWidth: 12, lineJoin: .round))
+        }
+        .frame(width: 192, height: 320)
+    }
+
+    var body: some View {
+        ZStack {
+            DotGrid(spacing: 128)
+            ZStack {
+                ScallopedCircle().fill(theme.base).offset(y: 26)
+                ScallopedCircle().fill(theme.card)
+                ScallopedCircle().stroke(theme.outline, style: StrokeStyle(lineWidth: 30, lineJoin: .round))
+                HStack(spacing: 44) {
+                    print.scaleEffect(x: -1).rotationEffect(.degrees(-9)).offset(y: 64)
+                    print.rotationEffect(.degrees(9)).offset(y: -64)
+                }
+            }
+            .frame(width: 800, height: 800)
+            .offset(y: -8)
+        }
+        .frame(width: 1024, height: 1024)
     }
 }
 

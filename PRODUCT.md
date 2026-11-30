@@ -44,6 +44,7 @@ Built today:
 - Today's steps read from HealthKit.
 - Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
 - The stamp-card look on the Today screen and both sheets, in light and dark, with an app icon and launch colour.
+- Two themes, Pink gingham and Teal ink, chosen on each phone from the plan pill. Each has its own Home Screen icon.
 - A save file that cannot be read is set aside, never overwritten.
 
 Constraints:
@@ -61,7 +62,7 @@ Decided:
 - **The 7-day table (a default, open to revision).** Eddie said the build-up should be 7 days, not 9, and gave no new table. The default taken: the first seven days of the old table unchanged (40, 60, 75, 60 easy, 90, 120, 120 minutes), with the old days 8 and 9 dropped. After Day 7 the target grows by 15 minutes a day to 4 hours, in walks of 60 minutes or less. The numbers live in one place, `Walkies/Plan.swift`.
 - **Pacing: a daily limit (a default chosen by the build, open to revision).** Nobody was asked how she wants to set her pace; the build took the smallest option so the work could go on. Each phone has an optional daily limit in minutes, off until it is set, so Eddie's plan is unchanged and no preference of hers is invented. The plan never asks for more than the limit. A day that reaches the limit is held: the plan stays on that day until the limit is raised or removed, then carries on from there. The limit is recorded on each day, so changing it never re-scores a day already walked. If she would rather pick a level, a number of walks or a different plan, this is the piece to replace; the rule is in `Walkies/Plan.swift`.
 - **More than one programme, later.** Other programmes are expected (Eddie named a Couch-to-5K style one). The build-up is shaped as one `Programme` value so another can be added; there is no second programme and no picker yet.
-- **Themes, hers first.** The look is swappable per phone. The girly-pop theme is designed and built first; a second theme for Eddie comes later.
+- **Two themes, chosen per phone.** Each phone picks its look from the plan pill's menu ("Look"), and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.
 
 ## Brand Commitments
 

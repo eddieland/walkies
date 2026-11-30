@@ -49,7 +49,9 @@ struct CheckInSheet: View {
         ZStack {
             ScallopedCircle(bumps: 12).fill(theme.paper)
             ScallopedCircle(bumps: 12).stroke(theme.outline, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-            Bow(fill: theme.accent).scaleEffect(0.5)
+            if let motif = theme.motifs.first {
+                DecorationView(decoration: motif, fill: theme.accent).scaleEffect(0.5)
+            }
         }
         .frame(width: 46, height: 46)
         .accessibilityHidden(true)
@@ -236,7 +238,7 @@ struct MinutesStepper: View {
 
 // MARK: - Shared pieces
 
-/// What both sheets share: gingham behind, a ribbon title with something in the far corner, then the content.
+/// What both sheets share: the theme's ground behind, a ribbon title with something in the far corner, then the content.
 /// It scrolls, so nothing is cut off at large text sizes.
 private struct SheetScaffold<Corner: View, Content: View>: View {
     let title: String
@@ -264,7 +266,7 @@ private struct SheetScaffold<Corner: View, Content: View>: View {
             .padding(.bottom, 16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationBackground { Gingham() }
+        .presentationBackground { Ground() }
         // Half height holds everything at ordinary text sizes. Large text opens at full height
         // so the question and both answers are on screen without scrolling.
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])

@@ -24,7 +24,7 @@ struct TodayView: View {
 
     var body: some View {
         ZStack {
-            Gingham().ignoresSafeArea()
+            Ground().ignoresSafeArea()
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 content(now: context.date)
                     // When the day changes with the app open, ask the morning question now instead
@@ -161,18 +161,20 @@ struct TodayView: View {
             Spacer(minLength: 0)
             // Sparkles sit in the gap between the ribbon and the + button, clear of the plan pill.
             // They go when large text leaves no gap.
-            ViewThatFits(in: .horizontal) {
-                ZStack {
-                    Sparkle().frame(width: 15, height: 15).position(x: 8, y: 12)
-                    Sparkle().frame(width: 12, height: 12).position(x: 61, y: 9)
-                    Sparkle().frame(width: 22, height: 22).position(x: 40, y: 37)
+            if theme.sparkles {
+                ViewThatFits(in: .horizontal) {
+                    ZStack {
+                        Sparkle().frame(width: 15, height: 15).position(x: 8, y: 12)
+                        Sparkle().frame(width: 12, height: 12).position(x: 61, y: 9)
+                        Sparkle().frame(width: 22, height: 22).position(x: 40, y: 37)
+                    }
+                    .foregroundStyle(theme.paper)
+                    .frame(width: 68, height: 50)
+                    Color.clear.frame(width: 0, height: 0)
                 }
-                .foregroundStyle(theme.paper)
-                .frame(width: 68, height: 50)
-                Color.clear.frame(width: 0, height: 0)
+                .layoutPriority(-1)
+                .accessibilityHidden(true)
             }
-            .layoutPriority(-1)
-            .accessibilityHidden(true)
             Button {
                 showingLog = true
             } label: {
@@ -202,6 +204,12 @@ struct TodayView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                Picker("Look", selection: lookBinding) {
+                    ForEach(Look.allCases) { look in
+                        Text(look.title).tag(look)
+                    }
+                }
+                .pickerStyle(.menu)
             } label: {
                 planPill(today)
                     // A full-height tap target without making the row taller.
@@ -210,7 +218,8 @@ struct TodayView: View {
                     .padding(.vertical, -7)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(checkedIn ? "Changes this morning's answer or your daily limit" : "Sets your daily limit")
+            .accessibilityHint(checkedIn ? "Changes this morning's answer, your daily limit or the look"
+                               : "Sets your daily limit or the look")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -224,6 +233,11 @@ struct TodayView: View {
     private var limitBinding: Binding<Int?> {
         Binding(get: { store.state.dailyLimitMinutes },
                 set: { limit in withAnimation(motion) { store.setDailyLimit(limit) } })
+    }
+
+    /// The look this phone uses, set from the plan pill's menu.
+    private var lookBinding: Binding<Look> {
+        Binding(get: { store.look }, set: { store.setLook($0) })
     }
 
     /// The limits on offer, plus the one in use if it isn't among them.
@@ -335,7 +349,10 @@ struct TodayView: View {
                 withAnimation(motion) { store.startBout() }
             } label: {
                 HStack(spacing: 12) {
-                    Bow(fill: theme.buttonMotif).frame(width: bowWidth)
+                    if let emblem = theme.buttonEmblem {
+                        DecorationView(decoration: emblem, fill: theme.buttonMotif)
+                            .frame(width: bowWidth, height: bowWidth * 0.7)
+                    }
                     Text("Start walk")
                 }
             }
@@ -351,7 +368,7 @@ struct TodayView: View {
             Tile(symbol: "star.fill", value: "\(store.level)", label: "Level",
                  progress: Double(intoLevel) / Double(Progression.xpPerLevel),
                  detail: "\(intoLevel) of \(Progression.xpPerLevel) XP toward the next level")
-            Tile(symbol: "heart.fill", value: "\(store.streak(now: now))", label: "Day streak")
+            Tile(symbol: theme.streakSymbol, value: "\(store.streak(now: now))", label: "Day streak")
             Tile(symbol: "shoeprints.fill",
                  // Zero is what Health gives when it has nothing to show, so it gets the dash too.
                  value: health.stepsToday.flatMap { $0 > 0 ? $0.formatted() : nil } ?? "—",
@@ -417,10 +434,10 @@ struct StampCardView: View {
                 .padding(.top, 22)
 
             HStack(spacing: 6) {
-                Image(systemName: "heart.fill").foregroundStyle(theme.accent)
+                if let symbol = theme.headingSymbol { Image(systemName: symbol).foregroundStyle(theme.accent) }
                 Text("Today's stamp card")
                     .foregroundStyle(theme.accentAlt)
-                Image(systemName: "heart.fill").foregroundStyle(theme.accent)
+                if let symbol = theme.headingSymbol { Image(systemName: symbol).foregroundStyle(theme.accent) }
             }
             .font(theme.body(.footnote, weight: .heavy))
             .textCase(.uppercase)
@@ -460,9 +477,12 @@ struct StampCardView: View {
             }
         }
         .overlay(alignment: .top) {
-            Bow(fill: complete ? theme.gold : theme.accent, stroke: theme.outline, lineWidth: 2.5)
-                .frame(width: Self.bowWidth)
-                .offset(y: -18)
+            if let emblem = theme.cardEmblem {
+                DecorationView(decoration: emblem, fill: complete ? theme.gold : theme.accent,
+                               stroke: theme.outline, lineWidth: 2.5)
+                    .frame(width: Self.bowWidth, height: Self.bowWidth * 0.7)
+                    .offset(y: -18)
+            }
         }
         .overlay(alignment: .top) {
             // The badge gets the stretch of the top edge to the right of the bow, plus a little
@@ -484,7 +504,9 @@ struct StampCardView: View {
                             .background(Capsule().fill(theme.gold))
                             .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2.5))
                             .overlay(alignment: .topLeading) {
-                                Sparkle().fill(theme.paper).frame(width: 14, height: 14).offset(x: 0, y: -9)
+                                if theme.sparkles {
+                                    Sparkle().fill(theme.paper).frame(width: 14, height: 14).offset(x: 0, y: -9)
+                                }
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .rotationEffect(.degrees(7))
@@ -533,7 +555,7 @@ struct CandyBar: View {
             let filled = width * progress
             ZStack(alignment: .leading) {
                 Capsule().fill(theme.track)
-                CandyStripes(a: theme.accent, b: theme.pink)
+                CandyStripes(a: theme.accent, b: theme.stripe)
                     .mask(alignment: .leading) { Rectangle().frame(width: filled) }
                     .clipShape(Capsule())
                 Capsule().strokeBorder(theme.ink, lineWidth: 2)
@@ -594,7 +616,7 @@ struct StampView: View {
                     ScallopedCircle()
                         .stroke(colour, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round, dash: [7, 6]))
                 }
-                Motif(index: slot.id, colour: colour).scaleEffect(full ? 0.42 : 0.28)
+                motif(colour).scaleEffect(full ? 0.42 : 0.28)
             }
             .rotationEffect(.degrees(tilt))
             .transition(reduceMotion ? .opacity : .scale(scale: 1.8).combined(with: .opacity))
@@ -613,14 +635,23 @@ struct StampView: View {
             ZStack {
                 ScallopedCircle().fill(theme.paper)
                 ScallopedCircle().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-                Motif(index: slot.id, colour: theme.ink).opacity(0.28).scaleEffect(0.42)
+                motif(theme.ink).opacity(0.28).scaleEffect(0.42)
             }
         case .empty:
             ZStack {
                 ScallopedCircle()
                     .stroke(theme.ink.opacity(0.3), style: StrokeStyle(lineWidth: 2, lineJoin: .round, dash: [4, 5]))
-                Motif(index: slot.id, colour: theme.ink).opacity(0.12).scaleEffect(0.42)
+                motif(theme.ink).opacity(0.12).scaleEffect(0.42)
             }
+        }
+    }
+
+    /// The picture inside the stamp. Each slot takes the theme's next one.
+    @ViewBuilder
+    private func motif(_ colour: Color) -> some View {
+        if !theme.motifs.isEmpty {
+            DecorationView(decoration: theme.motifs[slot.id % theme.motifs.count], fill: colour)
+                .compositingGroup()
         }
     }
 
@@ -643,26 +674,6 @@ struct StampView: View {
         case .next: return "\(walk), up next"
         case .empty: return "\(walk), not started"
         }
-    }
-}
-
-/// The picture inside a stamp. Each slot gets a different one.
-struct Motif: View {
-    let index: Int
-    let colour: Color
-
-    var body: some View {
-        Group {
-            switch index % 4 {
-            case 0: Bow(fill: colour)
-            case 1: Image(systemName: "star.fill").resizable().scaledToFit()
-            case 2: Image(systemName: "heart.fill").resizable().scaledToFit()
-            default: Sparkle().aspectRatio(1, contentMode: .fit)
-            }
-        }
-        .foregroundStyle(colour)
-        .compositingGroup()
-        .accessibilityHidden(true)
     }
 }
 

@@ -314,6 +314,24 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(record(store, 0)?.soreAtCheckIn)
     }
 
+    func testFirstDayStaysPutAfterAWalkIsLoggedForTheDayBefore() throws {
+        // Day 0 is the first day, with no check-in. A full walk logged for the day before gives it
+        // an earlier record, but there is still no answer to change and no repeat to explain.
+        let store = storeWithFirstDay(minutes: 0)
+        store.logBout(minutes: 40, endingAt: noon(-1))
+        XCTAssertEqual(record(store, -1)?.planDay, 1)
+
+        store.changeCheckIn(sore: true, now: noon(0))
+        store.changeCheckIn(sore: false, now: noon(0))
+        XCTAssertEqual(record(store, 0)?.planDay, 1)
+        XCTAssertNil(record(store, 0)?.soreAtCheckIn)
+
+        let short = Store(url: folder.appendingPathComponent("short.json"), calendar: calendar)
+        short.startIfFirstLaunch(now: noon(0))
+        short.logBout(minutes: 10, endingAt: noon(-1))
+        XCTAssertNil(short.repeatReason(for: try XCTUnwrap(record(short, 0))))
+    }
+
     // MARK: - Timer
 
     func testStopBoutFilesUnderTheDayItStarted() {

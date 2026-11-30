@@ -15,9 +15,11 @@ struct TodayView: View {
     /// Opens the log sheet in timer mode, to credit a timer that ran too long with its real length.
     @State private var changingTimerLength = DemoMode.scenario == "timer"
     @State private var adjusting: WalkSuggestion?
-    /// Minutes on a timer that looks forgotten, while Stop is asking what to do with it.
-    @State private var reviewingStop: Int?
-    /// Refreshed when the app comes to the foreground, so the check-in appears on a new day.
+    /// True while Stop is asking what to do with a timer that looks forgotten.
+    @State private var reviewingStop = false
+    /// Minutes on that timer when Stop was tapped. Kept after the dialog closes so its words don't change on the way out.
+    @State private var reviewedMinutes = 0
+    /// Refreshed when the app comes to the foreground or the day changes, so the check-in appears on a new day.
     @State private var foregroundedAt = Date.now
 
     var body: some View {
@@ -25,6 +27,11 @@ struct TodayView: View {
             Gingham().ignoresSafeArea()
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 content(now: context.date)
+                    // When the day changes with the app open, ask the morning question now instead
+                    // of waiting for the next time the app comes to the front.
+                    .onChange(of: Calendar.current.startOfDay(for: context.date)) {
+                        foregroundedAt = .now
+                    }
             }
         }
         .tint(theme.ink)
@@ -39,12 +46,11 @@ struct TodayView: View {
             CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
         }
         .confirmationDialog(
-            "That's a long walk",
-            isPresented: Binding(get: { reviewingStop != nil }, set: { if !$0 { reviewingStop = nil } }),
-            titleVisibility: .visible,
-            presenting: reviewingStop
-        ) { minutes in
-            Button("Keep all \(minutes) minutes") {
+            Self.stopReviewTitle(minutes: reviewedMinutes),
+            isPresented: $reviewingStop,
+            titleVisibility: .visible
+        ) {
+            Button(reviewedMinutes == 1 ? "Keep 1 minute" : "Keep all \(reviewedMinutes) minutes") {
                 withAnimation(motion) { store.stopBout() }
             }
             Button("Change the length") { changingTimerLength = true }
@@ -52,8 +58,8 @@ struct TodayView: View {
                 withAnimation(motion) { store.discardBout() }
             }
             Button("Keep walking", role: .cancel) {}
-        } message: { minutes in
-            Text("The timer has run for \(Self.spokenLength(minutes: minutes)). Was it all one walk?")
+        } message: {
+            Text("The timer has run for \(Self.spokenLength(minutes: reviewedMinutes)). Was it all one walk?")
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -62,6 +68,11 @@ struct TodayView: View {
             store.startIfFirstLaunch()
             Task { await health.refresh() }
         }
+    }
+
+    /// Stop also asks about a short walk that began before midnight, and that one isn't long.
+    private static func stopReviewTitle(minutes: Int) -> String {
+        Double(minutes) > Progression.timerReviewFloorMinutes ? "That's a long walk" : "This walk started yesterday"
     }
 
     private static func spokenLength(minutes: Int) -> String {
@@ -126,9 +137,6 @@ struct TodayView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            // This shows when the day changes with the app open, so ask the morning question now
-            // instead of waiting for the next time the app comes to the front.
-            .onAppear { foregroundedAt = .now }
         }
     }
 
@@ -164,8 +172,8 @@ struct TodayView: View {
 
     private func planSummary(_ today: DayRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if store.previousRecord(before: today) != nil {
-                let sore = today.soreAtCheckIn == true
+            // No answer means no check-in this morning (the first day), so there is nothing to change.
+            if let sore = today.soreAtCheckIn, store.previousRecord(before: today) != nil {
                 Menu {
                     Section(sore ? "This morning: still sore" : "This morning: feeling fine") {
                         Button(sore ? "Change to feeling fine" : "Change to still sore") {
@@ -249,14 +257,15 @@ struct TodayView: View {
             let elapsed = Duration.seconds(max(0, now.timeIntervalSince(start)))
             Button {
                 if store.stopNeedsReview() {
-                    reviewingStop = Int(Date.now.timeIntervalSince(start) / 60)
+                    reviewedMinutes = Int(Date.now.timeIntervalSince(start) / 60)
+                    reviewingStop = true
                 } else {
                     withAnimation(motion) { store.stopBout() }
                 }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "stop.fill")
-                    Text("Stop · \(elapsed.formatted(.time(pattern: .minuteSecond)))")
+                    Text("Stop · \(elapsed.formatted(.time(pattern: elapsed < .seconds(3600) ? .minuteSecond : .hourMinuteSecond)))")
                         .monospacedDigit()
                 }
             }

@@ -43,8 +43,9 @@ final class Store {
 
     /// Why the given day repeats the plan day before it, or nil when it doesn't.
     /// Counts the days between the two records with the store's own calendar.
+    /// A day with no check-in answer (the first day) was never set by the rules, so it has no reason.
     func repeatReason(for record: DayRecord) -> Progression.RepeatReason? {
-        guard let previous = previousRecord(before: record) else { return nil }
+        guard record.soreAtCheckIn != nil, let previous = previousRecord(before: record) else { return nil }
         let gap = calendar.dateComponents([.day], from: previous.date, to: record.date).day ?? 1
         return Progression.repeatReason(today: record, previous: previous, daysBetween: gap)
     }
@@ -151,10 +152,12 @@ final class Store {
     }
 
     /// Changes this morning's answer and works out today's plan day again. Today's walks stay.
-    /// Does nothing on the first day, when there was no check-in.
+    /// Does nothing on the first day, when there was no check-in, even if a walk was since logged
+    /// for the day before it.
     func changeCheckIn(sore: Bool, now: Date = .now) {
         let today = calendar.startOfDay(for: now)
         guard let i = state.days.firstIndex(where: { $0.date == today }),
+              state.days[i].soreAtCheckIn != nil,
               previousRecord(before: state.days[i]) != nil else { return }
         state.days[i].soreAtCheckIn = sore
         recomputePlanDay(at: i)

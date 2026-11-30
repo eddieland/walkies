@@ -256,7 +256,7 @@ Pieces look like stickers: solid fill, one outline, rounded.
 
 ### Buttons
 - **Start walk** (main button): full width, 64 tall, fully rounded, with the bow before the words in the display font. A 3 line in the card colour runs just inside its edge, and it sits on a slab. Garnet in light appearance, pink in dark.
-- **Stop:** the same button in Ribbon Red with white words, a stop square, and the running time. If the timer looks forgotten (it started on an earlier day, or ran past 90 minutes and twice the planned walk), Stop asks first with a standard iOS dialog: keep all the minutes, change the length, or discard the walk. Pressing and holding Stop offers "Discard walk" at any time.
+- **Stop:** the same button in Ribbon Red with white words, a stop square, and the running time (minutes and seconds, with hours in front after the first hour). If the timer looks forgotten (it started on an earlier day, or ran past 90 minutes and twice the planned walk), Stop asks first with a standard iOS dialog: keep all the minutes, change the length, or discard the walk. Pressing and holding Stop offers "Discard walk" at any time.
 - **Pressed:** the button drops 5 onto its slab with the bounce, then springs back.
 - **Round + button:** a 46 cream circle with a 3 outline and a heavy plus. Used for "Log a walk" in the top corner.
 - **Small buttons inside a card** (used on the suggestion card): fully rounded, 44 tall. The yes button is filled garnet with cream words; the second choice is an outline only; the "no" choice is plain words.

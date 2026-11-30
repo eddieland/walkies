@@ -24,7 +24,7 @@ Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Stat
 
 ## Layout, top to bottom
 1. Ribbon title "Today", with the + button for logging a walk by hand.
-2. A pill with the day and plan, such as "Day 4 of 7 · two 30-minute walks". The app carries on after the 7-day build-up: the pill then reads "Day 9 · three 50-minute walks" while the target grows, and "Full plan · four 60-minute walks" once it holds at 4 hours. It opens a small menu to change this morning's check-in answer. Under it, one short line when there is something to say: why the day repeats, the day's note, or what comes next once the card is full.
+2. A pill with the day and plan, such as "Day 4 of 7 · two 30-minute walks". The app carries on after the 7-day build-up: the pill then reads "Day 9 · three 50-minute walks" while the target grows, and "Full plan · four 60-minute walks" once it holds at 4 hours. It opens a small menu to change this morning's check-in answer and to set a daily limit in minutes; held at that limit, the pill reads "Your limit · three 20-minute walks". Under it, one short line when there is something to say: why the day repeats, the day's note, or what comes next once the card is full.
 3. The card: large minutes numeral, "of 60 minutes walked", a candy-striped bar with a star marker, then one stamp slot per planned walk.
 4. Start walk button, which becomes Stop with a running timer.
 5. Three tiles: Level, Day streak, Steps.

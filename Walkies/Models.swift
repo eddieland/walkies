@@ -15,9 +15,14 @@ struct DayRecord: Codable, Identifiable, Hashable {
     var bouts: [Bout] = []
     /// Answer from that morning's check-in. Nil on the very first day.
     var soreAtCheckIn: Bool?
+    /// Her daily limit as it stood on this day, in minutes. Kept on the day so changing the limit
+    /// later never re-scores a day already walked. Optional so files saved before this existed still load.
+    var limitMinutes: Int?
 
     var id: Date { date }
-    var plan: DayPlan { Plan.plan(for: planDay) }
+    var plan: DayPlan { Plan.plan(for: planDay, limit: limitMinutes) }
+    /// True when this day's target was set by her limit, so the plan day stays put after it.
+    var limitHolds: Bool { Plan.isHeld(day: planDay, limit: limitMinutes) }
     var minutes: Double { bouts.reduce(0) { $0 + $1.minutes } }
     var targetMet: Bool { minutes >= Double(plan.totalMinutes) * Progression.targetTolerance }
 }
@@ -28,4 +33,7 @@ struct GameState: Codable {
     /// Suggested walks the user has already answered, so they aren't offered again.
     /// Optional so files saved before this existed still load.
     var answeredSuggestions: [DateInterval]?
+    /// The most minutes a day she wants the plan to ask for. Nil means no limit.
+    /// Optional so files saved before this existed still load.
+    var dailyLimitMinutes: Int?
 }

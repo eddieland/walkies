@@ -35,12 +35,16 @@ A private, two-person app made for exactly these users, so it can fit their tast
 
 Built today:
 - A 7-day build-up, then +15 minutes a day up to 4 hours, then 4 hours a day for good. The app has no last day: XP, levels and the streak keep counting.
-- Wording that follows the phase: "Day 5 of 7" in the build-up, "Day 9" while the target is still growing, "Full plan" at the cap.
-- A timer for walking sessions ("bouts"), plus manual logging and deletion.
-- Morning soreness check-in that advances the plan or repeats the day.
+- A daily limit each person sets on their own phone, from the plan pill (20 to 180 minutes, or none). The plan never asks for more, and holds at that level until the limit is changed.
+- Wording that follows the phase: "Day 5 of 7" in the build-up, "Day 9" while the target is still growing, "Full plan" at the cap, "Your limit" when the limit sets the day.
+- A timer for walking sessions ("bouts"). Stop asks before crediting a timer that looks forgotten (keep, change the length or discard).
+- Logging a walk by hand for today or yesterday, and deleting a walk from today's card.
+- Morning soreness check-in that advances the plan or repeats the day. The app says why a day repeats, and the answer can be changed from the plan pill.
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
 - Today's steps read from HealthKit.
 - Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
+- The stamp-card look on the Today screen and both sheets, in light and dark, with an app icon and launch colour.
+- A save file that cannot be read is set aside, never overwritten.
 
 Constraints:
 - SwiftUI, iOS 17+. No backend, no SwiftData, no third-party packages unless a feature needs one.
@@ -48,14 +52,14 @@ Constraints:
 - Walked minutes are the source of truth for progress.
 
 Open decisions:
-- **Pacing.** Eddie's wife controls her own pacing. The current plan is one hard-coded table tuned for Eddie's treadmill-desk build-up; how each user sets or adjusts their own plan is not designed yet.
-- **Walking context.** The plan's copy and notes assume a treadmill desk (speeds, shin and arch soreness). These need to work for outdoor and regular-treadmill walking too.
+- **Walking context.** The plan's notes no longer mention speeds or a treadmill, but the check-in still asks about shins and feet, which came from the treadmill-desk build-up. Whether that question suits outdoor and regular-treadmill walking has not been checked with her.
 - **Vocabulary.** "bout", "XP", "level", "streak" and "quest" are all open to change.
 
 Decided:
 - **Name.** The app is called Walkies (it was WalkQuest).
 - **Use after the build-up.** Eddie plans to keep using the app once the build-up is over, so nothing in it may treat the build-up as the whole app.
 - **The 7-day table (a default, open to revision).** Eddie said the build-up should be 7 days, not 9, and gave no new table. The default taken: the first seven days of the old table unchanged (40, 60, 75, 60 easy, 90, 120, 120 minutes), with the old days 8 and 9 dropped. After Day 7 the target grows by 15 minutes a day to 4 hours, in walks of 60 minutes or less. The numbers live in one place, `Walkies/Plan.swift`.
+- **Pacing: a daily limit (a default chosen by the build, open to revision).** Nobody was asked how she wants to set her pace; the build took the smallest option so the work could go on. Each phone has an optional daily limit in minutes, off until it is set, so Eddie's plan is unchanged and no preference of hers is invented. The plan never asks for more than the limit. A day that reaches the limit is held: the plan stays on that day until the limit is raised or removed, then carries on from there. The limit is recorded on each day, so changing it never re-scores a day already walked. If she would rather pick a level, a number of walks or a different plan, this is the piece to replace; the rule is in `Walkies/Plan.swift`.
 - **More than one programme, later.** Other programmes are expected (Eddie named a Couch-to-5K style one). The build-up is shaped as one `Programme` value so another can be added; there is no second programme and no picker yet.
 - **Themes, hers first.** The look is swappable per phone. The girly-pop theme is designed and built first; a second theme for Eddie comes later.
 
@@ -66,8 +70,10 @@ Decided:
 
 ## Evidence on Hand
 
-- Game rules: `Walkies/Progression.swift`, plan data: `Walkies/Plan.swift`.
-- Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`.
+- Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`.
+- Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`, with per-screen briefs in `.impeccable/surfaces/`.
+- Unit tests for the rules, the plan, the store and walk detection in `WalkiesTests/`. Every state can be seen in the simulator with `-demo` (listed in `CLAUDE.md`).
+- Not yet tried on a real phone by either user.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 
 ## Product Principles

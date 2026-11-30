@@ -54,7 +54,7 @@ final class Store {
     func plannedBoutMinutes(on date: Date = .now) -> Int {
         let day = calendar.startOfDay(for: date)
         let record = state.days.first { $0.date == day } ?? latestRecord
-        return record?.plan.boutMinutes ?? Plan.plan(for: 1).boutMinutes
+        return record?.plan.boutMinutes ?? Plan.plan(for: 1, limit: state.dailyLimitMinutes).boutMinutes
     }
 
     /// When a walk logged by hand may have ended: from the start of yesterday up to now.
@@ -79,11 +79,11 @@ final class Store {
         todayRecord(now: now) == nil && !state.days.isEmpty
     }
 
-    /// False once the plan has stopped growing: sore or not, the next card has the same target,
-    /// so the check-in must not say the answer decides it.
+    /// False once the plan has stopped growing, at the cap or at her own limit: sore or not, the
+    /// next card has the same target, so the check-in must not say the answer decides it.
     var checkInCanChangeTarget: Bool {
         guard let latest = latestRecord else { return true }
-        return Plan.phase(for: latest.planDay) != .steady
+        return Plan.phase(for: latest.planDay) != .steady && !latest.limitHolds
     }
 
     /// Minutes today, including a bout that's running right now.
@@ -106,7 +106,8 @@ final class Store {
     func startIfFirstLaunch(now: Date = .now) {
         finishLoading()
         guard state.days.isEmpty else { return }
-        state.days.append(DayRecord(date: calendar.startOfDay(for: now), planDay: 1))
+        state.days.append(DayRecord(date: calendar.startOfDay(for: now), planDay: 1,
+                                    limitMinutes: state.dailyLimitMinutes))
         save()
     }
 
@@ -116,7 +117,19 @@ final class Store {
         let last = state.days.max { $0.date < $1.date }
         let gap = last.map { calendar.dateComponents([.day], from: $0.date, to: today).day ?? 1 } ?? 0
         let planDay = Progression.planDay(after: last, daysSinceLast: gap, sore: sore)
-        state.days.append(DayRecord(date: today, planDay: planDay, soreAtCheckIn: sore))
+        state.days.append(DayRecord(date: today, planDay: planDay, soreAtCheckIn: sore,
+                                    limitMinutes: state.dailyLimitMinutes))
+        save()
+    }
+
+    /// Sets or clears her daily limit. It applies to today and every day after it. Earlier days
+    /// keep the limit they were walked under, so their targets, XP and the streak don't change.
+    func setDailyLimit(_ minutes: Int?, now: Date = .now) {
+        state.dailyLimitMinutes = minutes
+        let today = calendar.startOfDay(for: now)
+        if let i = state.days.firstIndex(where: { $0.date == today }) {
+            state.days[i].limitMinutes = minutes
+        }
         save()
     }
 
@@ -219,7 +232,8 @@ final class Store {
             let previous = state.days.filter { $0.date < day }.max { $0.date < $1.date }
             let gap = previous.map { calendar.dateComponents([.day], from: $0.date, to: day).day ?? 1 } ?? 0
             let planDay = Progression.planDay(after: previous, daysSinceLast: gap, sore: false)
-            state.days.append(DayRecord(date: day, planDay: planDay, bouts: [bout]))
+            state.days.append(DayRecord(date: day, planDay: planDay, bouts: [bout],
+                                        limitMinutes: state.dailyLimitMinutes))
         }
         recomputeLatestAfterWalk(on: day)
         save()
@@ -373,6 +387,7 @@ extension Store {
         switch scenario {
         case "fresh", "overrun", "timer", "repeat": walked = []
         case "walking": walked = [30]
+        case "limit": walked = [20, 13]
         case "done": walked = [30, 31, 30]
         default: walked = longRun?.walked ?? [30, 22]
         }
@@ -380,8 +395,11 @@ extension Store {
         if scenario != "checkin" {
             days.append(DayRecord(date: today, planDay: longRun?.planDay ?? 5,
                                   bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
-                                  soreAtCheckIn: false))
+                                  soreAtCheckIn: false,
+                                  limitMinutes: scenario == "limit" ? 60 : nil))
         }
+        // "limit" is the same morning with a 60-minute daily limit set today.
+        if scenario == "limit" { store.state.dailyLimitMinutes = 60 }
         store.state.days = days
         switch scenario {
         case "walking": store.state.activeBoutStart = now.addingTimeInterval(-12 * 60)

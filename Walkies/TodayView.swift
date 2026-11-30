@@ -185,26 +185,32 @@ struct TodayView: View {
 
     private func planSummary(_ today: DayRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            // No answer means no check-in this morning (the first day), so there is nothing to change.
-            if let sore = today.soreAtCheckIn, store.previousRecord(before: today) != nil {
-                Menu {
+            // No answer means no check-in this morning (the first day), so there is no answer to change.
+            let checkedIn = today.soreAtCheckIn != nil && store.previousRecord(before: today) != nil
+            Menu {
+                if let sore = today.soreAtCheckIn, checkedIn {
                     Section(sore ? "This morning: still sore" : "This morning: feeling fine") {
                         Button(sore ? "Change to feeling fine" : "Change to still sore") {
                             withAnimation(motion) { store.changeCheckIn(sore: !sore) }
                         }
                     }
-                } label: {
-                    planPill(today, menu: true)
-                        // A full-height tap target without making the row taller.
-                        .padding(.vertical, 7)
-                        .contentShape(Rectangle())
-                        .padding(.vertical, -7)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Changes this morning's answer")
-            } else {
-                planPill(today, menu: false)
+                Picker("Daily limit", selection: limitBinding) {
+                    Text("No limit").tag(Int?.none)
+                    ForEach(limitChoices, id: \.self) { minutes in
+                        Text("\(minutes) minutes").tag(Int?.some(minutes))
+                    }
+                }
+                .pickerStyle(.menu)
+            } label: {
+                planPill(today)
+                    // A full-height tap target without making the row taller.
+                    .padding(.vertical, 7)
+                    .contentShape(Rectangle())
+                    .padding(.vertical, -7)
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(checkedIn ? "Changes this morning's answer or your daily limit" : "Sets your daily limit")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -214,14 +220,26 @@ struct TodayView: View {
         }
     }
 
-    private func planPill(_ today: DayRecord, menu: Bool) -> some View {
+    /// Her daily limit, set from the plan pill's menu. It changes today's card and the days after it.
+    private var limitBinding: Binding<Int?> {
+        Binding(get: { store.state.dailyLimitMinutes },
+                set: { limit in withAnimation(motion) { store.setDailyLimit(limit) } })
+    }
+
+    /// The limits on offer, plus the one in use if it isn't among them.
+    private var limitChoices: [Int] {
+        guard let current = store.state.dailyLimitMinutes, !Plan.limitChoices.contains(current) else {
+            return Plan.limitChoices
+        }
+        return (Plan.limitChoices + [current]).sorted()
+    }
+
+    private func planPill(_ today: DayRecord) -> some View {
         HStack(spacing: 6) {
             Text(planLine(today))
-            if menu {
-                Image(systemName: "chevron.down")
-                    .font(theme.body(.caption, weight: .heavy))
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: "chevron.down")
+                .font(theme.body(.caption, weight: .heavy))
+                .accessibilityHidden(true)
         }
         .font(theme.body(.subheadline, weight: .bold))
         .foregroundStyle(theme.ink)
@@ -233,7 +251,9 @@ struct TodayView: View {
 
     private func planLine(_ today: DayRecord) -> String {
         let day: String
-        switch Plan.phase(for: today.planDay) {
+        switch Plan.phase(for: today.planDay, limit: today.limitMinutes) {
+        // Held at her own limit, the day number stops meaning anything: the limit sets the card.
+        case .held: day = "Your limit"
         case .buildUp(let number, let count): day = "Day \(number) of \(count)"
         // Past the table the day number still names the target, but there is no total to count against.
         case .ramp: day = "Day \(today.planDay)"
@@ -253,7 +273,7 @@ struct TodayView: View {
 
     /// What a full card leads to. It never promises a bigger target once the plan has stopped growing.
     private func nextLine(_ today: DayRecord) -> String {
-        switch Plan.next(after: today.planDay) {
+        switch Plan.next(after: today.planDay, limit: today.limitMinutes) {
         case .tableDay(let day): "Card complete. Day \(day) is next."
         case .adds(let minutes, finishedTable: true): "Build-up done! Next card adds \(length(minutes))."
         case .adds(let minutes, finishedTable: false): "Card complete. Next card adds \(length(minutes))."

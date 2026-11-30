@@ -32,6 +32,8 @@ struct Programme {
         case ramp
         /// At the cap. Every day from here has the same target.
         case steady
+        /// At her own daily limit. The target and the plan day stay here until she changes the limit.
+        case held
     }
 
     /// What a full card leads to, for telling her what comes next.
@@ -57,6 +59,35 @@ struct Programme {
         return table.count + Int((Double(toGo) / Double(rampStepMinutes)).rounded(.up))
     }
 
+    /// The shortest walk a daily limit will split a day into.
+    static let shortestLimitedBoutMinutes = 15
+
+    /// A limit only counts when it is below the most the programme ever asks for.
+    private func effective(_ limit: Int?) -> Int? {
+        let most = max(capMinutes, table.map(\.totalMinutes).max() ?? 0)
+        guard let limit, limit < most else { return nil }
+        return max(limit, 1)
+    }
+
+    /// True when her daily limit sets the day's target: the day asks for the limit or more.
+    /// A held day does not advance, so taking the limit off later carries on from this day
+    /// instead of jumping to wherever the day count had run to.
+    func isHeld(day: Int, limit: Int?) -> Bool {
+        guard let limit = effective(limit) else { return false }
+        return limit <= plan(for: day).totalMinutes
+    }
+
+    /// The day's plan under a daily limit: the lesser total, in no more walks than the day had.
+    /// It takes the most walks that are each at least `shortestLimitedBoutMinutes` and split the
+    /// total evenly, so "three 30-minute walks" is never "four 22-minute walks".
+    func plan(for day: Int, limit: Int?) -> DayPlan {
+        let full = plan(for: day)
+        guard let limit = effective(limit), limit < full.totalMinutes else { return full }
+        let most = max(1, min(full.bouts, limit / Self.shortestLimitedBoutMinutes))
+        let bouts = (1...most).last { limit % $0 == 0 } ?? 1
+        return DayPlan(day: full.day, totalMinutes: limit, bouts: bouts, note: full.note)
+    }
+
     func plan(for day: Int) -> DayPlan {
         let day = max(day, 1)
         if day <= table.count { return table[day - 1] }
@@ -67,18 +98,21 @@ struct Programme {
         return DayPlan(day: day, totalMinutes: total, bouts: bouts, note: nil)
     }
 
-    func phase(for day: Int) -> Phase {
+    func phase(for day: Int, limit: Int? = nil) -> Phase {
         let day = max(day, 1)
+        if isHeld(day: day, limit: limit) { return .held }
         if day <= table.count { return .buildUp(day: day, of: table.count) }
         return day >= firstSteadyDay ? .steady : .ramp
     }
 
     /// What comes after a full card on the given day.
-    func next(after day: Int) -> Next {
+    func next(after day: Int, limit: Int? = nil) -> Next {
         let day = min(max(day, 1), Int.max - 1)
+        // A day held at her limit is done again, whatever the programme has after it.
+        if isHeld(day: day, limit: limit) { return .same }
         if day < table.count { return .tableDay(day + 1) }
-        let today = plan(for: day), tomorrow = plan(for: day + 1)
-        if phase(for: day + 1) == .steady {
+        let today = plan(for: day, limit: limit), tomorrow = plan(for: day + 1, limit: limit)
+        if phase(for: day + 1, limit: limit) == .steady {
             // A table that ends on the cap has nothing bigger to promise either.
             return tomorrow.totalMinutes == today.totalMinutes ? .same : .reachesCap(minutes: tomorrow.totalMinutes)
         }
@@ -108,7 +142,11 @@ enum Plan {
     /// The programme in use. There is one for now; nothing is stored for it yet.
     static var current: Programme { buildUp }
 
-    static func plan(for day: Int) -> DayPlan { current.plan(for: day) }
-    static func phase(for day: Int) -> Programme.Phase { current.phase(for: day) }
-    static func next(after day: Int) -> Programme.Next { current.next(after: day) }
+    /// The daily limits she can pick from, in minutes. All are below the programme's cap.
+    static let limitChoices = [20, 30, 45, 60, 90, 120, 150, 180]
+
+    static func plan(for day: Int, limit: Int? = nil) -> DayPlan { current.plan(for: day, limit: limit) }
+    static func phase(for day: Int, limit: Int? = nil) -> Programme.Phase { current.phase(for: day, limit: limit) }
+    static func next(after day: Int, limit: Int? = nil) -> Programme.Next { current.next(after: day, limit: limit) }
+    static func isHeld(day: Int, limit: Int?) -> Bool { current.isHeld(day: day, limit: limit) }
 }

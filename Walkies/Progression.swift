@@ -17,6 +17,7 @@ enum Progression {
     ///   - sore: answer to "any ache in your shins or feet that's still there this morning?"
     static func planDay(after last: DayRecord?, daysSinceLast: Int, sore: Bool) -> Int {
         guard let last else { return 1 }
+        if last.limitHolds { return last.planDay }  // at her own limit: stay until she changes it
         if sore { return last.planDay }             // repeat the day
         if daysSinceLast > 1 { return last.planDay } // skipped a day: hold
         return last.targetMet ? last.planDay + 1 : last.planDay
@@ -29,12 +30,14 @@ enum Progression {
 
     /// The cause of a repeated day, in the same order `planDay(after:daysSinceLast:sore:)` decides it.
     /// Nil when today isn't a repeat, when no cause still holds (a late walk filled the earlier card),
-    /// or when the plan has stopped growing and a repeat changes nothing.
+    /// or when the plan has stopped growing (at the cap or at her own limit) and a repeat changes nothing.
     /// - Parameter daysBetween: calendar days from the previous record to today
     static func repeatReason(today: DayRecord, previous: DayRecord?, daysBetween: Int) -> RepeatReason? {
         guard let previous, today.planDay == previous.planDay else { return nil }
         // At the cap a repeat is the same target as moving up, so there is nothing to explain.
         if Plan.phase(for: today.planDay) == .steady { return nil }
+        // A day held at her limit would have repeated whatever she answered.
+        if previous.limitHolds { return nil }
         if today.soreAtCheckIn == true { return .sore }
         if daysBetween > 1 { return .skippedDay }
         return previous.targetMet ? nil : .missedTarget

@@ -245,6 +245,10 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.state.activeBoutStart, noon(1))
         XCTAssertEqual(store.state.answeredSuggestions,
                        [DateInterval(start: noon(1).addingTimeInterval(-7200), duration: 1500)])
+        // Written before the daily limit existed: no limit anywhere, and the targets are the table's.
+        XCTAssertNil(store.state.dailyLimitMinutes)
+        XCTAssertEqual(store.state.days.map(\.limitMinutes), [nil, nil])
+        XCTAssertEqual(store.state.days.map(\.plan.totalMinutes), [40, 60])
     }
 
     // MARK: - Check-in
@@ -592,5 +596,144 @@ final class StoreTests: XCTestCase {
         store.changeCheckIn(sore: false, now: noon(today + 2))
         XCTAssertEqual(record(store, today + 2)?.planDay, 16)
         XCTAssertEqual(record(store, today + 2)?.plan.totalMinutes, 240)
+    }
+
+    // MARK: - Daily limit
+
+    func testSettingALimitChangesTodayAndLeavesEarlierDaysAsTheyWere() throws {
+        let (store, today) = storeOnPlanDay(5)
+        store.logBout(minutes: 60, endingAt: noon(today))
+        let before = try XCTUnwrap(record(store, today - 1))
+        let xpBefore = Progression.xp(for: before)
+        XCTAssertEqual(record(store, today)?.targetMet, false, "60 of Day 5's 90 minutes")
+
+        store.setDailyLimit(60, now: noon(today))
+
+        let now = try XCTUnwrap(record(store, today))
+        XCTAssertEqual(now.planDay, 5)
+        XCTAssertEqual(now.limitMinutes, 60)
+        XCTAssertEqual([now.plan.totalMinutes, now.plan.bouts, now.plan.boutMinutes], [60, 3, 20])
+        XCTAssertTrue(now.targetMet)
+        let after = try XCTUnwrap(record(store, today - 1))
+        XCTAssertEqual(after, before)
+        XCTAssertNil(after.limitMinutes)
+        XCTAssertEqual(after.plan.totalMinutes, 60, "Day 4 keeps its own target")
+        XCTAssertTrue(after.targetMet)
+        XCTAssertEqual(Progression.xp(for: after), xpBefore)
+        XCTAssertEqual(store.state.days.dropLast().map(\.plan.totalMinutes), [40, 60, 75, 60])
+        XCTAssertEqual(store.streak(now: noon(today)), 5)
+    }
+
+    func testALowLimitDoesNotUnscoreADayWalkedBeforeIt() throws {
+        let (store, today) = storeOnPlanDay(6)
+        store.setDailyLimit(20, now: noon(today))
+        XCTAssertEqual(store.state.days.dropLast().map(\.targetMet), Array(repeating: true, count: 5))
+        XCTAssertEqual(store.state.days.dropLast().map(\.plan.totalMinutes), [40, 60, 75, 60, 90])
+        XCTAssertEqual(record(store, today)?.plan.totalMinutes, 20)
+    }
+
+    func testTheLimitSurvivesARelaunch() {
+        let (store, today) = storeOnPlanDay(3)
+        store.setDailyLimit(45, now: noon(today))
+
+        let reopened = Store(url: url, calendar: calendar)
+        XCTAssertEqual(reopened.state.dailyLimitMinutes, 45)
+        XCTAssertEqual(record(reopened, today)?.plan.totalMinutes, 45)
+    }
+
+    func testNewDaysTakeTheLimitAndHoldThere() throws {
+        let store = Store(url: url, calendar: calendar)
+        store.setDailyLimit(60, now: noon(0))  // set before the first day exists
+        store.startIfFirstLaunch(now: noon(0))
+        XCTAssertEqual(record(store, 0)?.limitMinutes, 60)
+        XCTAssertEqual(record(store, 0)?.plan.totalMinutes, 40, "Day 1 is under the limit")
+
+        for today in 0..<6 {
+            let latest = try XCTUnwrap(store.latestRecord)
+            store.logBout(minutes: latest.plan.totalMinutes, endingAt: noon(today))
+            store.checkIn(sore: false, now: noon(today + 1))
+        }
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2, 2, 2, 2, 2, 2], "Day 2 is 60 minutes: held there")
+        XCTAssertEqual(store.state.days.map(\.plan.totalMinutes), [40, 60, 60, 60, 60, 60, 60])
+        XCTAssertEqual(store.streak(now: noon(6)), 6)
+        XCTAssertFalse(store.checkInCanChangeTarget)
+        XCTAssertNil(store.repeatReason(for: try XCTUnwrap(record(store, 6))))
+    }
+
+    func testRaisingTheLimitCarriesOnFromTheHeldDay() throws {
+        let (store, start) = storeOnPlanDay(2)
+        store.setDailyLimit(60, now: noon(start))
+        var today = start
+        for _ in 0..<3 {
+            store.logBout(minutes: 60, endingAt: noon(today))
+            today += 1
+            store.checkIn(sore: false, now: noon(today))
+        }
+        XCTAssertEqual(record(store, today)?.planDay, 2)
+
+        store.setDailyLimit(90, now: noon(today))
+        XCTAssertEqual(record(store, today)?.plan.totalMinutes, 60, "Day 2 itself is 60")
+        XCTAssertTrue(store.checkInCanChangeTarget)
+        while let latest = store.latestRecord, today < start + 10 {
+            store.logBout(minutes: latest.plan.totalMinutes, endingAt: noon(today))
+            today += 1
+            store.checkIn(sore: false, now: noon(today))
+        }
+        XCTAssertEqual(store.state.days.suffix(4).map(\.planDay), [5, 5, 5, 5], "Day 5 is 90 minutes: held there")
+        XCTAssertEqual(store.state.days.suffix(8).map(\.plan.totalMinutes), [60, 75, 60, 90, 90, 90, 90, 90])
+    }
+
+    func testTakingTheLimitOffCarriesOnFromTheHeldDayNotFromADayCount() throws {
+        // A month at a 120-minute limit set on the ramp.
+        let (store, start) = storeOnPlanDay(9)
+        store.setDailyLimit(120, now: noon(start))
+        var today = start
+        for _ in 0..<30 {
+            store.logBout(minutes: 120, endingAt: noon(today))
+            today += 1
+            store.checkIn(sore: false, now: noon(today))
+        }
+        let held = try XCTUnwrap(record(store, today))
+        XCTAssertEqual([held.planDay, held.plan.totalMinutes, held.plan.bouts], [9, 120, 3])
+
+        store.setDailyLimit(nil, now: noon(today))
+        XCTAssertEqual(record(store, today)?.plan.totalMinutes, 150, "Day 9 as the plan has it, not a month further on")
+        XCTAssertEqual(record(store, today - 1)?.plan.totalMinutes, 120)
+        XCTAssertEqual(record(store, today - 1)?.targetMet, true)
+    }
+
+    func testALimitHoldsBelowTheCap() throws {
+        let (store, start) = storeOnPlanDay(16)
+        XCTAssertEqual(record(store, start)?.plan.totalMinutes, 240)
+        store.setDailyLimit(90, now: noon(start))
+        let today = try XCTUnwrap(record(store, start))
+        XCTAssertEqual([today.plan.totalMinutes, today.plan.bouts, today.plan.boutMinutes], [90, 3, 30])
+
+        store.logBout(minutes: 90, endingAt: noon(start))
+        store.checkIn(sore: true, now: noon(start + 1))
+        let next = try XCTUnwrap(record(store, start + 1))
+        XCTAssertEqual([next.planDay, next.plan.totalMinutes], [16, 90])
+        XCTAssertNil(store.repeatReason(for: next))
+        XCTAssertEqual(store.streak(now: noon(start + 1)), start + 1)
+    }
+
+    func testAWalkLoggedForASkippedDayTakesTheCurrentLimit() throws {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: false, now: noon(3))
+        store.setDailyLimit(30, now: noon(3))
+        store.logBout(minutes: 30, endingAt: noon(2))
+        XCTAssertEqual(record(store, 2)?.limitMinutes, 30)
+        XCTAssertNil(record(store, 0)?.limitMinutes)
+    }
+
+    func testPlannedWalkLengthFollowsTheLimit() {
+        let store = Store(url: url, calendar: calendar)
+        store.setDailyLimit(20, now: noon(0))
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 20, "nothing recorded yet: Day 1 under the limit")
+        store.startIfFirstLaunch(now: noon(0))
+        store.setDailyLimit(nil, now: noon(0))
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 20, "Day 1 is two 20-minute walks")
+        store.setDailyLimit(30, now: noon(0))
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 15)
     }
 }

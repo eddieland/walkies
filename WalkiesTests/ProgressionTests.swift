@@ -283,4 +283,136 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Plan.plan(for: 7).note, "Add one brisk 10-minute stretch.")
         XCTAssertNil(Plan.plan(for: 8).note)
     }
+
+    // MARK: - Daily limit
+
+    private func limited(planDay: Int, limit: Int?, minutes: Double) -> DayRecord {
+        var day = record(planDay: planDay, minutes: minutes)
+        day.limitMinutes = limit
+        return day
+    }
+
+    func testNoLimitLeavesEveryDayUnchanged() {
+        for day in 1...25 {
+            XCTAssertEqual(Plan.plan(for: day, limit: nil), Plan.plan(for: day), "Day \(day)")
+            XCTAssertEqual(Plan.phase(for: day, limit: nil), Plan.phase(for: day), "Day \(day)")
+            XCTAssertEqual(Plan.next(after: day, limit: nil), Plan.next(after: day), "Day \(day)")
+            XCTAssertFalse(Plan.isHeld(day: day, limit: nil), "Day \(day)")
+        }
+    }
+
+    func testLimitLowersTheTotalAndKeepsTheWalkCountWhenItCan() {
+        // Day 9 is 150 minutes in three walks.
+        let day9 = Plan.plan(for: 9, limit: 60)
+        XCTAssertEqual([day9.day, day9.totalMinutes, day9.bouts, day9.boutMinutes], [9, 60, 3, 20])
+    }
+
+    func testLimitDropsWalksSoNoneIsUnderFifteenMinutes() {
+        // Day 1 is 40 minutes in two walks; two 10-minute walks would be too short.
+        let day1 = Plan.plan(for: 1, limit: 20)
+        XCTAssertEqual([day1.totalMinutes, day1.bouts, day1.boutMinutes], [20, 1, 20])
+        let day2 = Plan.plan(for: 2, limit: 30)
+        XCTAssertEqual([day2.totalMinutes, day2.bouts, day2.boutMinutes], [30, 2, 15])
+    }
+
+    func testLimitedWalksSplitTheTotalEvenly() {
+        // At the cap the day is four walks; 90 minutes in four would be 22 and a half each.
+        let steady = Plan.plan(for: 40, limit: 90)
+        XCTAssertEqual([steady.totalMinutes, steady.bouts, steady.boutMinutes], [90, 3, 30])
+        for limit in Plan.limitChoices {
+            for day in [1, 4, 7, 9, 14, 15, 100] {
+                let plan = Plan.plan(for: day, limit: limit)
+                XCTAssertEqual(plan.boutMinutes * plan.bouts, plan.totalMinutes, "Day \(day), limit \(limit)")
+                XCTAssertLessThanOrEqual(plan.totalMinutes, limit)
+                XCTAssertLessThanOrEqual(plan.bouts, Plan.plan(for: day).bouts)
+                if plan.totalMinutes == limit {
+                    XCTAssertGreaterThanOrEqual(plan.boutMinutes, 15, "Day \(day), limit \(limit)")
+                }
+            }
+        }
+    }
+
+    func testALimitAboveTheTargetChangesNothing() {
+        XCTAssertEqual(Plan.plan(for: 1, limit: 60), Plan.plan(for: 1))
+        XCTAssertEqual(Plan.plan(for: 9, limit: 180), Plan.plan(for: 9))
+        XCTAssertEqual(Plan.plan(for: 2, limit: 60), Plan.plan(for: 2), "a limit equal to the target leaves the day as it is")
+        XCTAssertEqual(Plan.plan(for: 4, limit: 30).note, Plan.plan(for: 4).note)
+    }
+
+    func testALimitAtOrAboveTheCapIsNoLimit() {
+        for limit in [240, 300] {
+            XCTAssertEqual(Plan.plan(for: 40, limit: limit), Plan.plan(for: 40))
+            XCTAssertEqual(Plan.phase(for: 40, limit: limit), .steady)
+            XCTAssertFalse(Plan.isHeld(day: 40, limit: limit))
+            XCTAssertEqual(Plan.next(after: 14, limit: limit), .reachesCap(minutes: 240))
+        }
+    }
+
+    func testANonsenseLimitStillGivesOneWalk() {
+        let plan = Plan.plan(for: 3, limit: 0)
+        XCTAssertEqual([plan.totalMinutes, plan.bouts], [1, 1])
+        XCTAssertEqual(Plan.plan(for: 3, limit: 10).bouts, 1)
+    }
+
+    func testADayIsHeldOnceItAsksForTheLimitOrMore() {
+        XCTAssertFalse(Plan.isHeld(day: 1, limit: 60), "Day 1 is 40 minutes")
+        XCTAssertTrue(Plan.isHeld(day: 2, limit: 60), "Day 2 is exactly 60")
+        XCTAssertTrue(Plan.isHeld(day: 3, limit: 60))
+        XCTAssertEqual(Plan.phase(for: 1, limit: 60), .buildUp(day: 1, of: 7))
+        XCTAssertEqual(Plan.phase(for: 3, limit: 60), .held)
+        XCTAssertEqual(Plan.phase(for: 8, limit: 180), .ramp)
+        XCTAssertEqual(Plan.phase(for: 11, limit: 180), .held, "Day 11 is 180 minutes")
+        XCTAssertEqual(Plan.phase(for: 40, limit: 180), .held, "a limit holds below the cap for good")
+    }
+
+    func testAHeldDayDoesNotAdvance() {
+        let held = limited(planDay: 3, limit: 60, minutes: 60)
+        XCTAssertTrue(held.targetMet)
+        XCTAssertEqual(Progression.planDay(after: held, daysSinceLast: 1, sore: false), 3)
+        XCTAssertEqual(Progression.planDay(after: limited(planDay: 40, limit: 120, minutes: 120), daysSinceLast: 1, sore: false), 40)
+    }
+
+    func testADayUnderTheLimitStillAdvances() {
+        let under = limited(planDay: 1, limit: 60, minutes: 40)
+        XCTAssertEqual(Progression.planDay(after: under, daysSinceLast: 1, sore: false), 2)
+        // Day 8 is 135 minutes, under a 150 limit; Day 9 reaches it.
+        XCTAssertEqual(Progression.planDay(after: limited(planDay: 8, limit: 150, minutes: 135), daysSinceLast: 1, sore: false), 9)
+    }
+
+    func testAFullCardAtTheLimitLeadsToTheSameAgain() {
+        XCTAssertEqual(Plan.next(after: 3, limit: 60), .same)
+        XCTAssertEqual(Plan.next(after: 40, limit: 120), .same)
+        XCTAssertEqual(Plan.next(after: 1, limit: 60), .tableDay(2))
+        XCTAssertEqual(Plan.next(after: 8, limit: 150), .adds(minutes: 15, finishedTable: false))
+        // Day 8 is 135; the next card stops at a limit of 140 instead of going to 150.
+        XCTAssertEqual(Plan.next(after: 8, limit: 140), .adds(minutes: 5, finishedTable: false))
+        XCTAssertEqual(Plan.next(after: 14, limit: 230), .adds(minutes: 5, finishedTable: false),
+                       "the next card is her limit, not the full 4 hours")
+    }
+
+    func testARepeatAtTheLimitHasNothingToExplain() {
+        let held = limited(planDay: 3, limit: 60, minutes: 20)
+        var today = limited(planDay: 3, limit: 60, minutes: 0)
+        today.soreAtCheckIn = true
+        XCTAssertNil(Progression.repeatReason(today: today, previous: held, daysBetween: 1))
+        XCTAssertNil(Progression.repeatReason(today: today, previous: held, daysBetween: 3))
+        // Under the limit a repeat is still explained.
+        XCTAssertEqual(Progression.repeatReason(today: limited(planDay: 1, limit: 60, minutes: 0),
+                                                previous: limited(planDay: 1, limit: 60, minutes: 10), daysBetween: 1),
+                       .missedTarget)
+    }
+
+    func testXPFollowsTheLimitedWalkLength() {
+        // Day 5 is three 30-minute walks. Under a 60 limit it is three 20-minute walks.
+        let start = day(0).addingTimeInterval(9 * 3600)
+        let bouts = (0..<3).map { i in
+            Bout(start: start.addingTimeInterval(Double(i) * 7200), end: start.addingTimeInterval(Double(i) * 7200 + 20 * 60))
+        }
+        let limitedDay = DayRecord(date: day(0), planDay: 5, bouts: bouts, limitMinutes: 60)
+        let plainDay = DayRecord(date: day(0), planDay: 5, bouts: bouts)
+        XCTAssertTrue(limitedDay.targetMet)
+        XCTAssertEqual(Progression.xp(for: limitedDay), 3 * (40 + 25) + 100)
+        XCTAssertFalse(plainDay.targetMet)
+        XCTAssertEqual(Progression.xp(for: plainDay), 3 * 40)
+    }
 }

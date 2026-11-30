@@ -22,6 +22,15 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 - Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
 - Test: `xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
 
+## Working alongside other sessions
+More than one agent session often works on this repo at the same time. Sharing one checkout mixes their uncommitted changes together, so nobody can commit or build cleanly.
+
+- Before changing any file, start in your own worktree on your own branch. Either launch with `claude --worktree <name>`, or run `git worktree add .claude/worktrees/<name> -b <name> main`.
+- Do not edit the main checkout while another session may be using it. Reading it is fine.
+- A new worktree has no Xcode project or build output, because both are generated. Run `xcodegen generate` in it first, and keep builds inside it with `-derivedDataPath build/dd`.
+- Commit on your worktree's branch as you go. When the work is done and the user agrees, merge the branch into `main`, then remove the worktree with `git worktree remove .claude/worktrees/<name>`.
+- If you find changes you did not make, leave them alone and tell the user.
+
 ## Conventions
 - YAGNI: no backend, no SwiftData, no third-party packages unless a feature needs one.
 - Swift 5 language mode for now (`SWIFT_VERSION: "5.0"`), to avoid strict-concurrency churn.

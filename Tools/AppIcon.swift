@@ -1,12 +1,22 @@
-// Draws each theme's app icon from the theme's colours and the app's own shapes, and writes its icon set
-// (light, dark and tinted) into the asset catalog. Run from the repo root on a Mac:
+// Draws each theme's app icon and writes its icon set (light, dark and tinted) into the asset catalog.
+// Each theme brings its own picture, drawn in the theme's colours with the app's own shapes. Run from the repo root on a Mac:
 //   swiftc -parse-as-library WalkQuest/Theme.swift WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon
 
 import AppKit
 import SwiftUI
 
-/// Every theme that needs an icon. A new theme goes here, with its `alternateIcon` set.
-let themes: [Theme] = [.girlyPop]
+struct Icon {
+    var theme: Theme
+    /// The picture, on a 1024 square. It reads its colours from the theme in the environment.
+    var art: AnyView
+    /// The theme recoloured in greys on black, for the tinted version. iOS lays the user's tint over it by brightness.
+    var tinted: Theme
+}
+
+/// Every theme's icon. A new theme goes here with its own picture, and sets its `alternateIcon`.
+let icons: [Icon] = [
+    Icon(theme: .girlyPop, art: AnyView(StampIcon()), tinted: StampIcon.greys(of: .girlyPop)),
+]
 
 /// A right shoe print: a sole and a heel, drawn on a 24 × 40 grid. Flip it for the left.
 struct ShoePrint: Shape {
@@ -31,8 +41,8 @@ struct ShoePrint: Shape {
     }
 }
 
-/// One walk stamp with a bow on it, on gingham. Laid out on a 1024 square.
-struct IconArt: View {
+/// The girly-pop picture: one walk stamp with a bow on it, on gingham.
+struct StampIcon: View {
     @Environment(\.theme) private var theme
 
     private var print: some View {
@@ -70,13 +80,10 @@ struct IconArt: View {
         }
         .frame(width: 1024, height: 1024)
     }
-}
 
-extension Theme {
-    /// The same picture in greys. iOS lays the user's tint over this one by brightness,
-    /// so it is the same for every theme.
-    var tinted: Theme {
-        var grey = self
+    /// Only the colours this picture uses.
+    static func greys(of theme: Theme) -> Theme {
+        var grey = theme
         grey.ground = .black
         grey.check = .white.opacity(0.05)
         grey.card = Color(white: 0.92)
@@ -90,20 +97,20 @@ extension Theme {
 struct AppIconTool {
     @MainActor
     static func main() throws {
-        for theme in themes {
-            let folder = URL(fileURLWithPath: "WalkQuest/Assets.xcassets/\(theme.alternateIcon ?? "AppIcon").appiconset")
+        for icon in icons {
+            let folder = URL(fileURLWithPath: "WalkQuest/Assets.xcassets/\(icon.theme.alternateIcon ?? "AppIcon").appiconset")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try draw(theme, .light, to: folder.appendingPathComponent("icon.png"))
-            try draw(theme, .dark, to: folder.appendingPathComponent("icon-dark.png"))
-            try draw(theme.tinted, .dark, to: folder.appendingPathComponent("icon-tinted.png"))
+            try draw(icon.art, icon.theme, .light, to: folder.appendingPathComponent("icon.png"))
+            try draw(icon.art, icon.theme, .dark, to: folder.appendingPathComponent("icon-dark.png"))
+            try draw(icon.art, icon.tinted, .dark, to: folder.appendingPathComponent("icon-tinted.png"))
             try contents.write(to: folder.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
             Swift.print("Wrote \(folder.lastPathComponent)")
         }
     }
 
     @MainActor
-    static func draw(_ theme: Theme, _ scheme: ColorScheme, to file: URL) throws {
-        let renderer = ImageRenderer(content: IconArt().environment(\.theme, theme).environment(\.colorScheme, scheme))
+    static func draw(_ art: AnyView, _ theme: Theme, _ scheme: ColorScheme, to file: URL) throws {
+        let renderer = ImageRenderer(content: art.environment(\.theme, theme).environment(\.colorScheme, scheme))
         renderer.scale = 1
         guard let drawn = renderer.cgImage,
               // Redrawn without an alpha channel, which an app icon must not have.

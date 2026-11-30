@@ -14,7 +14,7 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 - `WalkQuest/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
 - `WalkQuest/StampCard.swift`: pure rule for which stamp slots show on today's card.
 - `WalkQuest/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.
-- `WalkQuest/Assets.xcassets/`: one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them from the theme's colours; change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and is added to the script's `themes` list; the app switches the Home Screen icon to match at launch.
+- `WalkQuest/Assets.xcassets/`: one app icon set per theme (light, dark and tinted). `Tools/AppIcon.swift` draws them: each theme has its own picture there, drawn in the theme's colours. Change the theme or the script and rerun it, don't edit the PNGs by hand. A second theme sets `alternateIcon` and adds its own picture to the script's `icons` list; the app switches the Home Screen icon to match at launch.
 - `WalkQuestTests/`: XCTest unit tests for Progression, Plan, StampCard, WalkDetection and Store.
 - `PRODUCT.md`, `.impeccable/surfaces/`: product context and per-screen design briefs.
 

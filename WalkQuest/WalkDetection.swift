@@ -20,25 +20,30 @@ struct WalkSuggestion: Identifiable, Hashable {
 /// and what gets credited is minutes, the same as any other bout.
 enum WalkDetection {
     static let bucketMinutes = 5
-    /// A slow treadmill walk is around 70–90 steps a minute; pottering about is well under this.
-    static let walkingStepsPerMinute = 50.0
+    /// A bucket this busy can be part of a walk. Low, because a walk rarely lines up with
+    /// bucket edges and a treadmill desk undercounts.
+    static let activeStepsPerMinute = 20.0
+    /// The stretch as a whole must average this. Pottering about is well under it.
+    static let walkingStepsPerMinute = 35.0
     /// Shorter stretches aren't worth asking about.
     static let minimumMinutes = 10.0
 
-    /// Runs of back-to-back buckets at walking pace.
+    /// Runs of back-to-back active buckets that average walking pace.
     static func stretches(in buckets: [StepBucket]) -> [DateInterval] {
         let length = TimeInterval(bucketMinutes * 60)
-        let threshold = walkingStepsPerMinute * Double(bucketMinutes)
-        var result: [DateInterval] = []
-        for bucket in buckets.sorted(by: { $0.start < $1.start }) where bucket.steps >= threshold {
+        let active = activeStepsPerMinute * Double(bucketMinutes)
+        var runs: [(interval: DateInterval, steps: Double)] = []
+        for bucket in buckets.sorted(by: { $0.start < $1.start }) where bucket.steps >= active {
             let end = bucket.start.addingTimeInterval(length)
-            if let last = result.last, abs(last.end.timeIntervalSince(bucket.start)) < 1 {
-                result[result.count - 1] = DateInterval(start: last.start, end: end)
+            if let last = runs.last, abs(last.interval.end.timeIntervalSince(bucket.start)) < 1 {
+                runs[runs.count - 1] = (DateInterval(start: last.interval.start, end: end), last.steps + bucket.steps)
             } else {
-                result.append(DateInterval(start: bucket.start, end: end))
+                runs.append((DateInterval(start: bucket.start, end: end), bucket.steps))
             }
         }
-        return result
+        return runs
+            .filter { $0.steps / ($0.interval.duration / 60) >= walkingStepsPerMinute }
+            .map(\.interval)
     }
 
     /// Everything Health knows about. A workout has exact times, so it replaces

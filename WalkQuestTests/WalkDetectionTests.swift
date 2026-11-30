@@ -18,12 +18,22 @@ final class WalkDetectionTests: XCTestCase {
     }
 
     func testSlowBucketSplitsStretches() {
-        let found = WalkDetection.stretches(in: buckets([400, 400, 100, 400, 400]))
+        let found = WalkDetection.stretches(in: buckets([400, 400, 50, 400, 400]))
         XCTAssertEqual(found, [span(0, 10), span(15, 25)])
     }
 
     func testPotteringAboutIsNotWalking() {
-        XCTAssertEqual(WalkDetection.stretches(in: buckets([120, 200, 249, 90])), [])
+        XCTAssertEqual(WalkDetection.stretches(in: buckets([60, 90, 80, 70])), [])
+    }
+
+    func testBusyButSlowStretchIsNotWalking() {
+        // Every bucket is active, but the whole thing averages about 23 steps a minute.
+        XCTAssertEqual(WalkDetection.stretches(in: buckets([110, 120, 130, 110])), [])
+    }
+
+    func testSlowWalkOffTheBucketEdgesIsFound() {
+        // About 1,000 steps in 20 minutes, starting partway through a bucket.
+        XCTAssertEqual(WalkDetection.stretches(in: buckets([0, 100, 250, 250, 250, 150, 0])), [span(5, 30)])
     }
 
     func testShortStretchIsNotSuggested() {

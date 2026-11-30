@@ -1,0 +1,44 @@
+import XCTest
+@testable import WalkQuest
+
+final class StampCardTests: XCTestCase {
+    private let plan = DayPlan(day: 2, totalMinutes: 60, bouts: 3, speed: "", note: nil)
+    private let morning = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func bout(minutes: Double, startingAfter offset: TimeInterval = 0) -> Bout {
+        let start = morning.addingTimeInterval(offset)
+        return Bout(start: start, end: start.addingTimeInterval(minutes * 60))
+    }
+
+    func testEmptyDayShowsNextThenEmptySlots() {
+        let slots = StampCard.slots(for: plan, bouts: [], walking: false)
+        XCTAssertEqual(slots.map(\.state), [.next, .empty, .empty])
+    }
+
+    func testFinishedWalksFillSlotsInTimeOrder() {
+        let later = bout(minutes: 20, startingAfter: 7200)
+        let earlier = bout(minutes: 12)
+        let slots = StampCard.slots(for: plan, bouts: [later, earlier], walking: false)
+        XCTAssertEqual(slots.map(\.state), [
+            .stamped(minutes: 12, full: false),
+            .stamped(minutes: 20, full: true),
+            .next,
+        ])
+    }
+
+    func testNinetyPercentOfABoutCountsAsFull() {
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 18)], walking: false)
+        XCTAssertEqual(slots.first?.state, .stamped(minutes: 18, full: true))
+    }
+
+    func testWalkingTakesTheNextSlot() {
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 20)], walking: true)
+        XCTAssertEqual(slots.map(\.state), [.stamped(minutes: 20, full: true), .walking, .empty])
+    }
+
+    func testExtraWalksAddSlots() {
+        let bouts = (0..<4).map { bout(minutes: 20, startingAfter: Double($0) * 3600) }
+        XCTAssertEqual(StampCard.slots(for: plan, bouts: bouts, walking: false).count, 4)
+        XCTAssertEqual(StampCard.slots(for: plan, bouts: bouts, walking: true).last?.state, .walking)
+    }
+}

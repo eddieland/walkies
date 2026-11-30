@@ -25,8 +25,9 @@ targets:
       properties:
         CFBundleDisplayName: WalkQuest
         UILaunchScreen: {}
+        UIAppFonts: [MochiyPopOne-Regular.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: "WalkQuest reads your step count to show it next to your treadmill bouts."
+        NSHealthShareUsageDescription: "WalkQuest reads your step count to show it next to your walks."
     entitlements:
       path: WalkQuest/WalkQuest.entitlements
       properties:

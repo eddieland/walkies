@@ -1,0 +1,88 @@
+import SwiftUI
+import UIKit
+
+/// Everything that makes one look different from another: colours, type and motion.
+/// Views read it from the environment so a second theme can be swapped in per phone.
+struct Theme {
+    /// Screen background and the lighter gingham check drawn over it.
+    var ground: Color
+    var check: Color
+    /// Cards, tiles and pills.
+    var card: Color
+    /// Text and motifs drawn on a card.
+    var ink: Color
+    /// Text drawn straight on the ground.
+    var onGround: Color
+    /// Line around cards, and the solid drop beneath them.
+    var outline: Color
+    var base: Color
+    var accent: Color
+    var accentAlt: Color
+    var gold: Color
+    var pink: Color
+    var track: Color
+    var buttonFill: Color
+    var buttonLabel: Color
+    /// The bow on the main button.
+    var buttonMotif: Color
+
+    var displayFontName: String
+
+    func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
+        .custom(displayFontName, size: size, relativeTo: style)
+    }
+
+    func body(_ style: Font.TextStyle, weight: Font.Weight = .semibold) -> Font {
+        .system(style, design: .rounded, weight: weight)
+    }
+
+    /// The one motion rule: a quick overshoot that settles.
+    var spring: Animation { .spring(response: 0.4, dampingFraction: 0.55) }
+}
+
+extension Theme {
+    /// Stamp-rally card on pink gingham. Dark appearance moves the ground to deep garnet.
+    static let girlyPop = Theme(
+        ground: Color(light: 0xFF7FB0, dark: 0x4A0E2A),
+        check: Color(UIColor { $0.userInterfaceStyle == .dark
+            ? UIColor.white.withAlphaComponent(0.06)
+            : UIColor.white.withAlphaComponent(0.22) }),
+        card: Color(light: 0xFFF4EC, dark: 0xFFE9EF),
+        ink: Color(light: 0x6B1230, dark: 0x6B1230),
+        onGround: Color(light: 0x6B1230, dark: 0xFFD9E6),
+        outline: Color(light: 0x6B1230, dark: 0xE9B949),
+        base: Color(light: 0x6B1230, dark: 0x2A0716),
+        accent: Color(light: 0xE8324F, dark: 0xE8324F),
+        accentAlt: Color(light: 0x17332E, dark: 0x17332E),
+        gold: Color(light: 0xFFD23F, dark: 0xFFD23F),
+        pink: Color(light: 0xFF7FB0, dark: 0xFF7FB0),
+        track: Color(light: 0xFFD3E2, dark: 0xF8CBDA),
+        buttonFill: Color(light: 0x6B1230, dark: 0xFF7FB0),
+        buttonLabel: Color(light: 0xFFFFFF, dark: 0x4A0E2A),
+        buttonMotif: Color(light: 0xFF7FB0, dark: 0x6B1230),
+        displayFontName: "MochiyPopOne-Regular"
+    )
+}
+
+extension EnvironmentValues {
+    @Entry var theme: Theme = .girlyPop
+}
+
+extension Color {
+    init(light: UInt32, dark: UInt32) {
+        self.init(UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+}

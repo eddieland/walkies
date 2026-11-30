@@ -47,7 +47,7 @@ struct LogBoutSheet: View {
                 DatePicker("Ended at", selection: $endedAt, in: ...Date.now,
                            displayedComponents: [.date, .hourAndMinute])
             }
-            .navigationTitle("Log a bout")
+            .navigationTitle("Log a walk")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

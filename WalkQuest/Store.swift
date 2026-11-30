@@ -126,3 +126,50 @@ final class Store {
         }
     }
 }
+
+#if DEBUG
+extension Store {
+    /// Seeded state for screenshots and previews. Writes to a temporary file.
+    static func demo(_ scenario: String, now: Date = .now) -> Store {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("walkquest-demo-\(UUID().uuidString).json")
+        let store = Store(url: url)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+
+        func bouts(_ minutes: [Int], lastEnding end: Date) -> [Bout] {
+            minutes.reversed().enumerated().map { index, length in
+                let finish = end.addingTimeInterval(-Double(index) * 2 * 3600)
+                return Bout(start: finish.addingTimeInterval(-Double(length) * 60), end: finish)
+            }
+        }
+        func past(_ daysAgo: Int, planDay: Int, _ minutes: [Int]) -> DayRecord {
+            let date = calendar.date(byAdding: .day, value: -daysAgo, to: today)!
+            return DayRecord(date: date, planDay: planDay,
+                             bouts: bouts(minutes, lastEnding: date.addingTimeInterval(15 * 3600)),
+                             soreAtCheckIn: false)
+        }
+
+        var days = [
+            past(5, planDay: 1, [20, 8]),
+            past(4, planDay: 1, [20, 20]),
+            past(3, planDay: 2, [20, 20, 20]),
+            past(2, planDay: 3, [25, 25, 25]),
+            past(1, planDay: 4, [30, 30]),
+        ]
+        let walked: [Int]
+        switch scenario {
+        case "fresh": walked = []
+        case "walking": walked = [30]
+        case "done": walked = [30, 31, 30]
+        default: walked = [30, 22]
+        }
+        days.append(DayRecord(date: today, planDay: 5,
+                              bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
+                              soreAtCheckIn: false))
+        store.state.days = days
+        store.state.activeBoutStart = scenario == "walking" ? now.addingTimeInterval(-12 * 60) : nil
+        return store
+    }
+}
+#endif

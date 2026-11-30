@@ -1,0 +1,65 @@
+---
+version: 1
+slug: "walkquest-todayview-swift"
+primary_target: "WalkQuest/TodayView.swift"
+related_targets: []
+---
+
+# Today screen: girly-pop theme
+
+Scope: the Today screen (`WalkQuest/TodayView.swift`). Visitor mode: Operate. Status: brief confirmed by Eddie on 2026-11-30; not built yet.
+
+## Who and what for
+- Eddie's wife (and Eddie, on a later theme) opening the app several times a day, often mid-work, to start or stop a walk and see how today is going.
+- The screen must make the minutes walked today obvious and make starting a walk a single tap.
+
+## Chosen direction: Stamp Card, Ribbon and Gingham
+- A stamp-rally card: each walk earns a stamp on today's card, and a full card is the win.
+- Pink gingham ground, a cream scallop-edged card, a red ribbon title, a bow on the card and on the Start button, sparkles, and garnet ink outlines throughout.
+- Sailor Pluto appears as the garnet ink and the dark green second stamp colour; Hello Kitty as bows, thick outlines, and red and yellow accents. These are her stated references (with "pink").
+- All art is original. Nothing copies Sailor Moon or Hello Kitty characters or logos.
+- Sketch colours: pink #FF7FB0, cream #FFF4EC, garnet #6B1230, red #E8324F, yellow #FFD23F, dark green #17332E.
+- Type: a chunky rounded display face for the title, numerals and button (Mochiy Pop One in the sketch); the system rounded font for everything else.
+- Reference sketch (the composition the build matches): `.impeccable/mocks/decision/stamp-ribbon.html`. Considered and not chosen: Garnet and Gold (same card, dark garnet ground), Transformation Compact, Character Goods Catalog, Garnet Star Atlas.
+
+## Layout, top to bottom
+1. Ribbon title "Today", with the + button for logging a walk by hand.
+2. A pill with the day and plan, such as "Day 4 · four 15-minute walks".
+3. The card: large minutes numeral, "of 60 minutes walked", a candy-striped bar with a star marker, then one stamp slot per planned walk.
+4. Start walk button, which becomes Stop with a running timer.
+5. Three tiles: Level, Day streak, Steps.
+6. A week strip of mini stamps, one per day.
+
+## Behaviour and motion
+- Every planned walk has a slot from the start, so stamping never shifts the layout.
+- Finishing a walk stamps its slot with a press-and-settle bounce and a haptic. Each stamp gets a different motif (bow, star, heart, sparkle).
+- Filling the card triggers one bigger celebration.
+- One motion rule for everything, and a plain crossfade when Reduce Motion is on.
+
+## States to design
+- Before the morning check-in, no walks yet, mid-walk, a partial walk under the 90% threshold, target met, and a repeated day.
+- More walks than planned slots, and days with a different number of slots.
+- Dark Mode and large text sizes.
+
+## Boundaries
+- The rules in `Progression` and the stored data stay as they are.
+- Colours, fonts and decorations go through a theme layer so a second theme for Eddie can be added later.
+- Standard iOS controls and sheets underneath; the ornament is styling, not custom navigation.
+
+## Unresolved decisions
+- Defaults taken for the first build, not yet confirmed by Eddie: the UI says "walk" instead of "bout"; the Level tile carries a small XP bar; the Steps tile stays; the week strip shows the last seven days.
+- Check-in and log sheets: not covered; they need the same treatment in a later pass.
+
+## Direction contract
+
+THESIS: Today is a stamp-rally card. Every walk presses a stamp and a full card is the win. It refuses the fitness-app arrangement of a progress ring over a grey grouped list.
+
+OWN-WORLD: Pink gingham ground; a cream card with a scalloped top edge, one even garnet ink outline and a solid garnet drop; a red ribbon title; red bows; scallop-edged stamps in red, dark green and garnet; a yellow star marker; Mochiy Pop One for display, SF Rounded for everything else. Dark appearance swaps the ground to deep garnet.
+
+STORY: She sees how many minutes she has walked, sees which stamp is next, and taps Start walk. Stopping presses the stamp. Filling the card celebrates.
+
+FIRST VIEWPORT: Ribbon "Today" top left, + top right. Plan pill beneath. The card fills the width: minutes numeral at display scale, candy-striped bar with star, then the row of stamp slots. Full-width Start walk button with a bow directly under the card. Three tiles, then the seven-day strip. Signature interaction: the stamp press, a quick overshoot-and-settle with a haptic; the same spring drives every other movement, and Reduce Motion gets a crossfade.
+
+FORM: Stamp rally card, position 5 of 7 on the grounded list, decorated at the user's steer; seed:803b0a89a814dca0.
+
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

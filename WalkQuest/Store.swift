@@ -8,6 +8,9 @@ final class Store {
 
     private let url: URL
     private let calendar: Calendar
+    /// True while the save file exists but couldn't be opened. That can pass (the phone may not have
+    /// been unlocked since a restart), so the file stays where it is and nothing is saved over it.
+    @ObservationIgnored private var loadPending = false
 
     init(url: URL = Store.defaultURL, calendar: Calendar = .current) {
         self.url = url
@@ -54,7 +57,9 @@ final class Store {
     // MARK: - Actions
 
     /// On first launch there's nothing to check in against, so start at Day 1.
+    /// Called each time the app comes to the front, so it also finishes a load that had to wait.
     func startIfFirstLaunch(now: Date = .now) {
+        finishLoading()
         guard state.days.isEmpty else { return }
         state.days.append(DayRecord(date: calendar.startOfDay(for: now), planDay: 1))
         save()
@@ -176,10 +181,12 @@ final class Store {
     }
 
     /// A walk logged late for the day before the latest one can change whether the latest day
-    /// advances. Only while the latest day has no walks, so a target never moves under her feet.
+    /// advances. Only while the latest day has no walks, recorded or running, so a target never
+    /// moves under her feet. A timer left running from an earlier day doesn't count as a walk on it.
     private func recomputeLatestAfterWalk(on day: Date) {
         guard let latest = state.days.indices.max(by: { state.days[$0].date < state.days[$1].date }),
               state.days[latest].bouts.isEmpty,
+              state.activeBoutStart.map({ calendar.startOfDay(for: $0) < state.days[latest].date }) ?? true,
               state.days[latest].soreAtCheckIn != nil,
               previousRecord(before: state.days[latest])?.date == day else { return }
         recomputePlanDay(at: latest)
@@ -198,10 +205,31 @@ final class Store {
 
     private func load() {
         guard FileManager.default.fileExists(atPath: url.path) else { return }  // first launch
+        let data: Data
         do {
-            state = try JSONDecoder().decode(GameState.self, from: Data(contentsOf: url))
+            data = try Data(contentsOf: url)
+        } catch {
+            // Not being able to open the file isn't proof it is bad, so it is tried again later.
+            print("WalkQuest: couldn't open saved state: \(error)")
+            loadPending = true
+            return
+        }
+        do {
+            state = try JSONDecoder().decode(GameState.self, from: data)
         } catch {
             print("WalkQuest: couldn't read saved state: \(error)")
+            setAsideUnreadableFile()
+        }
+    }
+
+    /// Tries once more to open a file that couldn't be opened at launch. This runs when the app
+    /// comes to the front, when the phone is unlocked. A file that still won't open is set aside.
+    private func finishLoading() {
+        guard loadPending else { return }
+        loadPending = false
+        load()
+        if loadPending {
+            loadPending = false
             setAsideUnreadableFile()
         }
     }
@@ -227,6 +255,11 @@ final class Store {
     }
 
     private func save() {
+        if loadPending {
+            // Never write over a file that was not read. Normally `startIfFirstLaunch` has dealt with it.
+            loadPending = false
+            setAsideUnreadableFile()
+        }
         do {
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
         } catch {

@@ -141,6 +141,67 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try filesInFolder(), [])
     }
 
+    // MARK: - Save file that can't be opened yet
+
+    /// Saves one met day, then makes the file impossible to open, as it is before the phone's first unlock.
+    private func lockedSaveFile() throws -> Data {
+        let saved = Store(url: url, calendar: calendar)
+        saved.startIfFirstLaunch(now: noon(0))
+        saved.logBout(minutes: 40, endingAt: noon(0))
+        let bytes = try Data(contentsOf: url)
+        try setReadable(false, url)
+        try XCTSkipIf((try? Data(contentsOf: url)) != nil, "this environment can read a file with no permissions")
+        return bytes
+    }
+
+    private func setReadable(_ readable: Bool, _ file: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: readable ? 0o644 : 0o000], ofItemAtPath: file.path)
+    }
+
+    func testFileThatCannotBeOpenedYetIsLeftAloneAndLoadsLater() throws {
+        let bytes = try lockedSaveFile()
+
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertTrue(store.state.days.isEmpty)
+        XCTAssertEqual(try filesInFolder(), ["walkquest.json"], "not set aside while it may still open later")
+
+        try setReadable(true, url)
+        store.startIfFirstLaunch(now: noon(1))
+
+        XCTAssertEqual(store.state.days.map(\.planDay), [1])
+        XCTAssertEqual(store.state.days.first?.minutes, 40)
+        XCTAssertTrue(store.needsCheckIn(now: noon(1)), "it carries on from the saved day, not a fresh Day 1")
+        XCTAssertEqual(try filesInFolder(), ["walkquest.json"])
+        XCTAssertEqual(try Data(contentsOf: url), bytes)
+    }
+
+    func testFileThatStillCannotBeOpenedIsSetAsideBeforeStartingFresh() throws {
+        let bytes = try lockedSaveFile()
+
+        let store = Store(url: url, calendar: calendar)
+        store.startIfFirstLaunch(now: noon(1))
+
+        XCTAssertEqual(store.state.days.map(\.date), [calendar.startOfDay(for: noon(1))])
+        let files = try filesInFolder()
+        XCTAssertEqual(files.count, 2)
+        let aside = folder.appendingPathComponent(try XCTUnwrap(files.first { $0.hasPrefix("walkquest-unreadable-") }))
+        try setReadable(true, aside)
+        XCTAssertEqual(try Data(contentsOf: aside), bytes)
+    }
+
+    func testSavingNeverWritesOverAFileThatWasNotRead() throws {
+        let bytes = try lockedSaveFile()
+
+        let store = Store(url: url, calendar: calendar)
+        store.logBout(minutes: 10, endingAt: noon(1))  // any change that saves, without startIfFirstLaunch
+
+        let files = try filesInFolder()
+        XCTAssertEqual(files.count, 2)
+        let aside = folder.appendingPathComponent(try XCTUnwrap(files.first { $0.hasPrefix("walkquest-unreadable-") }))
+        try setReadable(true, aside)
+        XCTAssertEqual(try Data(contentsOf: aside), bytes)
+    }
+
     /// Pins the save format as of the MVP work. Later fields must be optional so this keeps loading.
     func testCurrentFormatFixtureStillLoads() throws {
         let day0 = calendar.startOfDay(for: base).timeIntervalSinceReferenceDate
@@ -352,6 +413,27 @@ final class StoreTests: XCTestCase {
 
         XCTAssertEqual(record(store, 0)?.targetMet, true)
         XCTAssertEqual(record(store, 1)?.planDay, 1)
+    }
+
+    func testLateWalkOnYesterdayLeavesTodayAloneWhileAWalkIsRunning() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.checkIn(sore: false, now: noon(1))
+        store.startBout(now: noon(1))
+
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+        XCTAssertEqual(record(store, 1)?.planDay, 1, "the target doesn't move in the middle of a walk")
+    }
+
+    func testTimerStillRunningFromYesterdayDoesNotHoldTodayBack() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.startBout(now: noon(0).addingTimeInterval(11.5 * 3600))  // 23:30, then forgotten
+        store.checkIn(sore: false, now: noon(1))
+
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
     }
 
     func testLateWalkOnYesterdayStillHoldsWhenSore() {

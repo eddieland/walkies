@@ -474,6 +474,28 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(range.upperBound, now)
     }
 
+    func testALoggedWalkNeverStartsBeforeYesterdayOrEndsAfterNow() {
+        let store = Store(url: url, calendar: calendar)
+        let now = noon(3)
+        let startOfYesterday = calendar.startOfDay(for: noon(2))
+
+        // Ended ten minutes into yesterday: a 30-minute walk would start the day before.
+        let justAfterMidnight = startOfYesterday.addingTimeInterval(10 * 60)
+        XCTAssertEqual(store.loggableEnd(justAfterMidnight, minutes: 30, now: now),
+                       startOfYesterday.addingTimeInterval(30 * 60))
+        XCTAssertEqual(store.loggableEnd(now.addingTimeInterval(600), minutes: 30, now: now), now,
+                       "not in the future")
+        XCTAssertEqual(store.loggableEnd(noon(2), minutes: 30, now: now), noon(2), "an ordinary time is kept")
+
+        // Logged with that end, the walk is filed under yesterday, not the day before.
+        store.startIfFirstLaunch(now: noon(1))
+        store.checkIn(sore: false, now: noon(2))
+        store.checkIn(sore: false, now: now)
+        store.logBout(minutes: 30, endingAt: store.loggableEnd(justAfterMidnight, minutes: 30, now: now))
+        XCTAssertEqual(record(store, 2)?.bouts.count, 1)
+        XCTAssertEqual(record(store, 1)?.bouts.count, 0)
+    }
+
     func testPlannedWalkLengthComesFromThatDaysRecord() {
         let store = Store(url: url, calendar: calendar)
         XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 20, "nothing recorded yet: Day 1")

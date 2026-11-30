@@ -114,10 +114,16 @@ struct LogBoutSheet: View {
         .onAppear(perform: prepare)
     }
 
+    /// One row when it fits. At larger text the label goes above, and at the largest the day and
+    /// the time each get their own line, all starting at the card's left edge.
     private var endedAtRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { endedAtLabel; Spacer(minLength: 8); endedAtPicker }
-            VStack(alignment: .leading, spacing: 8) { endedAtLabel; endedAtPicker }
+            HStack(spacing: 8) { endedAtLabel; Spacer(minLength: 8); dayPicker; timePicker }
+            VStack(alignment: .leading, spacing: 8) {
+                endedAtLabel
+                HStack(spacing: 8) { dayPicker; timePicker }
+            }
+            VStack(alignment: .leading, spacing: 8) { endedAtLabel; dayPicker; timePicker }
         }
     }
 
@@ -128,9 +134,12 @@ struct LogBoutSheet: View {
             .accessibilityHidden(true)
     }
 
-    private var endedAtPicker: some View {
-        DatePicker("Ended at", selection: $endedAt, in: store.loggableRange(),
-                   displayedComponents: [.date, .hourAndMinute])
+    private var dayPicker: some View { endedAtPicker("Day the walk ended", .date) }
+    private var timePicker: some View { endedAtPicker("Time the walk ended", .hourAndMinute) }
+
+    /// The day and the time are two controls on the same value, so they can be laid out apart.
+    private func endedAtPicker(_ label: String, _ components: DatePickerComponents) -> some View {
+        DatePicker(label, selection: $endedAt, in: store.loggableRange(), displayedComponents: components)
             .labelsHidden()
             // The card stays light in Dark Mode, so the control on it has to stay light too.
             .environment(\.colorScheme, .light)
@@ -158,7 +167,7 @@ struct LogBoutSheet: View {
         if timerStart != nil {
             store.stopBout(creditingMinutes: minutes)
         } else {
-            store.logBout(minutes: minutes, endingAt: min(endedAt, .now))
+            store.logBout(minutes: minutes, endingAt: store.loggableEnd(endedAt, minutes: minutes))
             if let suggestion { store.markAnswered(suggestion) }
         }
         dismiss()
@@ -187,10 +196,14 @@ struct MinutesStepper: View {
                 Text(minutes == 1 ? "minute" : "minutes")
                     .font(theme.body(.callout, weight: .bold))
                     .foregroundStyle(theme.accentAlt)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             stepButton("plus", enabled: minutes < range.upperBound) { step(1) }
         }
+        // Already large. Past this size the round buttons squeeze the numeral and break "minutes" in two.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .sensoryFeedback(.selection, trigger: minutes)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Length of the walk")
@@ -239,6 +252,8 @@ private struct SheetScaffold<Corner: View, Content: View>: View {
                     Spacer(minLength: 0)
                     corner
                 }
+                // The ribbon and the close button are already large; past this they crowd out the content.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 content
             }
             .padding(.horizontal, 16)

@@ -56,6 +56,15 @@ final class Store {
         return yesterday...now
     }
 
+    /// The end time to record for a walk logged by hand: never after now, and never so early that
+    /// the walk would start before the loggable range. A walk is filed under the day it starts,
+    /// so without this a walk ending just after midnight yesterday would land on the day before.
+    func loggableEnd(_ end: Date, minutes: Int, now: Date = .now) -> Date {
+        let range = loggableRange(now: now)
+        let earliest = range.lowerBound.addingTimeInterval(Double(minutes) * 60)
+        return min(max(end, earliest), range.upperBound)
+    }
+
     /// True when today has no record yet and there's history to check in against.
     func needsCheckIn(now: Date = .now) -> Bool {
         todayRecord(now: now) == nil && !state.days.isEmpty

@@ -16,9 +16,11 @@ colors:
   base: "#6B1230"
   base-dark: "#2A0716"
   accent: "#E8324F"
+  on-accent: "#FFFFFF"
   accent-alt: "#17332E"
   gold: "#FFD23F"
   pink: "#FF7FB0"
+  paper: "#FFFFFF"
   track: "#FFD3E2"
   track-dark: "#F8CBDA"
   wash: "rgba(255, 244, 236, 0.4)"
@@ -272,14 +274,14 @@ Pieces look like stickers: solid fill, one outline, rounded.
 ### Sheets
 The morning check-in and the log-a-walk sheet are standard iOS sheets with our own background and contents. Their brief is `.impeccable/surfaces/walkquest-sheets-swift.md`.
 - **Sheet ground:** the same gingham as Today, fully opaque. Half height at ordinary text sizes; full height at the accessibility sizes, so nothing is cut off. The content scrolls.
-- **Sheet title:** the title ribbon one size smaller (22), top left. The far corner holds the round close button (a 46 cream circle with an x). The check-in cannot be closed, so its corner holds a small open stamp with a red bow instead.
+- **Sheet title:** the title ribbon one size smaller (22), top left. The far corner holds the round close button (a 46 cream circle with an x). The check-in cannot be closed, so its corner holds a small open stamp with a red bow instead. The title row stops growing at the second accessibility text size.
 - **Sheet card:** the same build as a tile at full width: cream, 22 corners, 3 outline, no slab, 18 padding. All content is garnet, with the quieter second line in dark green.
 - **Choice buttons** (check-in): full width, fully rounded, 48 tall. The usual answer is filled garnet with cream words; the other answer is a 2 outline only. Under them, one small line says what the second answer does.
 - **Main action** (log sheet): the main sticker button on its slab, on the gingham under the card. A second, rarer action ("Discard walk") is plain bold words under it.
 
 ### Inputs / Fields
-- **Minutes control:** a 64 display numeral with "minutes" under it, between a round minus and a round plus (46 circles in Bar Pink with a 3 garnet outline). One tap is one minute, holding repeats, and a button fades at the end of the range. VoiceOver reads it as one adjustable control.
-- **Date and time:** the standard iOS control on the card, kept in light appearance because the card stays light. A dotted line separates it from the minutes control.
+- **Minutes control:** a 64 display numeral with "minutes" under it, between a round minus and a round plus (46 circles in Bar Pink with a 3 garnet outline). One tap is one minute, holding repeats, and a button fades at the end of the range. VoiceOver reads it as one adjustable control. It stops growing at the second accessibility text size, where it is already large.
+- **Date and time:** two standard iOS controls on the card, one for the day and one for the time, kept in light appearance because the card stays light. They sit on one row beside "Ended at"; at large text the label moves above them, and at the largest sizes each gets its own line. A dotted line separates them from the minutes control.
 
 ### Navigation
 - **Title ribbon:** the screen title in white display font on a red ribbon with a notched tail, 3 outline and a 4 slab. There is no navigation bar. Extra screens open as standard iOS sheets.

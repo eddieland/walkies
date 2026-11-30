@@ -33,7 +33,7 @@ The yellow is not used here: nothing has been won yet.
 ## Log a walk
 1. Ribbon "Log a walk" and the close button.
 2. Card: a large minutes numeral in the display font between a round minus and a round plus. Each tap moves it by 1 and holding a button repeats. It starts at today's planned walk length, or at the suggested length when adjusting a walk Health spotted.
-3. Dotted line, then "Ended at" with the standard date and time control, limited to yesterday and today up to now.
+3. Dotted line, then "Ended at" with the standard day control and time control, limited to yesterday and today up to now. A walk is filed under the day it starts, so a walk that ended just after midnight yesterday is moved later until it starts yesterday.
 4. Under the card, on the gingham: the main sticker button "Add walk", on its slab.
 
 ### Timer mode
@@ -48,6 +48,7 @@ Today shows its ribbon and one line on the gingham: "Answer one question to set 
 
 ## States to check
 - Check-in and log in light, Dark Mode and a large text size.
+- The largest accessibility text size: the title row and the minutes control stop growing at the second accessibility size, and the day and time controls stack.
 - Log with a suggestion (starts from its minutes and time), and timer mode.
 - 1 minute (minus disabled), the top of the range (plus disabled), and "1 minute" singular.
 - VoiceOver: the minutes control is one adjustable element.

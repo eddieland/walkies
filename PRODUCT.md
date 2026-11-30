@@ -62,7 +62,7 @@ Decided:
 ## Evidence on Hand
 
 - Game rules: `WalkQuest/Progression.swift`, plan data: `WalkQuest/Plan.swift`.
-- Current UI: `WalkQuest/TodayView.swift`, `WalkQuest/Sheets.swift` (stock SwiftUI, no custom styling).
+- Current UI: `WalkQuest/TodayView.swift`, `WalkQuest/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 
 ## Product Principles

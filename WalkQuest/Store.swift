@@ -36,6 +36,26 @@ final class Store {
         state.days.filter { $0.date < record.date }.max { $0.date < $1.date }
     }
 
+    /// The most recent day with a record.
+    var latestRecord: DayRecord? {
+        state.days.max { $0.date < $1.date }
+    }
+
+    /// Length of one planned walk on the given date's day, or on the latest day if that day has no record.
+    func plannedBoutMinutes(on date: Date = .now) -> Int {
+        let day = calendar.startOfDay(for: date)
+        let record = state.days.first { $0.date == day } ?? latestRecord
+        return record?.plan.boutMinutes ?? Plan.plan(for: 1).boutMinutes
+    }
+
+    /// When a walk logged by hand may have ended: from the start of yesterday up to now.
+    /// Anything older would land on a day that can no longer be looked at or corrected.
+    func loggableRange(now: Date = .now) -> ClosedRange<Date> {
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        return yesterday...now
+    }
+
     /// True when today has no record yet and there's history to check in against.
     func needsCheckIn(now: Date = .now) -> Bool {
         todayRecord(now: now) == nil && !state.days.isEmpty
@@ -92,11 +112,9 @@ final class Store {
         guard let start = state.activeBoutStart else { return false }
         let startDay = calendar.startOfDay(for: start)
         // The walk is filed under the day it started, so that day's plan sets what is plausible.
-        let record = state.days.first { $0.date == startDay } ?? state.days.max { $0.date < $1.date }
-        let planned = record?.plan.boutMinutes ?? Plan.plan(for: 1).boutMinutes
         return Progression.timerNeedsReview(
             elapsedMinutes: now.timeIntervalSince(start) / 60,
-            plannedWalkMinutes: planned,
+            plannedWalkMinutes: plannedBoutMinutes(on: start),
             startedOnEarlierDay: startDay < calendar.startOfDay(for: now))
     }
 
@@ -300,16 +318,24 @@ extension Store {
         ]
         let walked: [Int]
         switch scenario {
-        case "fresh": walked = []
+        case "fresh", "overrun", "timer": walked = []
         case "walking": walked = [30]
         case "done": walked = [30, 31, 30]
         default: walked = [30, 22]
         }
-        days.append(DayRecord(date: today, planDay: 5,
-                              bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
-                              soreAtCheckIn: false))
+        // "checkin" leaves today without a record, so the morning check-in shows.
+        if scenario != "checkin" {
+            days.append(DayRecord(date: today, planDay: 5,
+                                  bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
+                                  soreAtCheckIn: false))
+        }
         store.state.days = days
-        store.state.activeBoutStart = scenario == "walking" ? now.addingTimeInterval(-12 * 60) : nil
+        switch scenario {
+        case "walking": store.state.activeBoutStart = now.addingTimeInterval(-12 * 60)
+        // A timer left running for three hours. "timer" also opens the sheet that corrects it.
+        case "overrun", "timer": store.state.activeBoutStart = now.addingTimeInterval(-182 * 60)
+        default: store.state.activeBoutStart = nil
+        }
         return store
     }
 }

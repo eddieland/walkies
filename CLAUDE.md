@@ -9,7 +9,7 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 - `WalkQuest/Store.swift`: `@Observable` state persisted as JSON in Application Support.
 - `WalkQuest/Health.swift`: HealthKit reads (steps today, walking workouts).
 - `WalkQuest/WalkDetection.swift`: pure rule for spotting untimed walks in Health data and offering them as bouts.
-- `WalkQuest/TodayView.swift`, `Sheets.swift`: UI.
+- `WalkQuest/TodayView.swift`, `Sheets.swift`: UI (the Today screen; the morning check-in and log-a-walk sheets).
 - `WalkQuest/Theme.swift`: colours, fonts and motion for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded.
 - `WalkQuest/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, gingham).
 - `WalkQuest/StampCard.swift`: pure rule for which stamp slots show on today's card.
@@ -21,7 +21,7 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 ## Commands
 - Generate: `xcodegen generate`
 - Redraw the app icon (on the Mac): `swiftc -parse-as-library WalkQuest/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon`
-- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
+- Demo data (debug builds only): launch with `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun`, e.g. `xcrun simctl launch booted com.eddieland.walkquest -demo mid`. Uses a throwaway file, not real data.
 - Test: `xcodebuild test -scheme WalkQuest -destination 'platform=iOS Simulator,name=iPhone 17'` (check names with `xcrun simctl list devices available`)
 
 ## Working alongside other sessions
@@ -41,5 +41,5 @@ More than one agent session often works on this repo at the same time. Sharing o
 - Design: the look is the girly-pop stamp card (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink). All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` (and `DESIGN.md` once it exists) before changing UI, and use `/impeccable` for design work.
 - The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes. This applies to the default case; a state that only shows sometimes (e.g. the suggested-walk card) may make it scroll.
 - After UI changes, look at the result: run the simulator with `-demo`, in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`.
-- Not styled yet: the morning check-in and log-a-walk sheets.
+- The morning check-in and log-a-walk sheets follow `.impeccable/surfaces/walkquest-sheets-swift.md`. See them with `-demo checkin`, `-demo log` and `-demo timer`.
 - Bout minutes are the source of truth. Step counts from the ring or watch undercount on a treadmill desk and are shown for reference only.

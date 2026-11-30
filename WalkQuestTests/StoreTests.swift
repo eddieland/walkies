@@ -464,4 +464,29 @@ final class StoreTests: XCTestCase {
         store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
         XCTAssertEqual(record(store, 2)?.planDay, 2)
     }
+
+    func testAWalkCanBeLoggedFromTheStartOfYesterdayUpToNow() {
+        let store = Store(url: url, calendar: calendar)
+        let now = noon(3).addingTimeInterval(90 * 60)
+        let range = store.loggableRange(now: now)
+
+        XCTAssertEqual(range.lowerBound, calendar.startOfDay(for: noon(2)))
+        XCTAssertEqual(range.upperBound, now)
+    }
+
+    func testPlannedWalkLengthComesFromThatDaysRecord() {
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 20, "nothing recorded yet: Day 1")
+
+        store.startIfFirstLaunch(now: noon(0))
+        store.logBout(minutes: 40, endingAt: noon(0))
+        store.checkIn(sore: false, now: noon(1))
+        store.logBout(minutes: 60, endingAt: noon(1))
+        store.checkIn(sore: false, now: noon(2))
+
+        XCTAssertEqual(store.latestRecord?.planDay, 3)
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(0)), 20)
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(2)), 25)
+        XCTAssertEqual(store.plannedBoutMinutes(on: noon(5)), 25, "no record that day: the latest day's plan")
+    }
 }

@@ -2,7 +2,7 @@ import XCTest
 @testable import WalkQuest
 
 final class StampCardTests: XCTestCase {
-    private let plan = DayPlan(day: 2, totalMinutes: 60, bouts: 3, speed: "", note: nil)
+    private let plan = DayPlan(day: 2, totalMinutes: 60, bouts: 3, note: nil)
     private let morning = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func bout(minutes: Double, startingAfter offset: TimeInterval = 0) -> Bout {

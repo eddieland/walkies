@@ -14,7 +14,7 @@ enum Progression {
     /// - Parameters:
     ///   - last: the most recent day with a record (nil on first launch)
     ///   - daysSinceLast: calendar days between that record and today
-    ///   - sore: answer to "any shin, arch or heel ache still there this morning?"
+    ///   - sore: answer to "any ache in your shins or feet that's still there this morning?"
     static func planDay(after last: DayRecord?, daysSinceLast: Int, sore: Bool) -> Int {
         guard let last else { return 1 }
         if sore { return last.planDay }             // repeat the day

@@ -17,9 +17,13 @@ struct Theme {
     var outline: Color
     var base: Color
     var accent: Color
+    /// Words drawn on the accent colour: the ribbon title and the Stop button.
+    var onAccent: Color
     var accentAlt: Color
     var gold: Color
     var pink: Color
+    /// The brightest surface: the face of an open stamp slot, and sparkles.
+    var paper: Color
     var track: Color
     /// Translucent panel laid on the ground, behind the week strip.
     var wash: Color
@@ -60,9 +64,11 @@ extension Theme {
         outline: Color(light: 0x6B1230, dark: 0xE9B949),
         base: Color(light: 0x6B1230, dark: 0x2A0716),
         accent: Color(light: 0xE8324F, dark: 0xE8324F),
+        onAccent: Color(light: 0xFFFFFF, dark: 0xFFFFFF),
         accentAlt: Color(light: 0x17332E, dark: 0x17332E),
         gold: Color(light: 0xFFD23F, dark: 0xFFD23F),
         pink: Color(light: 0xFF7FB0, dark: 0xFF7FB0),
+        paper: Color(light: 0xFFFFFF, dark: 0xFFFFFF),
         track: Color(light: 0xFFD3E2, dark: 0xF8CBDA),
         wash: Color(UIColor { $0.userInterfaceStyle == .dark
             ? UIColor.black.withAlphaComponent(0.32)

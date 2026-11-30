@@ -24,7 +24,7 @@ Today counts as Day 1. If you walked before installing, tap **+** and log the bo
 ## How the rules work
 
 - A bout counts as full at 90% of its planned length, and the day counts as done at 90% of the day's total.
-- **Check-in each morning:** if your shins, arches or heels still ache, you repeat the day. You also repeat it if you missed yesterday's target or skipped a day.
+- **Check-in each morning:** if your shins or feet still ache, you repeat the day. You also repeat it if you missed yesterday's target or skipped a day.
 - **XP:** 2 per minute walked, +25 per full bout, +100 for finishing the day. 500 XP per level.
 - **Streak:** consecutive days with the target met. An unfinished today doesn't break it.
 - After Day 9 the target grows by 15 min/day, up to 4 hours, in bouts of up to 60 min.

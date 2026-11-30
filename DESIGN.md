@@ -175,6 +175,7 @@ Every colour lives in `WalkQuest/Theme.swift` and has a light and a dark value. 
 - **Outline** (`outline`): the line around cards, tiles, pills and the ribbon. Garnet in light appearance, gold in dark (`outline-dark`), so the pieces still stand out from the dark ground.
 - **Slab** (`base`): the solid drop under the card, the ribbon and the main button. Garnet in light, near-black garnet in dark.
 - **Text on the ground** (`on-ground`): words placed straight on the gingham instead of on a card. Garnet in light, pale pink in dark.
+- **Paper** (`paper`) and **words on red** (`on-accent`): white. Paper is the face of an open stamp slot and the sparkles; words on red are the ribbon title and the Stop button. They are named in the theme so a second theme can change them.
 - **Check** (`check`): the see-through white squares that make the gingham pattern.
 - **Wash** (`wash`): the see-through panel behind the week strip. Cream-tinted in light, black-tinted in dark.
 - **Main button colours** (`button-fill`, `button-label`, `button-motif`): garnet button with white words and a pink bow in light; pink button with garnet words and a garnet bow in dark.
@@ -268,8 +269,17 @@ Pieces look like stickers: solid fill, one outline, rounded.
 - **Suggestion card:** the same build as a tile, at full width, with text and small buttons.
 - **Week strip:** a see-through panel with 20 corners and no outline, holding seven small stamps with weekday names. It is the quietest piece on the screen.
 
+### Sheets
+The morning check-in and the log-a-walk sheet are standard iOS sheets with our own background and contents. Their brief is `.impeccable/surfaces/walkquest-sheets-swift.md`.
+- **Sheet ground:** the same gingham as Today, fully opaque. Half height at ordinary text sizes; full height at the accessibility sizes, so nothing is cut off. The content scrolls.
+- **Sheet title:** the title ribbon one size smaller (22), top left. The far corner holds the round close button (a 46 cream circle with an x). The check-in cannot be closed, so its corner holds a small open stamp with a red bow instead.
+- **Sheet card:** the same build as a tile at full width: cream, 22 corners, 3 outline, no slab, 18 padding. All content is garnet, with the quieter second line in dark green.
+- **Choice buttons** (check-in): full width, fully rounded, 48 tall. The usual answer is filled garnet with cream words; the other answer is a 2 outline only. Under them, one small line says what the second answer does.
+- **Main action** (log sheet): the main sticker button on its slab, on the gingham under the card. A second, rarer action ("Discard walk") is plain bold words under it.
+
 ### Inputs / Fields
-None are designed yet. The morning check-in and log-a-walk sheets are still standard iOS sheets with only the tint colour set. They need this treatment in a later pass; do not treat their current look as part of the system.
+- **Minutes control:** a 64 display numeral with "minutes" under it, between a round minus and a round plus (46 circles in Bar Pink with a 3 garnet outline). One tap is one minute, holding repeats, and a button fades at the end of the range. VoiceOver reads it as one adjustable control.
+- **Date and time:** the standard iOS control on the card, kept in light appearance because the card stays light. A dotted line separates it from the minutes control.
 
 ### Navigation
 - **Title ribbon:** the screen title in white display font on a red ribbon with a notched tail, 3 outline and a 4 slab. There is no navigation bar. Extra screens open as standard iOS sheets.

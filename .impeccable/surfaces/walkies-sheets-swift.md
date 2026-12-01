@@ -50,7 +50,7 @@ Opened from the bottom of the plan pill's menu. Visitor mode: Read. It is a shor
 3. Seven rows under dotted lines: Stamps, Mornings, Fixing a walk, XP and levels, Streak, Day reminders, Changing things. Each is a bold title and one or two plain sentences in body type. A small stamp picture from the theme's `motifs` sits beside each title, taken in the card's order.
 4. Every number in the words comes from `Progression` (`HowItWorks.lines`), so the sheet cannot disagree with the rules.
 
-At accessibility text sizes the stamp and the row pictures go, the text takes the full width and the sheet scrolls. At the default size it fits one iPhone 18 Pro Max screen.
+At accessibility text sizes the stamp and the row pictures go, the text takes the full width and the sheet scrolls. At the default size it fitted one iPhone 18 Pro Max screen with six rows. With the Day reminders row it is a little taller than the screen, and the last row, Changing things, is reached by scrolling.
 
 ## Behind the check-in
 Today shows its ribbon and one line on the gingham: "Answer one question to set today's target." On the full plan the answer no longer sets the target, so the line reads "Answer one question to start today's card." No system symbol, no second sunrise. The line shows only when a check-in is due: on the very first launch there is no question, so for the moment before Day 1 appears the screen shows the ribbon alone.

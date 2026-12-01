@@ -72,7 +72,7 @@ enum AppIcon {
 /// `log-yesterday` is the log sheet set to this time yesterday. `limit` is `mid` with a 60-minute
 /// daily limit and `first` is the very first day. `how` opens the "How it works" sheet over `mid`.
 /// The `gains` scenarios open the "Your walking" sheet with seeded steps, one for each of its states:
-/// `gains` (steps up by about 2,700, over the `steady` data), `gains-small` (up by about 600),
+/// `gains` (steps up by about 2,700, over the `steady` data, showing every row), `gains-small` (up by about 600),
 /// `gains-flat`, `gains-down`, `gains-soon` (over `mid`: too few days since the start), `gains-first`
 /// (the first day, with steps from before only), `gains-nohistory` (steps since the start only) and
 /// `gains-none` (no steps at all). No demo launch reads HealthKit for that sheet.

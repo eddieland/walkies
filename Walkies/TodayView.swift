@@ -95,9 +95,29 @@ struct TodayView: View {
             guard DemoMode.scenario == nil else { return }
             syncWalkReminders(start: store.state.activeBoutStart)
         }
+        // The one place the day reminders are set: every check-in, walk, timer, limit, setting, new day
+        // and return to the front changes this value. Demo launches never touch them.
+        .onChange(of: store.dayReminderInput(now: foregroundedAt), initial: true) { syncDayReminders() }
+        // Answering the morning question is the moment to ask about notifications, for a phone that
+        // has never tapped Start. iOS asks once; after that this only re-syncs.
+        .onChange(of: store.needsCheckIn(now: foregroundedAt)) { needed, needs in
+            if needed, !needs { askForDayReminders() }
+        }
         .onChange(of: store.notice, initial: true) { _, notice in
             if let notice { shownNotice = notice }
         }
+    }
+
+    private func syncDayReminders() {
+        guard DemoMode.scenario == nil else { return }
+        let input = store.dayReminderInput(now: .now)   // the clock now, not when the app came forward
+        DayReminder.sync(DayReminder.reminders(input), calendar: input.calendar)
+    }
+
+    /// Requests added before permission was granted were dropped, so they are set again after a yes.
+    private func askForDayReminders() {
+        guard DemoMode.scenario == nil, store.reminderFinishByHour != nil else { return }
+        Task { if await WalkReminder.askPermission() { syncDayReminders() } }
     }
 
     private func syncWalkReminders(start: Date?) {
@@ -113,6 +133,7 @@ struct TodayView: View {
             guard await WalkReminder.askPermission() else { return }
             // The reminders set when the timer started were refused if permission came after them.
             syncWalkReminders(start: store.state.activeBoutStart)
+            syncDayReminders()
         }
     }
 
@@ -297,6 +318,13 @@ struct TodayView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                Picker("Day reminders", selection: remindersBinding) {
+                    Text("Off").tag(Int?.none)
+                    ForEach(DayReminder.finishByChoices, id: \.self) { hour in
+                        Text("Walking done by \(DayReminder.clock(hour * 60))").tag(Int?.some(hour))
+                    }
+                }
+                .pickerStyle(.menu)
                 Section {
                     Button("How it works", systemImage: "questionmark.circle") { showingHow = true }
                 }
@@ -308,8 +336,9 @@ struct TodayView: View {
                     .padding(.vertical, -7)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(checkedIn ? "Changes this morning's answer or your daily limit, and says how Walkies works"
-                               : "Sets your daily limit, and says how Walkies works")
+            .accessibilityHint(checkedIn
+                ? "Changes this morning's answer, your daily limit or your day reminders, and says how Walkies works"
+                : "Sets your daily limit or your day reminders, and says how Walkies works")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -324,6 +353,16 @@ struct TodayView: View {
     private var limitBinding: Binding<Int?> {
         Binding(get: { store.state.dailyLimitMinutes },
                 set: { limit in withAnimation(motion) { store.setDailyLimit(limit) } })
+    }
+
+    /// The day reminders, set from the plan pill's menu: off, or the hour the day's walking should
+    /// be done by. Picking an hour is one of the moments the app asks to send notifications.
+    private var remindersBinding: Binding<Int?> {
+        Binding(get: { store.reminderFinishByHour },
+                set: { hour in
+                    store.setReminders(finishByHour: hour)
+                    askForDayReminders()
+                })
     }
 
     /// The look this phone uses, set from the palette button in the header.

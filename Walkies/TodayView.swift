@@ -591,6 +591,7 @@ struct StampCardView: View {
         .overlay(alignment: .top) {
             if let emblem = theme.cardEmblem {
                 DecorationView(decoration: emblem, fill: complete ? theme.gold : theme.accent,
+                               detail: complete ? theme.ink : theme.card,
                                stroke: theme.outline, lineWidth: 2.5)
                     .frame(width: Self.bowWidth, height: Self.bowWidth * 0.7)
                     .offset(y: -18)

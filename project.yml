@@ -31,7 +31,7 @@ targets:
           UIColorName: LaunchGround
         UIAppFonts: [MochiyPopOne-Regular.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: "Walkies reads your steps and walking workouts to show your step count and to spot walks you forgot to record."
+        NSHealthShareUsageDescription: "Walkies reads your steps and walking workouts to show your step count, to compare your steps before and since you started, and to spot walks you forgot to record."
     entitlements:
       path: Walkies/Walkies.entitlements
       properties:

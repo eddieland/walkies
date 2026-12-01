@@ -12,21 +12,71 @@ final class Health {
     /// When `walksToday` was read. Nil for walks handed in at init.
     private(set) var walksReadAt: Date?
 
+    /// Steps for each whole day around the first Walkies day, keyed by the local start of the day.
+    /// Days with nothing counted are left out. Nil until read; read for the "Your walking" sheet
+    /// each time it opens, and never saved.
+    private(set) var dailySteps: [Date: Int]?
+
     private let healthStore = HKHealthStore()
     @ObservationIgnored private var authorized = false
+    /// True when the daily steps were handed in at init. Such a Health never calls HealthKit for them.
+    @ObservationIgnored private let seeded: Bool
 
-    init(walksToday: [DateInterval] = []) {
+    init(walksToday: [DateInterval] = [], dailySteps: [Date: Int]? = nil) {
         self.walksToday = walksToday
+        self.dailySteps = dailySteps
+        seeded = dailySteps != nil
+    }
+
+    private var steps: HKQuantityType { HKQuantityType(.stepCount) }
+
+    /// iOS asks once; after that this returns at once.
+    private func authorize() async throws {
+        guard !authorized else { return }
+        try await healthStore.requestAuthorization(toShare: [], read: [steps, HKObjectType.workoutType()])
+        authorized = true
+    }
+
+    /// Reads a day's steps for every whole day from one window before `start` (the first Walkies
+    /// day) up to, and not counting, today. If Health can't be read the result is empty, not nil,
+    /// so the sheet stops waiting.
+    func readDailySteps(from start: Date) async {
+        guard !seeded else { return }
+        guard HKHealthStore.isHealthDataAvailable() else { dailySteps = [:]; return }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        guard let from = calendar.date(byAdding: .day, value: -WalkingGains.windowDays,
+                                       to: calendar.startOfDay(for: start)), from < today else {
+            dailySteps = [:]
+            return
+        }
+        do {
+            try await authorize()
+            let query = HKStatisticsCollectionQueryDescriptor(
+                predicate: .quantitySample(type: steps, predicate: HKQuery.predicateForSamples(withStart: from, end: today)),
+                options: .cumulativeSum,
+                anchorDate: from,
+                intervalComponents: DateComponents(day: 1)
+            )
+            let collection = try await query.result(for: healthStore)
+            var days: [Date: Int] = [:]
+            collection.enumerateStatistics(from: from, to: today) { statistics, _ in
+                let count = Int(statistics.sumQuantity()?.doubleValue(for: .count()) ?? 0)
+                if count > 0, statistics.startDate < today {
+                    days[calendar.startOfDay(for: statistics.startDate)] = count
+                }
+            }
+            dailySteps = days
+        } catch {
+            print("Walkies: HealthKit error reading daily steps: \(error)")
+            dailySteps = [:]
+        }
     }
 
     func refresh() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        let steps = HKQuantityType(.stepCount)
         do {
-            if !authorized {
-                try await healthStore.requestAuthorization(toShare: [], read: [steps, HKObjectType.workoutType()])
-                authorized = true
-            }
+            try await authorize()
             let now = Date.now
             let start = Calendar.current.startOfDay(for: now)
             let today = HKQuery.predicateForSamples(withStart: start, end: now)

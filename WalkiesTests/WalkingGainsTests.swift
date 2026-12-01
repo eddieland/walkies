@@ -62,11 +62,13 @@ final class WalkingGainsTests: XCTestCase {
     }
 
     func testTodayIsNeverCounted() {
-        // Seven full days since the start, and a huge partial today that must not move the figure.
-        let read = merged(steps(-28..<0, 4_000), steps(0..<7, 6_000), [at(7): 90_000])
-        XCTAssertEqual(summary(read, today: 7).steps, .up(before: 4_000, lately: 6_000))
-        // Without yesterday there are only six.
+        // Six full days since the start and a huge partial today. Counting today would make
+        // seven days and a verdict.
+        let read = merged(steps(-28..<0, 4_000), steps(0..<6, 6_000), [at(6): 90_000])
         XCTAssertEqual(summary(read, today: 6).steps, .tooSoon(before: 4_000, soFar: 6_000, daysCounted: 6))
+        // One full day and today: counting today would give the mean of the two, 48,000.
+        XCTAssertEqual(summary(merged(steps(-28..<0, 4_000), [at(0): 6_000, at(1): 90_000]), today: 1).steps,
+                       .tooSoon(before: 4_000, soFar: 6_000, daysCounted: 1))
     }
 
     func testTheStartDayIsInTheSinceWindowAndNotTheBeforeOne() {
@@ -90,13 +92,29 @@ final class WalkingGainsTests: XCTestCase {
     }
 
     func testTheSinceWindowIsCappedAtTheLatestTwentyEightDays() {
-        // Days 0...11 were low; only the latest 28 (days 12...39) count on day 40.
-        let read = merged(steps(-28..<0, 4_000), steps(0..<12, 4_000), steps(12..<40, 8_000))
-        let result = summary(read, today: 40)
+        // Thirty low days, then 28 higher ones. On day 58 only the latest 28 (days 30...57) count.
+        // Counting every day since the start would make the low days the majority: about the same.
+        let read = merged(steps(-28..<0, 4_000), steps(0..<30, 4_000), steps(30..<58, 8_000))
+        let result = summary(read, today: 58)
         XCTAssertEqual(result.steps, .up(before: 4_000, lately: 8_000))
         XCTAssertTrue(result.latelyIsCapped)
-        // One day earlier a low day is still in the window, but the median holds.
-        XCTAssertEqual(summary(read, today: 39).steps, .up(before: 4_000, lately: 8_000))
+    }
+
+    func testTheEdgeOfTheSinceWindow() {
+        // On day 58 the window is days 30...57: day 30 is its first day and day 29 is outside.
+        let before = steps(-28..<0, 4_000)
+        let inside = merged(before, steps(30..<37, 8_000))
+        XCTAssertEqual(summary(inside, today: 58).steps, .up(before: 4_000, lately: 8_000))
+        var withoutFirst = inside
+        withoutFirst[at(30)] = nil
+        XCTAssertEqual(summary(withoutFirst, today: 58).steps,
+                       .tooSoon(before: 4_000, soFar: 8_000, daysCounted: 6))
+        // Day 29 does not make up for it.
+        withoutFirst[at(29)] = 8_000
+        XCTAssertEqual(summary(withoutFirst, today: 58).steps,
+                       .tooSoon(before: 4_000, soFar: 8_000, daysCounted: 6))
+        // A day later day 30 has left the window too.
+        XCTAssertEqual(summary(inside, today: 59).steps, .tooSoon(before: 4_000, soFar: 8_000, daysCounted: 6))
     }
 
     func testLatelyIsCappedOnlyPastTwentyEightDays() {
@@ -180,17 +198,18 @@ final class WalkingGainsTests: XCTestCase {
     func testADaylightSavingChangeInsideAWindow() {
         // New York put its clocks forward on 14 March 2027, so that day is 23 hours long.
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
-        let start = calendar.date(from: DateComponents(year: 2027, month: 3, day: 10))!
+        // The change falls in a before window of exactly seven counted days, 10 to 16 March.
+        let start = calendar.date(from: DateComponents(year: 2027, month: 3, day: 17))!
         func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: start)! }
         var read: [Date: Int] = [:]
-        for offset in -28..<0 { read[day(offset)] = 4_000 }
+        for offset in -7..<0 { read[day(offset)] = 4_000 }
         for offset in 0..<7 { read[day(offset)] = 6_000 }
         let bout = Bout(start: start.addingTimeInterval(3600), end: start.addingTimeInterval(5400))
         let input = WalkingGains.Input(days: [DayRecord(date: start, planDay: 1, bouts: [bout])],
                                        dailySteps: read, now: day(7).addingTimeInterval(3600), calendar: calendar)
-        // Stepping by 24 hours would land on the wrong keys after the change and lose days.
+        // Stepping back by 24 hours would skip 14 March, leave six counted days and give no verdict.
         XCTAssertEqual(WalkingGains.summary(input).steps, .up(before: 4_000, lately: 6_000))
-        XCTAssertEqual(WalkingGains.summary(input).weekMinutes, 0)   // day 0 is eight days back from day 7
+        XCTAssertEqual(WalkingGains.summary(input).weekMinutes, 0)   // the week on day 7 is days 1...7
     }
 
     // MARK: - Minutes

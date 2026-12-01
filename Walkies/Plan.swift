@@ -11,6 +11,29 @@ struct DayPlan: Codable, Hashable {
     var boutMinutes: Int { (totalMinutes + bouts - 1) / bouts }
 }
 
+extension DayPlan {
+    /// "three 30-minute walks", "one 20-minute walk". The plan pill and the day reminders share it.
+    var walksPhrase: String {
+        let count = Self.spellOut.string(from: bouts as NSNumber) ?? "\(bouts)"
+        return "\(count) \(boutMinutes)-minute \(bouts == 1 ? "walk" : "walks")"
+    }
+
+    /// "1 minute", "15 minutes", "1 hour", "4 hours". Other lengths stay in minutes ("150 minutes").
+    static func length(_ minutes: Int) -> String {
+        if minutes == 1 { return "1 minute" }
+        guard minutes >= 60, minutes % 60 == 0 else { return "\(minutes) minutes" }
+        return minutes == 60 ? "1 hour" : "\(minutes / 60) hours"
+    }
+
+    /// English, like every other string in the app, whatever the phone's language.
+    private static let spellOut: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.numberStyle = .spellOut
+        return formatter
+    }()
+}
+
 /// A walking programme: a table of opening days, then a ramp that adds a fixed step each day
 /// until it reaches a cap, where it holds for good. Day numbers have no upper bound.
 /// Nothing outside this file should know the table's length or the ramp's numbers.

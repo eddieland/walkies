@@ -103,6 +103,20 @@ final class ProgressionTests: XCTestCase {
         }
     }
 
+    func testWalksPhraseSpellsOutTheCount() {
+        XCTAssertEqual(Plan.plan(for: 5).walksPhrase, "three 30-minute walks")
+        XCTAssertEqual(Plan.plan(for: 5, limit: 20).walksPhrase, "one 20-minute walk")
+        XCTAssertEqual(Plan.plan(for: 6).walksPhrase, "four 30-minute walks")
+    }
+
+    func testLengthWords() {
+        XCTAssertEqual(DayPlan.length(1), "1 minute")
+        XCTAssertEqual(DayPlan.length(15), "15 minutes")
+        XCTAssertEqual(DayPlan.length(60), "1 hour")
+        XCTAssertEqual(DayPlan.length(150), "150 minutes")
+        XCTAssertEqual(DayPlan.length(240), "4 hours")
+    }
+
     func testXPCountsWholeMinutesOfAWalk() {
         // 19.9 minutes is 19 whole minutes, and still a full walk on a 20-minute plan.
         XCTAssertEqual(Progression.xp(for: record(planDay: 1, minutes: 19.9)), 19 * 2 + 25)

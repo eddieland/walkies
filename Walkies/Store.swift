@@ -500,6 +500,13 @@ extension Store {
         let calendar = Calendar.current
         let store = Store(url: url, calendar: calendar)
         let today = calendar.startOfDay(for: now)
+        // The "Your walking" scenarios open that sheet over data another scenario already seeds.
+        let scenario = switch scenario {
+        case "gains-soon": "mid"
+        case "gains-first": "first"
+        case _ where scenario.hasPrefix("gains"): "steady"
+        default: scenario
+        }
 
         func bouts(_ minutes: [Int], lastEnding end: Date) -> [Bout] {
             minutes.reversed().enumerated().map { index, length in
@@ -586,6 +593,41 @@ extension Store {
         default: store.state.activeBoutStart = nil
         }
         return store
+    }
+
+    /// Health's daily steps for a demo launch, so no demo touches HealthKit. The "gains" scenarios
+    /// each show one state of the "Your walking" sheet; every other scenario has no steps.
+    static func demoDailySteps(_ scenario: String, now: Date = .now) -> [Date: Int] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        // Typical days before the first Walkies day and since it. Nil leaves that side empty.
+        let typical: (before: Int?, since: Int?)
+        switch scenario {
+        case "gains": typical = (4_200, 6_900)
+        case "gains-small": typical = (4_200, 4_800)
+        case "gains-flat": typical = (4_200, 4_400)
+        case "gains-down": typical = (6_000, 4_200)
+        case "gains-soon": typical = (4_200, 6_500)
+        case "gains-first": typical = (4_200, nil)
+        case "gains-nohistory": typical = (nil, 7_400)
+        default: return [:]
+        }
+        guard let start = demo(scenario, now: now).state.days.map(\.date).min() else { return [:] }
+        // Ordinary days around the typical one, with a long day each week.
+        let spread = [-800, -300, 0, 0, 0, 400, 1_200]
+        var steps: [Date: Int] = [:]
+        func fill(_ typical: Int?, from first: Date, until end: Date) {
+            guard let typical else { return }
+            var day = first, index = 0
+            while day < end {
+                steps[day] = typical + spread[index % spread.count]
+                index += 1
+                day = calendar.date(byAdding: .day, value: 1, to: day)!
+            }
+        }
+        fill(typical.before, from: calendar.date(byAdding: .day, value: -WalkingGains.windowDays, to: start)!, until: start)
+        fill(typical.since, from: start, until: today)
+        return steps
     }
 }
 #endif

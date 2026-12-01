@@ -35,10 +35,14 @@ struct WalkiesApp: App {
 
     private static func makeHealth() -> Health {
         #if DEBUG
-        if DemoMode.scenario == "suggest" {
+        if let scenario = DemoMode.scenario {
+            // Seeded daily steps, so the "Your walking" sheet never reads HealthKit in a demo.
+            let dailySteps = Store.demoDailySteps(scenario)
+            guard scenario == "suggest" else { return Health(dailySteps: dailySteps) }
             // An untimed 25 minutes that falls between the seeded walks.
             let end = Date.now.addingTimeInterval(-125 * 60)
-            return Health(walksToday: [DateInterval(start: end.addingTimeInterval(-25 * 60), end: end)])
+            return Health(walksToday: [DateInterval(start: end.addingTimeInterval(-25 * 60), end: end)],
+                          dailySteps: dailySteps)
         }
         #endif
         return Health()
@@ -57,7 +61,7 @@ enum AppIcon {
 }
 
 /// Debug builds can launch with
-/// `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat|graduate|ramp|steady|limit|first|checkin-steady|ramp-done|steady-done|done-early|log-yesterday|how`
+/// `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat|graduate|ramp|steady|limit|first|checkin-steady|ramp-done|steady-done|done-early|log-yesterday|how|gains|gains-small|gains-flat|gains-down|gains-soon|gains-first|gains-nohistory|gains-none`
 /// to show seeded data from a throwaway file, leaving real data untouched. `checkin` shows the
 /// morning check-in, `log` opens the log sheet, `timer` opens it for a timer left running,
 /// `overrun` is that timer without the sheet, and `repeat` is the morning after a card that
@@ -67,6 +71,11 @@ enum AppIcon {
 /// check-in at the cap. `done-early` is a card filled in two walks of a planned three and
 /// `log-yesterday` is the log sheet set to this time yesterday. `limit` is `mid` with a 60-minute
 /// daily limit and `first` is the very first day. `how` opens the "How it works" sheet over `mid`.
+/// The `gains` scenarios open the "Your walking" sheet with seeded steps, one for each of its states:
+/// `gains` (steps up by about 2,700, over the `steady` data), `gains-small` (up by about 600),
+/// `gains-flat`, `gains-down`, `gains-soon` (over `mid`: too few days since the start), `gains-first`
+/// (the first day, with steps from before only), `gains-nohistory` (steps since the start only) and
+/// `gains-none` (no steps at all). No demo launch reads HealthKit for that sheet.
 /// No demo launch sets or clears walk or day reminders, or asks to send them. `-theme girlyPop|tealInk` shows a look without
 /// choosing it, for screenshots. Neither one changes the Home Screen icon. Always off in release builds.
 enum DemoMode {

@@ -768,5 +768,18 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(Look.girlyPop.theme.alternateIcon, "the first look uses the app's main icon")
         XCTAssertEqual(Look.tealInk.theme.alternateIcon, "AppIcon-TealInk")
         XCTAssertEqual(Set(Look.allCases.map(\.title)).count, Look.allCases.count)
+        XCTAssertEqual(Set(Look.allCases.map(\.theme.alternateIcon)).count, Look.allCases.count,
+                       "no two looks share an icon")
+    }
+
+    /// iOS only switches to an icon the built app lists. These tests run inside the app, so its
+    /// Info.plist is the one that counts: a renamed or missing icon set fails here, not on the phone.
+    func testEveryLookIconIsOneTheAppShipsWith() throws {
+        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let alternates = (icons["CFBundleAlternateIcons"] as? [String: Any]) ?? [:]
+        for look in Look.allCases {
+            guard let name = look.theme.alternateIcon else { continue }
+            XCTAssertNotNil(alternates[name], "\(look.rawValue) asks for the icon \(name), which the app does not list")
+        }
     }
 }

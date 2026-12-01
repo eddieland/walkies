@@ -113,9 +113,9 @@ struct TodayView: View {
                     if let suggestion {
                         SuggestionCard(
                             suggestion: suggestion,
-                            onAdd: { withAnimation(theme.spring) { store.accept(suggestion) } },
+                            onAdd: { withAnimation(motion) { store.accept(suggestion) } },
                             onAdjust: { adjusting = suggestion },
-                            onDecline: { withAnimation(theme.spring) { store.markAnswered(suggestion) } }
+                            onDecline: { withAnimation(motion) { store.markAnswered(suggestion) } }
                         )
                         .padding(.top, 20)
                         .transition(.opacity)

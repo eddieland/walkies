@@ -19,9 +19,10 @@ struct WalkiesApp: App {
         }
     }
 
-    /// The Home Screen icon follows the look this phone chose, not one forced for a screenshot.
+    /// The Home Screen icon follows the look this phone chose. Demo data and a look forced for a
+    /// screenshot leave it alone: the icon is real, and iOS puts a notice over the screen when it changes.
     private func matchIcon() {
-        guard scenePhase == .active, DemoMode.look == nil else { return }
+        guard scenePhase == .active, DemoMode.scenario == nil, DemoMode.look == nil else { return }
         AppIcon.match(store.look.theme)
     }
 
@@ -63,7 +64,7 @@ enum AppIcon {
 /// wasn't filled. `graduate` is a full card on the build-up's last day, `ramp` is two days past
 /// the build-up and `steady` is a month into the 4-hour cap. `limit` is `mid` with a 60-minute
 /// daily limit and `first` is the very first day. `-theme girlyPop|tealInk` shows a look without
-/// choosing it, for screenshots. Always off in release builds.
+/// choosing it, for screenshots. Neither one changes the Home Screen icon. Always off in release builds.
 enum DemoMode {
     static var look: Look? {
         #if DEBUG

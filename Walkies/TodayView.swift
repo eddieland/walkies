@@ -138,14 +138,18 @@ struct TodayView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                // On the full plan the answer no longer sets the target, so the line doesn't say it does.
-                Text(store.checkInCanChangeTarget
-                     ? "Answer one question to set today's target."
-                     : "Answer one question to start today's card.")
-                    .font(theme.body(.title3, weight: .bold))
-                    .foregroundStyle(theme.onGround)
-                    .padding(.top, 20)
-                    .padding(.leading, 4)
+                // Only when there is a question to answer. On the very first launch there is no
+                // record for a moment before Day 1 starts, and no question either.
+                if store.needsCheckIn(now: now) {
+                    // On the full plan the answer no longer sets the target, so the line doesn't say it does.
+                    Text(store.checkInCanChangeTarget
+                         ? "Answer one question to set today's target."
+                         : "Answer one question to start today's card.")
+                        .font(theme.body(.title3, weight: .bold))
+                        .foregroundStyle(theme.onGround)
+                        .padding(.top, 20)
+                        .padding(.leading, 4)
+                }
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .leading)

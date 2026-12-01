@@ -54,7 +54,7 @@ Constraints:
 
 Open decisions:
 - **Walking context.** The plan's notes no longer mention speeds or a treadmill, but the check-in still asks about shins and feet, which came from the treadmill-desk build-up. Whether that question suits outdoor and regular-treadmill walking has not been checked with her.
-- **Vocabulary.** "bout", "XP", "level", "streak" and "quest" are all open to change.
+- **Vocabulary.** "walk" (the code says "bout"), "XP", "level", "streak" and "stamp card" are all open to change.
 
 Decided:
 - **Name.** The app is called Walkies (it was WalkQuest).
@@ -73,7 +73,7 @@ Decided:
 
 - Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`.
 - Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`, with per-screen briefs in `.impeccable/surfaces/`.
-- Unit tests for the rules, the plan, the store and walk detection in `WalkiesTests/`. Every state can be seen in the simulator with `-demo` (listed in `CLAUDE.md`).
+- Unit tests for the rules, the plan, the store and walk detection in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). A few have no scenario: the check-in on the full plan or at a limit, and a full card on the ramp or at the cap.
 - Not yet tried on a real phone by either user.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 

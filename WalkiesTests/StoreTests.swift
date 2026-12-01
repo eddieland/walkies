@@ -141,6 +141,17 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try filesInFolder(), [])
     }
 
+    func testAFreshInstallHasNoCheckInToAnswer() {
+        // Before Day 1 starts there is no record at all. That is not a morning waiting for its answer,
+        // so the screen must not ask for one.
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertFalse(store.needsCheckIn(now: noon(0)))
+
+        store.startIfFirstLaunch(now: noon(0))
+        XCTAssertFalse(store.needsCheckIn(now: noon(0)))
+        XCTAssertTrue(store.needsCheckIn(now: noon(1)), "the first question comes the next morning")
+    }
+
     // MARK: - Save file that can't be opened yet
 
     /// Saves one met day, then makes the file impossible to open, as it is before the phone's first unlock.

@@ -10,7 +10,7 @@ related_targets: []
 Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Status: brief confirmed by Eddie on 2026-11-30; first build done on 2026-11-30.
 
 ## Who and what for
-- Eddie's wife (and Eddie, on a later theme) opening the app several times a day, often mid-work, to start or stop a walk and see how today is going.
+- Eddie's wife (and Eddie, on the Teal ink theme) opening the app several times a day, often mid-work, to start or stop a walk and see how today is going.
 - The screen must make the minutes walked today obvious and make starting a walk a single tap.
 
 ## Chosen direction: Stamp Card, Ribbon and Gingham

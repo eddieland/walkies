@@ -39,4 +39,8 @@ struct GameState: Codable {
     /// The look chosen on this phone, as a `Look` raw value. Nil means the first look, pink gingham.
     /// Optional so files saved before this existed still load; a string so an unknown value can't stop a load.
     var look: String?
+    /// Identifier of the time zone the days were recorded in, e.g. "America/New_York". Written on
+    /// every save, so a file opened in another zone can have its days moved to the same calendar
+    /// dates there. Optional so files saved before this existed still load.
+    var timeZone: String?
 }

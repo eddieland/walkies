@@ -6,11 +6,25 @@ import Observation
 final class Store {
     private(set) var state = GameState()
 
+    /// Something went wrong with the saved file that she should be told about once.
+    enum Notice: Equatable {
+        /// The saved file couldn't be read. It was moved aside and a fresh one started.
+        case oldDataSetAside
+        /// The last save failed, so what is on screen may not be kept.
+        case couldNotSave
+    }
+
+    /// The notice waiting to be shown, if any. The view shows it and calls `clearNotice()`.
+    private(set) var notice: Notice?
+
     private let url: URL
     private let calendar: Calendar
     /// True while the save file exists but couldn't be opened. That can pass (the phone may not have
     /// been unlocked since a restart), so the file stays where it is and nothing is saved over it.
     @ObservationIgnored private var loadPending = false
+    /// True from a failed save until the next one that works, so a disk that keeps failing
+    /// raises the notice once and not on every action.
+    @ObservationIgnored private var saveFailing = false
 
     init(url: URL = Store.defaultURL, calendar: Calendar = .current) {
         self.url = url
@@ -86,10 +100,12 @@ final class Store {
         return Plan.phase(for: latest.planDay) != .steady && !latest.limitHolds
     }
 
-    /// Minutes today, including a bout that's running right now.
+    /// Minutes today, including a bout that's running right now. A timer started on an earlier
+    /// day is left out: its walk will be filed under the day it started.
     func minutesToday(now: Date = .now) -> Double {
         let done = todayRecord(now: now)?.minutes ?? 0
-        guard let start = state.activeBoutStart else { return done }
+        guard let start = state.activeBoutStart,
+              calendar.startOfDay(for: start) == calendar.startOfDay(for: now) else { return done }
         return done + max(0, now.timeIntervalSince(start) / 60)
     }
 
@@ -103,6 +119,11 @@ final class Store {
     var look: Look { state.look.flatMap(Look.init(rawValue:)) ?? .girlyPop }
 
     // MARK: - Actions
+
+    /// Called when the notice has been shown and dismissed.
+    func clearNotice() {
+        notice = nil
+    }
 
     func setLook(_ look: Look) {
         state.look = look.rawValue
@@ -132,10 +153,12 @@ final class Store {
 
     /// Sets or clears her daily limit. It applies to today and every day after it. Earlier days
     /// keep the limit they were walked under, so their targets, XP and the streak don't change.
+    /// The same goes for today once its target is met: the card stays as it was walked and the
+    /// new limit starts with the next day.
     func setDailyLimit(_ minutes: Int?, now: Date = .now) {
         state.dailyLimitMinutes = minutes
         let today = calendar.startOfDay(for: now)
-        if let i = state.days.firstIndex(where: { $0.date == today }) {
+        if let i = state.days.firstIndex(where: { $0.date == today }), !state.days[i].targetMet {
             state.days[i].limitMinutes = minutes
         }
         save()
@@ -147,8 +170,13 @@ final class Store {
         save()
     }
 
+    /// A timer stopped sooner than this was a slip of the thumb, not a walk.
+    static let shortestTimedBoutSeconds: TimeInterval = 60
+
+    /// Stops the timer and records the walk. A timer stopped within a minute records nothing.
     func stopBout(now: Date = .now) {
         guard let start = state.activeBoutStart else { return }
+        guard now.timeIntervalSince(start) >= Self.shortestTimedBoutSeconds else { return discardBout() }
         state.activeBoutStart = nil
         add(Bout(start: start, end: now))
     }
@@ -192,15 +220,29 @@ final class Store {
         save()
     }
 
-    /// For bouts done without the timer running.
-    func logBout(minutes: Int, endingAt end: Date = .now) {
-        add(Bout(start: end.addingTimeInterval(-Double(minutes) * 60), end: end))
+    /// For bouts done without the timer running. Returns the new bout's id.
+    @discardableResult
+    func logBout(minutes: Int, endingAt end: Date = .now) -> UUID {
+        let bout = Bout(start: end.addingTimeInterval(-Double(minutes) * 60), end: end)
+        add(bout)
+        return bout.id
     }
 
+    /// Removes a walk from whichever day holds it. A record that only a late log created, and
+    /// that is now empty, goes with it, so the day reads as skipped again. If the walk was on the
+    /// day before the latest one, the latest day's plan day is worked out again, as when adding.
     func deleteBout(id: UUID) {
-        for i in state.days.indices {
-            state.days[i].bouts.removeAll { $0.id == id }
+        guard let i = state.days.firstIndex(where: { day in day.bouts.contains { $0.id == id } }) else { return }
+        let day = state.days[i].date
+        let wasBeforeLatest = latestRecord.flatMap { previousRecord(before: $0) }?.date == day
+        state.days[i].bouts.removeAll { $0.id == id }
+        // A day with a check-in answer, the first day and the latest day were not made by a late log.
+        let dates = state.days.map(\.date)
+        if state.days[i].bouts.isEmpty, state.days[i].soreAtCheckIn == nil,
+           day != dates.min(), day != dates.max() {
+            state.days.remove(at: i)
         }
+        if wasBeforeLatest { recomputeLatestIfUnwalked() }
         save()
     }
 
@@ -251,11 +293,17 @@ final class Store {
     /// advances. Only while the latest day has no walks, recorded or running, so a target never
     /// moves under her feet. A timer left running from an earlier day doesn't count as a walk on it.
     private func recomputeLatestAfterWalk(on day: Date) {
+        guard let latest = latestRecord, previousRecord(before: latest)?.date == day else { return }
+        recomputeLatestIfUnwalked()
+    }
+
+    /// Works out the latest day's plan day again, unless it has a walk, recorded or running,
+    /// or had no check-in.
+    private func recomputeLatestIfUnwalked() {
         guard let latest = state.days.indices.max(by: { state.days[$0].date < state.days[$1].date }),
               state.days[latest].bouts.isEmpty,
               state.activeBoutStart.map({ calendar.startOfDay(for: $0) < state.days[latest].date }) ?? true,
-              state.days[latest].soreAtCheckIn != nil,
-              previousRecord(before: state.days[latest])?.date == day else { return }
+              state.days[latest].soreAtCheckIn != nil else { return }
         recomputePlanDay(at: latest)
     }
 
@@ -283,10 +331,29 @@ final class Store {
         }
         do {
             state = try JSONDecoder().decode(GameState.self, from: data)
+            reanchorDaysIfTheTimeZoneChanged()
         } catch {
             print("Walkies: couldn't read saved state: \(error)")
             setAsideUnreadableFile()
         }
+    }
+
+    /// A day is stored as the instant of midnight where it was recorded, which only matches a
+    /// calendar day in that time zone. When the file was saved in another zone, each day is moved
+    /// to midnight here on the same calendar date. Walks are instants and stay as they are.
+    /// A file with no zone saved is left alone.
+    private func reanchorDaysIfTheTimeZoneChanged() {
+        guard let saved = state.timeZone, saved != calendar.timeZone.identifier,
+              let zone = TimeZone(identifier: saved) else { return }
+        var there = calendar
+        there.timeZone = zone
+        for i in state.days.indices {
+            let date = there.dateComponents([.year, .month, .day], from: state.days[i].date)
+            if let here = calendar.date(from: date) {
+                state.days[i].date = calendar.startOfDay(for: here)
+            }
+        }
+        state.timeZone = calendar.timeZone.identifier
     }
 
     /// Tries once more to open a file that couldn't be opened at launch. This runs when the app
@@ -314,6 +381,7 @@ final class Store {
             do {
                 try FileManager.default.moveItem(at: url, to: folder.appendingPathComponent(name))
                 print("Walkies: kept the unreadable file as \(name)")
+                notice = .oldDataSetAside
                 return
             } catch {
                 print("Walkies: couldn't set the unreadable file aside as \(name): \(error)")
@@ -327,10 +395,15 @@ final class Store {
             loadPending = false
             setAsideUnreadableFile()
         }
+        state.timeZone = calendar.timeZone.identifier
         do {
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
+            saveFailing = false
+            if notice == .couldNotSave { notice = nil }
         } catch {
             print("Walkies: couldn't save state: \(error)")
+            if !saveFailing, notice == nil { notice = .couldNotSave }
+            saveFailing = true
         }
     }
 }
@@ -368,12 +441,21 @@ extension Store {
         }
 
         // Life after the table: "graduate" fills the table's last day, "ramp" is two days past it
-        // and still growing, "steady" is a month into the cap.
+        // and still growing, "steady" is a month into the cap. "ramp-done" is a full card on the
+        // ramp's last day and "steady-done" a full card at the cap. "checkin-steady" is the
+        // morning check-in at the cap, where the answer no longer changes the target.
         let tableDays = Plan.current.table.count
+        let steadyDay = Plan.current.firstSteadyDay + 30
+        func fullCard(_ planDay: Int) -> [Int] {
+            Array(repeating: Plan.plan(for: planDay).boutMinutes, count: Plan.plan(for: planDay).bouts)
+        }
         let longRun: (planDay: Int, walked: [Int])? = switch scenario {
-        case "graduate": (tableDays, Array(repeating: Plan.plan(for: tableDays).boutMinutes, count: Plan.plan(for: tableDays).bouts))
+        case "graduate": (tableDays, fullCard(tableDays))
         case "ramp": (tableDays + 2, [Plan.plan(for: tableDays + 2).boutMinutes, 35])
-        case "steady": (Plan.current.firstSteadyDay + 30, [60, 60])
+        case "ramp-done": (Plan.current.firstSteadyDay - 1, fullCard(Plan.current.firstSteadyDay - 1))
+        case "steady": (steadyDay, [60, 60])
+        case "steady-done": (steadyDay, fullCard(steadyDay))
+        case "checkin-steady": (steadyDay, [])
         default: nil
         }
 
@@ -402,8 +484,8 @@ extension Store {
         // "first" is the very first day: Day 1 with no check-in and nothing before it.
         if scenario == "first" {
             days = [DayRecord(date: today, planDay: 1)]
-        } else if scenario != "checkin" {
-            // "checkin" leaves today without a record, so the morning check-in shows.
+        } else if scenario != "checkin", scenario != "checkin-steady" {
+            // The check-in scenarios leave today without a record, so the morning check-in shows.
             days.append(DayRecord(date: today, planDay: longRun?.planDay ?? 5,
                                   bouts: bouts(walked, lastEnding: now.addingTimeInterval(-3600)),
                                   soreAtCheckIn: false,

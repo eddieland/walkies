@@ -55,7 +55,7 @@ Debug builds can show sample data without touching real data. With the app insta
 xcrun simctl launch booted com.eddieland.walkies -demo mid
 ```
 
-The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun`, `repeat`, `graduate`, `ramp`, `steady`, `limit` and `first`. `CLAUDE.md` says what each one shows. Add `-theme girlyPop` or `-theme tealInk` to see a look without choosing it. Neither option changes saved data or the Home Screen icon.
+The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun`, `repeat`, `graduate`, `ramp`, `steady`, `limit`, `first`, `checkin-steady`, `ramp-done` and `steady-done`. `CLAUDE.md` says what each one shows. Add `-theme girlyPop` or `-theme tealInk` to see a look without choosing it. Neither option changes saved data or the Home Screen icon.
 
 ## Roadmap
 

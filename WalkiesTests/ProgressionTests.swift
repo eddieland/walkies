@@ -93,6 +93,21 @@ final class ProgressionTests: XCTestCase {
         }
     }
 
+    func testTheStatedWalksAlwaysAddUpToTheTarget() {
+        // Days 12 to 14 don't divide evenly, so the walk length rounds up: 49, 53 and 57 minutes.
+        XCTAssertEqual((12...14).map { Plan.plan(for: $0).boutMinutes }, [49, 53, 57])
+        for day in 1...Plan.current.firstSteadyDay {
+            let plan = Plan.plan(for: day)
+            XCTAssertGreaterThanOrEqual(plan.bouts * plan.boutMinutes, plan.totalMinutes, "Day \(day)")
+            XCTAssertLessThan(plan.bouts * plan.boutMinutes, plan.totalMinutes + plan.bouts, "Day \(day)")
+        }
+    }
+
+    func testXPCountsWholeMinutesOfAWalk() {
+        // 19.9 minutes is 19 whole minutes, and still a full walk on a 20-minute plan.
+        XCTAssertEqual(Progression.xp(for: record(planDay: 1, minutes: 19.9)), 19 * 2 + 25)
+    }
+
     func testPlanHoldsAtFourHoursForGood() {
         for day in [15, 16, 30, 400, 100_000, Int.max] {
             XCTAssertEqual(Plan.plan(for: day).totalMinutes, 240, "Day \(day)")

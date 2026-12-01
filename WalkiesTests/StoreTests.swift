@@ -793,4 +793,334 @@ final class StoreTests: XCTestCase {
             XCTAssertNotNil(alternates[name], "\(look.rawValue) asks for the icon \(name), which the app does not list")
         }
     }
+
+    // MARK: - Time zones and clock changes
+
+    private func calendar(in zone: String) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone)!
+        return calendar
+    }
+
+    /// Noon on the given calendar date of 2027, in the given calendar's zone.
+    private func noon(month: Int, day: Int, in calendar: Calendar) -> Date {
+        calendar.date(from: DateComponents(year: 2027, month: month, day: day, hour: 12))!
+    }
+
+    /// Writes three full cards on 15, 16 and 17 January in one zone, then opens the file in another
+    /// on the 17th there. Today's card must still be there, with nothing re-scored.
+    private func assertThreeDaysSurviveAMove(from: String, to: String, line: UInt = #line) throws {
+        let there = calendar(in: from), here = calendar(in: to)
+        let written = Store(url: url, calendar: there)
+        written.startIfFirstLaunch(now: noon(month: 1, day: 15, in: there))
+        written.logBout(minutes: 40, endingAt: noon(month: 1, day: 15, in: there))
+        written.checkIn(sore: false, now: noon(month: 1, day: 16, in: there))
+        written.logBout(minutes: 60, endingAt: noon(month: 1, day: 16, in: there))
+        written.checkIn(sore: false, now: noon(month: 1, day: 17, in: there))
+        written.logBout(minutes: 75, endingAt: noon(month: 1, day: 17, in: there))
+        XCTAssertEqual(written.state.days.map(\.planDay), [1, 2, 3], line: line)
+        XCTAssertEqual(written.streak(now: noon(month: 1, day: 17, in: there)), 3, line: line)
+        let xp = written.totalXP
+
+        let store = Store(url: url, calendar: here)
+        let now = noon(month: 1, day: 17, in: here)
+        XCTAssertEqual(store.todayRecord(now: now)?.planDay, 3, line: line)
+        XCTAssertFalse(store.needsCheckIn(now: now), line: line)
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2, 3], line: line)
+        XCTAssertEqual(store.state.days.map(\.date),
+                       (15...17).map { here.startOfDay(for: noon(month: 1, day: $0, in: here)) }, line: line)
+        XCTAssertEqual(store.streak(now: now), 3, line: line)
+        XCTAssertEqual(store.totalXP, xp, line: line)
+
+        // A second check-in for the same date is not taken, and the next morning moves on once.
+        store.checkIn(sore: false, now: now)
+        XCTAssertEqual(store.state.days.count, 3, line: line)
+        let tomorrow = noon(month: 1, day: 18, in: here)
+        XCTAssertTrue(store.needsCheckIn(now: tomorrow), line: line)
+        store.checkIn(sore: false, now: tomorrow)
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2, 3, 4], line: line)
+        XCTAssertNil(store.repeatReason(for: try XCTUnwrap(store.todayRecord(now: tomorrow))), line: line)
+
+        // The file now carries the new zone, so opening it again here moves nothing.
+        let relaunched = Store(url: url, calendar: here)
+        XCTAssertEqual(relaunched.state.days.map(\.date), store.state.days.map(\.date), line: line)
+        XCTAssertEqual(relaunched.state.timeZone, to, line: line)
+    }
+
+    func testDaysSurviveAMoveFromNewYorkToLondon() throws {
+        try assertThreeDaysSurviveAMove(from: "America/New_York", to: "Europe/London")
+    }
+
+    func testDaysSurviveAMoveFromNewYorkToTokyo() throws {
+        try assertThreeDaysSurviveAMove(from: "America/New_York", to: "Asia/Tokyo")
+    }
+
+    func testDaysSurviveAMoveFromLondonToNewYork() throws {
+        try assertThreeDaysSurviveAMove(from: "Europe/London", to: "America/New_York")
+    }
+
+    func testDaysSurviveAMoveFromTokyoToNewYork() throws {
+        try assertThreeDaysSurviveAMove(from: "Asia/Tokyo", to: "America/New_York")
+    }
+
+    func testAFileWithNoTimeZoneSavedIsLeftAsItIs() throws {
+        let day = calendar.startOfDay(for: base)
+        let old = GameState(days: [DayRecord(date: day, planDay: 1)])
+        XCTAssertNil(old.timeZone)
+        try JSONEncoder().encode(old).write(to: url)
+
+        let store = Store(url: url, calendar: calendar(in: "America/New_York"))
+        XCTAssertEqual(store.state.days.map(\.date), [day])
+    }
+
+    /// Four full cards on four days in a row in New York, starting on the given date.
+    /// Returns the store and noon on each day.
+    private func fourDaysInNewYork(month: Int, from first: Int) -> (Store, [Date]) {
+        let newYork = calendar(in: "America/New_York")
+        let noons = (0..<4).map { noon(month: month, day: first + $0, in: newYork) }
+        let store = Store(url: url, calendar: newYork)
+        store.startIfFirstLaunch(now: noons[0])
+        for (index, now) in noons.enumerated() {
+            if index > 0 {
+                XCTAssertTrue(store.needsCheckIn(now: now))
+                store.checkIn(sore: false, now: now)
+            }
+            let record = store.todayRecord(now: now)
+            store.logBout(minutes: record?.plan.totalMinutes ?? 0, endingAt: now)
+        }
+        return (store, noons)
+    }
+
+    func testCheckInsAndStreakCrossTheMarchClockChange() throws {
+        // The clocks go forward on 14 March 2027, a 23-hour day.
+        let (store, noons) = fourDaysInNewYork(month: 3, from: 12)
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2, 3, 4])
+        XCTAssertEqual(store.streak(now: noons[3]), 4)
+        for now in noons.dropFirst() {
+            XCTAssertNil(store.repeatReason(for: try XCTUnwrap(store.todayRecord(now: now))))
+        }
+        // Late on the short day is still that day's card.
+        XCTAssertEqual(store.todayRecord(now: noons[2].addingTimeInterval(11.5 * 3600))?.planDay, 3)
+    }
+
+    func testCheckInsAndStreakCrossTheNovemberClockChange() throws {
+        // The clocks go back on 7 November 2027, a 25-hour day.
+        let (store, noons) = fourDaysInNewYork(month: 11, from: 5)
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2, 3, 4])
+        XCTAssertEqual(store.streak(now: noons[3]), 4)
+        for now in noons.dropFirst() {
+            XCTAssertNil(store.repeatReason(for: try XCTUnwrap(store.todayRecord(now: now))))
+        }
+        // Late on the long day is still that day's card, and no check-in is asked before midnight.
+        let late = noons[2].addingTimeInterval(11.5 * 3600)
+        XCTAssertEqual(store.todayRecord(now: late)?.planDay, 3)
+        XCTAssertFalse(store.needsCheckIn(now: late))
+    }
+
+    // MARK: - Minutes today with a timer
+
+    func testMinutesTodayIncludesATimerStartedToday() {
+        let store = storeWithFirstDay(minutes: 20)
+        let start = noon(0).addingTimeInterval(3600)
+        store.startBout(now: start)
+        XCTAssertEqual(store.minutesToday(now: start.addingTimeInterval(10 * 60)), 30)
+    }
+
+    func testMinutesTodayLeavesOutATimerStartedYesterday() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.startBout(now: noon(0).addingTimeInterval(11.5 * 3600))  // 23:30
+        let morning = noon(1).addingTimeInterval(-11 * 3600 - 40 * 60)  // 00:20 the next day
+        store.checkIn(sore: false, now: morning)
+        XCTAssertEqual(store.minutesToday(now: morning), 0)
+    }
+
+    // MARK: - Very short timers
+
+    func testATimerStoppedWithinAMinuteRecordsNoWalk() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.startBout(now: noon(0))
+        store.stopBout(now: noon(0).addingTimeInterval(4))
+
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(record(store, 0)?.bouts, [])
+        XCTAssertNil(Store(url: url, calendar: calendar).state.activeBoutStart)
+    }
+
+    func testATimerStoppedAfterAMinuteIsKept() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.startBout(now: noon(0))
+        store.stopBout(now: noon(0).addingTimeInterval(60))
+
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(record(store, 0)?.bouts.map(\.minutes), [1])
+    }
+
+    // MARK: - Changing the limit after a full card
+
+    /// Day 2 held at a 45-minute limit, with its three 15-minute walks done.
+    private func storeWithAFullCardAtALimit() -> Store {
+        let store = storeWithFirstDay(minutes: 40)
+        store.setDailyLimit(45, now: noon(0))
+        store.checkIn(sore: false, now: noon(1))
+        for hour in 0..<3 {
+            store.logBout(minutes: 15, endingAt: noon(1).addingTimeInterval(Double(hour) * 3600))
+        }
+        return store
+    }
+
+    func testRaisingTheLimitAfterAFullCardLeavesTodayAsItWasWalked() throws {
+        let store = storeWithAFullCardAtALimit()
+        let before = try XCTUnwrap(record(store, 1))
+        XCTAssertEqual([before.planDay, before.plan.totalMinutes, before.plan.bouts], [2, 45, 3])
+        XCTAssertTrue(before.targetMet)
+        let xp = store.totalXP
+
+        store.setDailyLimit(90, now: noon(1))
+
+        XCTAssertEqual(record(store, 1), before)
+        XCTAssertEqual(store.totalXP, xp)
+        XCTAssertEqual(store.streak(now: noon(1)), 2)
+        XCTAssertEqual(store.state.dailyLimitMinutes, 90)
+
+        // The next card takes the new limit and carries on from the held day.
+        store.checkIn(sore: false, now: noon(2))
+        let next = try XCTUnwrap(record(store, 2))
+        XCTAssertEqual([next.planDay, next.plan.totalMinutes], [2, 60])
+        XCTAssertEqual(next.limitMinutes, 90)
+    }
+
+    func testRemovingTheLimitAfterAFullCardLeavesTodayAsItWasWalked() throws {
+        let store = storeWithAFullCardAtALimit()
+        let before = try XCTUnwrap(record(store, 1))
+        let xp = store.totalXP
+
+        store.setDailyLimit(nil, now: noon(1))
+
+        XCTAssertEqual(record(store, 1), before)
+        XCTAssertEqual(record(store, 1)?.targetMet, true)
+        XCTAssertEqual(store.totalXP, xp)
+        XCTAssertEqual(store.streak(now: noon(1)), 2)
+        XCTAssertNil(store.state.dailyLimitMinutes)
+
+        store.checkIn(sore: false, now: noon(2))
+        let next = try XCTUnwrap(record(store, 2))
+        XCTAssertEqual([next.planDay, next.plan.totalMinutes], [2, 60])
+        XCTAssertNil(next.limitMinutes)
+    }
+
+    // MARK: - Deleting a walk from an earlier day
+
+    func testLogBoutReturnsTheNewWalksId() {
+        let store = storeWithFirstDay(minutes: 0)
+        let id = store.logBout(minutes: 20, endingAt: noon(0))
+        XCTAssertEqual(record(store, 0)?.bouts.map(\.id), [id])
+    }
+
+    func testDeletingYesterdaysWalkTakesAnEmptyTodayBackADay() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.checkIn(sore: false, now: noon(1))
+        let id = store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
+
+        store.deleteBout(id: id)
+
+        XCTAssertEqual(record(store, 0)?.minutes, 20)
+        XCTAssertEqual(record(store, 1)?.planDay, 1)
+        XCTAssertEqual(Store(url: url, calendar: calendar).todayRecord(now: noon(1))?.planDay, 1)
+    }
+
+    func testDeletingYesterdaysWalkLeavesAWalkedTodayAlone() {
+        let store = storeWithFirstDay(minutes: 20)
+        store.checkIn(sore: false, now: noon(1))
+        let id = store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        store.logBout(minutes: 10, endingAt: noon(1))
+
+        store.deleteBout(id: id)
+
+        XCTAssertEqual(record(store, 1)?.planDay, 2)
+    }
+
+    func testDeletingTheOnlyWalkOnALateLoggedDayRemovesItsRecord() throws {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: false, now: noon(2))  // day 1 was skipped, so today holds at Day 1
+        let id = store.logBout(minutes: 30, endingAt: noon(1))
+        XCTAssertEqual(store.state.days.count, 3)
+        XCTAssertEqual(record(store, 2)?.planDay, 2)
+
+        store.deleteBout(id: id)
+
+        XCTAssertNil(record(store, 1))
+        XCTAssertEqual(store.state.days.count, 2)
+        let today = try XCTUnwrap(record(store, 2))
+        XCTAssertEqual(today.planDay, 1)
+        XCTAssertEqual(store.repeatReason(for: today), .skippedDay)
+    }
+
+    func testDeletingEveryWalkKeepsTheFirstDayAndACheckedInDay() throws {
+        let store = storeWithFirstDay(minutes: 0)
+        let first = store.logBout(minutes: 40, endingAt: noon(0))
+        store.checkIn(sore: false, now: noon(1))
+        let second = store.logBout(minutes: 20, endingAt: noon(1))
+        store.checkIn(sore: false, now: noon(2))
+
+        store.deleteBout(id: second)
+        store.deleteBout(id: first)
+
+        XCTAssertEqual(store.state.days.count, 3)
+        XCTAssertEqual(record(store, 0)?.bouts, [])
+        XCTAssertEqual(record(store, 1)?.bouts, [])
+    }
+
+    // MARK: - Notices
+
+    func testAnUnreadableFileRaisesANoticeOnce() throws {
+        try Data("not json at all".utf8).write(to: url)
+
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertEqual(store.notice, .oldDataSetAside)
+        store.startIfFirstLaunch(now: noon(0))  // saving the fresh file doesn't clear it
+        XCTAssertEqual(store.notice, .oldDataSetAside)
+
+        store.clearNotice()
+        XCTAssertNil(store.notice)
+        XCTAssertNil(Store(url: url, calendar: calendar).notice)
+    }
+
+    func testAFreshInstallRaisesNoNotice() {
+        let store = Store(url: url, calendar: calendar)
+        store.startIfFirstLaunch(now: noon(0))
+        XCTAssertNil(store.notice)
+    }
+
+    func testAFailedSaveRaisesANoticeOnceUntilSavingWorksAgain() throws {
+        // A folder that doesn't exist, so every save fails.
+        let missing = folder.appendingPathComponent("missing")
+        let store = Store(url: missing.appendingPathComponent("walkies.json"), calendar: calendar)
+        store.startIfFirstLaunch(now: noon(0))
+        XCTAssertEqual(store.notice, .couldNotSave)
+
+        // Once dismissed it doesn't come back on every action while saving keeps failing.
+        store.clearNotice()
+        store.logBout(minutes: 10, endingAt: noon(0))
+        XCTAssertNil(store.notice)
+
+        // A save that works ends the failure, so the next one is told again.
+        try FileManager.default.createDirectory(at: missing, withIntermediateDirectories: true)
+        store.logBout(minutes: 10, endingAt: noon(0))
+        XCTAssertNil(store.notice)
+        try FileManager.default.removeItem(at: missing)
+        store.logBout(minutes: 10, endingAt: noon(0))
+        XCTAssertEqual(store.notice, .couldNotSave)
+    }
+
+    func testASaveThatWorksClearsAFailedSaveNotice() throws {
+        let missing = folder.appendingPathComponent("missing")
+        let store = Store(url: missing.appendingPathComponent("walkies.json"), calendar: calendar)
+        store.startIfFirstLaunch(now: noon(0))
+        XCTAssertEqual(store.notice, .couldNotSave)
+
+        try FileManager.default.createDirectory(at: missing, withIntermediateDirectories: true)
+        store.logBout(minutes: 10, endingAt: noon(0))
+        XCTAssertNil(store.notice)
+    }
 }

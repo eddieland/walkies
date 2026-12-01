@@ -7,7 +7,8 @@ struct DayPlan: Codable, Hashable {
     let bouts: Int
     let note: String?
 
-    var boutMinutes: Int { totalMinutes / bouts }
+    /// Length of one walk, rounded up so the walks never add up to less than the total.
+    var boutMinutes: Int { (totalMinutes + bouts - 1) / bouts }
 }
 
 /// A walking programme: a table of opening days, then a ramp that adds a fixed step each day

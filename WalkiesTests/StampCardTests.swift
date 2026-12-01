@@ -11,14 +11,14 @@ final class StampCardTests: XCTestCase {
     }
 
     func testEmptyDayShowsNextThenEmptySlots() {
-        let slots = StampCard.slots(for: plan, bouts: [], walking: false)
+        let slots = StampCard.slots(for: plan, bouts: [], walking: false, targetMet: false)
         XCTAssertEqual(slots.map(\.state), [.next, .empty, .empty])
     }
 
     func testFinishedWalksFillSlotsInTimeOrder() {
         let later = bout(minutes: 20, startingAfter: 7200)
         let earlier = bout(minutes: 12)
-        let slots = StampCard.slots(for: plan, bouts: [later, earlier], walking: false)
+        let slots = StampCard.slots(for: plan, bouts: [later, earlier], walking: false, targetMet: false)
         XCTAssertEqual(slots.map(\.state), [
             .stamped(minutes: 12, full: false),
             .stamped(minutes: 20, full: true),
@@ -27,18 +27,33 @@ final class StampCardTests: XCTestCase {
     }
 
     func testNinetyPercentOfABoutCountsAsFull() {
-        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 18)], walking: false)
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 18)], walking: false, targetMet: false)
         XCTAssertEqual(slots.first?.state, .stamped(minutes: 18, full: true))
     }
 
     func testWalkingTakesTheNextSlot() {
-        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 20)], walking: true)
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 20)], walking: true, targetMet: false)
         XCTAssertEqual(slots.map(\.state), [.stamped(minutes: 20, full: true), .walking, .empty])
     }
 
     func testExtraWalksAddSlots() {
         let bouts = (0..<4).map { bout(minutes: 20, startingAfter: Double($0) * 3600) }
-        XCTAssertEqual(StampCard.slots(for: plan, bouts: bouts, walking: false).count, 4)
-        XCTAssertEqual(StampCard.slots(for: plan, bouts: bouts, walking: true).last?.state, .walking)
+        XCTAssertEqual(StampCard.slots(for: plan, bouts: bouts, walking: false, targetMet: false).count, 4)
+        XCTAssertEqual(StampCard.slots(for: plan, bouts: bouts, walking: true, targetMet: false).last?.state, .walking)
+    }
+
+    func testAMetTargetInFewerWalksShowsOnlyTheStamps() {
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 182)], walking: false, targetMet: true)
+        XCTAssertEqual(slots.map(\.state), [.stamped(minutes: 182, full: true)])
+    }
+
+    func testAnUnmetTargetKeepsItsNextAndEmptySlots() {
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 20)], walking: false, targetMet: false)
+        XCTAssertEqual(slots.map(\.state), [.stamped(minutes: 20, full: true), .next, .empty])
+    }
+
+    func testAMetTargetStillShowsAWalkBeingTimed() {
+        let slots = StampCard.slots(for: plan, bouts: [bout(minutes: 182)], walking: true, targetMet: true)
+        XCTAssertEqual(slots.map(\.state), [.stamped(minutes: 182, full: true), .walking, .empty])
     }
 }

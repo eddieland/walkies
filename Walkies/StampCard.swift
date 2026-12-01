@@ -22,17 +22,20 @@ struct StampSlot: Identifiable, Equatable {
 enum StampCard {
     /// One slot per planned bout, filled in the order the bouts were walked.
     /// Extra bouts beyond the plan add slots rather than being dropped.
-    static func slots(for plan: DayPlan, bouts: [Bout], walking: Bool) -> [StampSlot] {
+    /// Once the day's target is met there is nothing left to do, so a card that got there in
+    /// fewer walks than planned shows only its stamps, plus a walk being timed.
+    static func slots(for plan: DayPlan, bouts: [Bout], walking: Bool, targetMet: Bool) -> [StampSlot] {
         let fullBout = Double(plan.boutMinutes) * Progression.targetTolerance
         let walked = bouts.sorted { $0.start < $1.start }
         var states: [StampSlot.State] = walked
             .map { .stamped(minutes: Int($0.minutes), full: $0.minutes >= fullBout) }
+        let finished = targetMet && !walking
         if walking {
             states.append(.walking)
-        } else if states.count < plan.bouts {
+        } else if !finished, states.count < plan.bouts {
             states.append(.next)
         }
-        while states.count < plan.bouts {
+        while !finished, states.count < plan.bouts {
             states.append(.empty)
         }
         return states.enumerated().map { index, state in

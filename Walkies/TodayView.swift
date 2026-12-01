@@ -104,7 +104,8 @@ struct TodayView: View {
                         minutes: store.minutesToday(now: now),
                         target: today.plan.totalMinutes,
                         complete: today.targetMet,
-                        slots: StampCard.slots(for: today.plan, bouts: today.bouts, walking: walking),
+                        slots: StampCard.slots(for: today.plan, bouts: today.bouts, walking: walking,
+                                               targetMet: today.targetMet),
                         onDelete: { id in withAnimation(motion) { store.deleteBout(id: id) } }
                     )
                     .padding(.top, 34)

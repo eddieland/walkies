@@ -19,9 +19,18 @@ A small iPhone app for building a walking habit: a short build-up plan that keep
 5. **Signing:** select the Walkies target → Signing & Capabilities → choose your team. If Xcode says the bundle ID is taken, change `com.eddieland.walkies` to something unique (it's in `project.yml`).
 6. **Run on your phone:** plug in your iPhone, turn on Developer Mode (Settings → Privacy & Security → Developer Mode), pick the phone as the run destination and press ⌘R. Allow Health access when asked.
 
+Each phone is set up the same way: plug it in, trust the Mac, turn on Developer Mode, then run from Xcode. Or install from the command line (`xcrun devicectl list devices` shows each phone's ID):
+
+```sh
+xcodebuild build -scheme Walkies -configuration Release -destination 'platform=iOS,id=<UDID>' -derivedDataPath build/dd-device -allowProvisioningUpdates -allowProvisioningDeviceRegistration
+xcrun devicectl device install app --device <UDID> build/dd-device/Build/Products/Release-iphoneos/Walkies.app
+```
+
+The install stops opening when its provisioning profile expires (about a year on the paid programme). Install a fresh build over it; never delete the app first.
+
 Today counts as Day 1. If you walked before installing, tap **+** and log the walk.
 
-Your progress is stored on the phone only. Deleting the app erases it; installing a new build over the app keeps it.
+Your progress is stored on the phone only. Deleting the app erases it; installing a new build over the app keeps it. Days follow the calendar date, so a day walked before a trip is still that date in another time zone.
 
 ## How the rules work
 
@@ -31,8 +40,8 @@ Your progress is stored on the phone only. Deleting the app erases it; installin
 - **Check-in each morning:** you move up a day if yesterday's card was complete and nothing still aches. You repeat the day if your shins or feet are still sore, if yesterday's card wasn't complete, or if you skipped a day. The app says which one it was. On the full plan a repeat is the same 4 hours, so the app says nothing about it.
 - **Changing your answer:** from the second day on, tap the plan pill on the Today screen to switch the check-in answer. Today's day is worked out again; walks already done today stay.
 - **Look:** tap the plan pill and pick a look, Pink gingham or Teal ink. Each phone keeps its own choice, and the Home Screen icon changes to match.
-- **Daily limit:** tap the plan pill and pick a daily limit (20 to 180 minutes) to set your own pace. The plan never asks for more than that. The limit is split into equal walks of at least 15 minutes, and never into more walks than the day had. Once a day reaches your limit the pill says "Your limit" and the plan stays on that day until you raise the limit or pick No limit, so it carries on from where you were. While a day is held the app doesn't show the day's note or say why a day repeats. The limit applies from today on; days already walked keep their targets, XP and streak. Each phone has its own limit, and it is off until you set it.
-- **Timer:** Start and Stop record a walk. If the timer was started on an earlier day, or ran longer than both 90 minutes and twice the planned walk, Stop asks whether to keep it, change the length or discard it.
+- **Daily limit:** tap the plan pill and pick a daily limit (20 to 180 minutes) to set your own pace. The plan never asks for more than that. The limit is split into equal walks of at least 15 minutes, and never into more walks than the day had. Once a day reaches your limit the pill says "Your limit" and the plan stays on that day until you raise the limit or pick No limit, so it carries on from where you were. While a day is held the app doesn't show the day's note or say why a day repeats. The limit applies from today on; days already walked keep their targets, XP and streak, and so does today once its card is complete. Each phone has its own limit, and it is off until you set it.
+- **Timer:** Start and Stop record a walk. A timer stopped within a minute records nothing. If the timer was started on an earlier day, or ran longer than both 90 minutes and twice the planned walk, Stop asks whether to keep it, change the length or discard it.
 - **Reminders:** while a walk is being timed, the phone sends one notification when the walk reaches its planned length and one if the timer is still running at the point where Stop would ask about it. The app asks for permission the first time Start is tapped; if you say no, it carries on without them.
 - **How it works:** tap the plan pill and pick How it works for these rules in short, and your XP toward the next level.
 - **Logging by hand:** **+** adds a walk for today or yesterday, in whole minutes. A walk added to yesterday can still move today up a day, as long as today has no walks yet.
@@ -57,7 +66,7 @@ Debug builds can show sample data without touching real data. With the app insta
 xcrun simctl launch booted com.eddieland.walkies -demo mid
 ```
 
-The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun`, `repeat`, `graduate`, `ramp`, `steady`, `limit`, `first`, `checkin-steady`, `ramp-done`, `steady-done` and `how`. `CLAUDE.md` says what each one shows. Add `-theme girlyPop` or `-theme tealInk` to see a look without choosing it. Neither option changes saved data or the Home Screen icon.
+The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun`, `repeat`, `graduate`, `ramp`, `steady`, `limit`, `first`, `checkin-steady`, `ramp-done`, `steady-done`, `done-early`, `log-yesterday` and `how`. `CLAUDE.md` says what each one shows. Add `-theme girlyPop` or `-theme tealInk` to see a look without choosing it. Neither option changes saved data or the Home Screen icon.
 
 ## Roadmap
 

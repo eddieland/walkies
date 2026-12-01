@@ -7,5 +7,7 @@ DerivedData/
 Walkies/Info.plist
 Walkies/Walkies.entitlements
 build/
+# Review screenshots, kept on this Mac only
+.impeccable/review/
 # Per-session git worktrees
 .claude/worktrees/

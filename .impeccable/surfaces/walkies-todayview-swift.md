@@ -20,7 +20,7 @@ Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Stat
 - All art is original. Nothing copies Sailor Moon or Hello Kitty characters or logos.
 - Sketch colours: pink #FF7FB0, cream #FFF4EC, garnet #6B1230, red #E8324F, yellow #FFD23F, dark green #17332E.
 - Type: a chunky rounded display face for the title, numerals and button (Mochiy Pop One in the sketch); the system rounded font for everything else.
-- Reference sketch (the composition the build matches): `.impeccable/mocks/decision/stamp-ribbon.html`. Considered and not chosen: Garnet and Gold (same card, dark garnet ground), Transformation Compact, Character Goods Catalog, Garnet Star Atlas.
+- The build matches the reference sketch of this composition. Considered and not chosen: Garnet and Gold (same card, dark garnet ground), Transformation Compact, Character Goods Catalog, Garnet Star Atlas.
 
 ## Layout, top to bottom
 1. Ribbon title "Today", with the + button for logging a walk by hand.

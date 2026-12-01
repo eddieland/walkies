@@ -69,8 +69,8 @@ Today shows its ribbon and one line on the gingham: "Answer one question to set 
 - The standard date control keeps a light appearance because the card stays light in Dark Mode.
 
 ## Unresolved decisions
-- Wording of the question and of the "repeats Day N" line (plan defaults D2).
-- A walk can be logged for today or yesterday only (D5).
+- Wording of the question and of the "repeats Day N" line.
+- A walk can be logged for today or yesterday only.
 - The close button on timer mode keeps the timer running. Discard has no second confirmation.
 - How it works: the six rows and their wording were chosen without Eddie; it has no first-launch showing.
 - The stamp in the check-in's corner is decoration; if it reads as a button on a phone, replace it with sparkles.

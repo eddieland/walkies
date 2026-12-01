@@ -57,14 +57,15 @@ enum AppIcon {
 }
 
 /// Debug builds can launch with
-/// `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat|graduate|ramp|steady|limit|first|checkin-steady|ramp-done|steady-done|how`
+/// `-demo mid|walking|done|fresh|suggest|checkin|log|timer|overrun|repeat|graduate|ramp|steady|limit|first|checkin-steady|ramp-done|steady-done|done-early|log-yesterday|how`
 /// to show seeded data from a throwaway file, leaving real data untouched. `checkin` shows the
 /// morning check-in, `log` opens the log sheet, `timer` opens it for a timer left running,
 /// `overrun` is that timer without the sheet, and `repeat` is the morning after a card that
 /// wasn't filled. `graduate` is a full card on the build-up's last day, `ramp` is two days past
 /// the build-up and `steady` is a month into the 4-hour cap. `ramp-done` is a full card on the
 /// ramp's last day, `steady-done` a full card at the cap and `checkin-steady` the morning
-/// check-in at the cap. `limit` is `mid` with a 60-minute
+/// check-in at the cap. `done-early` is a card filled in two walks of a planned three and
+/// `log-yesterday` is the log sheet set to this time yesterday. `limit` is `mid` with a 60-minute
 /// daily limit and `first` is the very first day. `how` opens the "How it works" sheet over `mid`.
 /// No demo launch sets or clears walk reminders. `-theme girlyPop|tealInk` shows a look without
 /// choosing it, for screenshots. Neither one changes the Home Screen icon. Always off in release builds.

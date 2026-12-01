@@ -5,10 +5,10 @@ SwiftUI iOS 17+ app for Eddie and his wife, each on their own phone (no backend)
 The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: folders, targets, the scheme, the bundle ID (`com.eddieland.walkies`) and the saved file (`walkies.json`).
 
 ## Layout
-- `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and not committed. Run `xcodegen generate` after adding or removing files.
+- `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and not committed. Run `xcodegen generate` after adding or removing files. The app's version is `MARKETING_VERSION` here (1.0.0) and the build number is `CURRENT_PROJECT_VERSION`; both reach the installed app's Info.plist.
 - `Walkies/Plan.swift`: the plan as a `Programme` value (the 7-day build-up table, the ramp after it and the cap), plus the phase rule (build-up, ramp, steady). Nothing outside this file knows the table's length or the ramp numbers.
 - `Walkies/Progression.swift`: pure game rules (advance/repeat, XP, level, streak). Keep it free of I/O and UI.
-- `Walkies/Store.swift`: `@Observable` state persisted as JSON in Application Support.
+- `Walkies/Store.swift`: `@Observable` state persisted as JSON in Application Support. It also raises a one-time notice when the saved file had to be set aside or a save failed, and moves saved days to the same calendar dates when the phone's time zone has changed.
 - `Walkies/Health.swift`: HealthKit reads (steps today, walking workouts).
 - `Walkies/WalkDetection.swift`: pure rule for spotting untimed walks in Health data and offering them as bouts.
 - `Walkies/WalkReminder.swift`: the two local notifications for a timed walk (planned length reached; timer looks forgotten). A pure function gives the times and words; a thin scheduler sets and clears them. `TodayView` drives it from one `onChange` of `activeBoutStart`.
@@ -46,6 +46,6 @@ More than one agent session often works on this repo at the same time. Sharing o
 - The UI says "walk"; the code and data model say "bout".
 - Design: the look is the stamp card. The first theme is girly pop (references: Sailor Moon's Sailor Pluto, Hello Kitty, pink); the second, Teal ink, is a first proposal with no references behind it. All art is original; never copy those characters or logos. Read the screen's brief in `.impeccable/surfaces/` and `DESIGN.md` before changing UI, and use `/impeccable` for design work.
 - The Today screen must fit one iPhone 18 Pro Max screen without scrolling at the default text size. Check with a simulator screenshot after layout changes. This applies to the default case; a state that only shows sometimes (e.g. the suggested-walk card) may make it scroll.
-- After UI changes, look at the result: run the simulator with `-demo`, in both themes (`-theme`), in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`.
+- After UI changes, look at the result: run the simulator with `-demo`, in both themes (`-theme`), in light, Dark Mode and a large text size. Screenshots go in `.impeccable/review/`, which is in `.gitignore`: they stay on this Mac and are never committed.
 - The morning check-in and log-a-walk sheets follow `.impeccable/surfaces/walkies-sheets-swift.md`. See them with `-demo checkin`, `-demo log`, `-demo timer` and `-demo how`.
 - Bout minutes are the source of truth. Step counts from the ring or watch undercount on a treadmill desk and are shown for reference only.

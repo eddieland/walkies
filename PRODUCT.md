@@ -37,7 +37,8 @@ Built today:
 - A 7-day build-up, then +15 minutes a day up to 4 hours, then 4 hours a day for good. The app has no last day: XP, levels and the streak keep counting.
 - A daily limit each person sets on their own phone, from the plan pill (20 to 180 minutes, or none). The plan never asks for more, and holds at that level until the limit is changed.
 - Wording that follows the phase: "Day 5 of 7" in the build-up, "Day 9" while the target is still growing, "Full plan" at the cap, "Your limit" when the limit sets the day.
-- A timer for walking sessions ("bouts"). Stop asks before crediting a timer that looks forgotten (keep, change the length or discard).
+- A timer for walking sessions ("bouts"). Stop asks before crediting a timer that looks forgotten (keep, change the length or discard), and a timer stopped within a minute records nothing.
+- Two reminders while a walk is timed, as local notifications: one at the planned length, one when the timer looks forgotten.
 - Logging a walk by hand for today or yesterday, and deleting a walk from today's card or, through the week strip, from yesterday.
 - Morning soreness check-in that advances the plan or repeats the day. The app says why a day repeats, and the answer can be changed from the plan pill.
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
@@ -45,7 +46,9 @@ Built today:
 - Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
 - The stamp-card look on the Today screen and both sheets, in light and dark, with an app icon and launch colour.
 - Two themes, Pink gingham and Teal ink, chosen on each phone from the plan pill. Each has its own Home Screen icon.
-- A save file that cannot be read is set aside, never overwritten.
+- A "How it works" sheet, opened from the plan pill, with the rules in short and XP toward the next level.
+- A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.
+- Saved days follow the calendar date when the phone changes time zone.
 
 Constraints:
 - SwiftUI, iOS 17+. No backend, no SwiftData, no third-party packages unless a feature needs one.
@@ -62,6 +65,10 @@ Decided:
 - **The 7-day table (a default, open to revision).** Eddie said the build-up should be 7 days, not 9, and gave no new table. The default taken: the first seven days of the old table unchanged (40, 60, 75, 60 easy, 90, 120, 120 minutes), with the old days 8 and 9 dropped. After Day 7 the target grows by 15 minutes a day to 4 hours, in walks of 60 minutes or less. The numbers live in one place, `Walkies/Plan.swift`.
 - **Pacing: a daily limit (a default chosen by the build, open to revision).** Nobody was asked how she wants to set her pace; the build took the smallest option so the work could go on. Each phone has an optional daily limit in minutes, off until it is set, so Eddie's plan is unchanged and no preference of hers is invented. The plan never asks for more than the limit. A day that reaches the limit is held: the plan stays on that day until the limit is raised or removed, then carries on from there. The limit is recorded on each day, so changing it never re-scores a day already walked. If she would rather pick a level, a number of walks or a different plan, this is the piece to replace; the rule is in `Walkies/Plan.swift`.
 - **More than one programme, later.** Other programmes are expected (Eddie named a Couch-to-5K style one). The build-up is shaped as one `Programme` value so another can be added; there is no second programme and no picker yet.
+- **Walk reminders (a default taken by the build, open to revision).** The two reminders for a timed walk are local notifications. The app asks for permission the first time Start is tapped, and carries on without them if the answer is no.
+- **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
+- **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
+- **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
 - **Two themes, chosen per phone.** Each phone picks its look from the plan pill's menu ("Look"), and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.
 
 ## Brand Commitments
@@ -71,9 +78,9 @@ Decided:
 
 ## Evidence on Hand
 
-- Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`.
+- Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`. Walk reminders: `Walkies/WalkReminder.swift`.
 - Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`, with per-screen briefs in `.impeccable/surfaces/`.
-- Unit tests for the rules, the plan, the store and walk detection in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). A few have no scenario: the check-in on the full plan or at a limit, and a full card on the ramp or at the cap.
+- Unit tests for the rules, the plan, the stamp card, the store, walk detection and walk reminders in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). One has no scenario: the check-in at a daily limit.
 - Not yet tried on a real phone by either user.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 

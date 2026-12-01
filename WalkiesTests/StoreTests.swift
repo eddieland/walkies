@@ -1202,6 +1202,38 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(today.targetMet)
     }
 
+    func testACardRefilledByWalkingAfterALimitFilledItStaysAsItWasWalked() throws {
+        let store = storeWithFirstDay(minutes: 20)
+        store.setDailyLimit(20, now: noon(0))  // the limit fills the card
+        XCTAssertEqual(record(store, 0)?.filledByLimit, true)
+
+        let first = try XCTUnwrap(record(store, 0)?.bouts.first?.id)
+        store.deleteBout(id: first, now: noon(0))
+        XCTAssertNil(record(store, 0)?.filledByLimit)
+        store.logBout(minutes: 20, endingAt: noon(0))  // now walking fills it
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+
+        store.setDailyLimit(30, now: noon(0))
+        XCTAssertEqual(record(store, 0)?.limitMinutes, 20)
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+    }
+
+    func testChangingTheCheckInOnAFullCardBringsInTheLimitChangedSince() throws {
+        let store = storeWithFirstDay(minutes: 40)
+        store.checkIn(sore: true, now: noon(1))  // Day 1 again
+        store.logBout(minutes: 38, endingAt: noon(1))
+        store.setDailyLimit(20, now: noon(1))
+        XCTAssertNil(record(store, 1)?.limitMinutes, "the card was full, so the limit waits")
+
+        store.changeCheckIn(sore: false, now: noon(1))  // Day 2: 38 minutes no longer fill it
+
+        let today = try XCTUnwrap(record(store, 1))
+        XCTAssertEqual(today.planDay, 2)
+        XCTAssertEqual(today.limitMinutes, 20)
+        XCTAssertEqual(today.plan.totalMinutes, 20)
+        XCTAssertTrue(today.targetMet)
+    }
+
     func testDeletingAWalkFromYesterdayLeavesItsLimitAlone() throws {
         let store = storeWithFirstDay(minutes: 20)
         let second = store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))

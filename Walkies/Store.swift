@@ -199,6 +199,18 @@ final class Store {
         state.days[index].filledByLimit = state.days[index].targetMet ? true : nil
     }
 
+    /// Called after a walk was removed or the plan day changed. A card that is not full was not
+    /// filled by a limit, so a walk that fills it later keeps it. If it is today's card, it also
+    /// takes the limit in use now: a limit changed while the card was full had been waiting.
+    private func settleIfNoLongerFull(at index: Int, now: Date) {
+        guard !state.days[index].targetMet else { return }
+        state.days[index].filledByLimit = nil
+        if state.days[index].date == calendar.startOfDay(for: now),
+           state.days[index].limitMinutes != state.dailyLimitMinutes {
+            applyLimit(state.dailyLimitMinutes, at: index)
+        }
+    }
+
     func startBout(now: Date = .now) {
         guard state.activeBoutStart == nil else { return }
         state.activeBoutStart = now
@@ -244,6 +256,7 @@ final class Store {
     }
 
     /// Changes this morning's answer and works out today's plan day again. Today's walks stay.
+    /// If that leaves a full card unfilled, it takes the limit in use now, as when a walk is deleted.
     /// Does nothing on the first day, when there was no check-in, even if a walk was since logged
     /// for the day before it.
     func changeCheckIn(sore: Bool, now: Date = .now) {
@@ -253,6 +266,7 @@ final class Store {
               previousRecord(before: state.days[i]) != nil else { return }
         state.days[i].soreAtCheckIn = sore
         recomputePlanDay(at: i)
+        settleIfNoLongerFull(at: i, now: now)
         save()
     }
 
@@ -274,10 +288,7 @@ final class Store {
         let day = state.days[i].date
         let wasBeforeLatest = latestRecord.flatMap { previousRecord(before: $0) }?.date == day
         state.days[i].bouts.removeAll { $0.id == id }
-        if state.days[i].date == calendar.startOfDay(for: now), !state.days[i].targetMet,
-           state.days[i].limitMinutes != state.dailyLimitMinutes {
-            applyLimit(state.dailyLimitMinutes, at: i)
-        }
+        settleIfNoLongerFull(at: i, now: now)
         // A day with a check-in answer, the first day and the latest day were not made by a late log.
         // The earliest record is the first day, unless a walk was logged for the day before the
         // first day: then the first day is the record after it, the latest, with no answer either.

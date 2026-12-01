@@ -420,7 +420,7 @@ struct WalkingGainsSheet: View {
     /// The minutes are the headline: they are the count Walkies trusts.
     private func total(_ summary: WalkingGains.Summary) -> some View {
         let minutes = summary.totalMinutes
-        let line = WalkingGains.totalLine(summary, calendar: .current)
+        let line = WalkingGains.totalLine(summary, now: openedAt, calendar: .current)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 if !typeSize.isAccessibilitySize {
@@ -482,11 +482,10 @@ struct WalkingGainsSheet: View {
                         .foregroundStyle(theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if !bars.isEmpty { quiet(WalkingGains.stepsFootnote) }
+                if !bars.isEmpty { quiet(WalkingGains.stepsFootnote(summary)) }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(bars.isEmpty ? WalkingGains.stepsLine(summary)
-                                : "\(WalkingGains.spokenSteps(summary)) \(WalkingGains.stepsFootnote)")
+            .accessibilityLabel(WalkingGains.spokenSteps(summary))
         }
     }
 

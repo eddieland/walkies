@@ -327,8 +327,47 @@ final class WalkingGainsTests: XCTestCase {
         XCTAssertEqual(WalkingGains.stepsLine(made(.noHistory(lately: 7_400))),
                        "Health has too little from before Walkies to compare with.")
         XCTAssertEqual(WalkingGains.stepsLine(made(.noSteps)),
-                       "Health has no steps to show. If Health access is off, turn it on in Settings > Privacy & Security > Health > Walkies.")
+                       "Health has no steps from earlier days to show. If Health access is off, turn it on in Settings > Privacy & Security > Health > Walkies.")
         XCTAssertEqual(WalkingGains.stepsLine(made(.loading)), "Reading Health…")
+    }
+
+    func testTooFewDaysLatelyIsNotSaidAsANewStart() {
+        // Two months in, with three counted days in the last four weeks.
+        let read = merged(steps(-28..<0, 4_200), steps(57..<60, 6_500))
+        let result = summary(read, today: 60)
+        XCTAssertEqual(result.steps, .tooSoon(before: 4_200, soFar: 6_500, daysCounted: 3))
+        XCTAssertTrue(result.latelyIsCapped)
+        XCTAssertEqual(WalkingGains.bars(result).map(\.label), ["Before Walkies", "Last 4 weeks (3 days)"])
+        XCTAssertEqual(WalkingGains.stepsLine(result),
+                       "Before Walkies, a typical day was 4,200 steps. Health has counted too few days lately to compare.")
+        XCTAssertEqual(WalkingGains.bars(made(.tooSoon(before: 4_200, soFar: 6_500, daysCounted: 1), capped: true)).last?.label,
+                       "Last 4 weeks (1 day)")
+        // No counted day lately: the before bar alone, and the same sentence.
+        let none = made(.tooSoon(before: 4_200, soFar: nil, daysCounted: 0), capped: true)
+        XCTAssertEqual(WalkingGains.bars(none).map(\.label), ["Before Walkies"])
+        XCTAssertFalse(WalkingGains.stepsLine(none).contains("settles"))
+    }
+
+    func testTheFootnoteDoesNotRepeatTheSentence() {
+        let full = "A typical day, from Apple Health. Today isn't counted. Steps run low at a treadmill desk, so your minutes are the count Walkies trusts."
+        XCTAssertEqual(WalkingGains.stepsFootnote(made(.up(before: 4_200, lately: 6_900))), full)
+        XCTAssertEqual(WalkingGains.stepsFootnote(made(.flat(before: 4_200, lately: 4_400))), full)
+        XCTAssertEqual(WalkingGains.stepsFootnote(made(.tooSoon(before: 4_200, soFar: 6_500, daysCounted: 3))), full)
+        // The fewer-steps sentence has already said it, with or without minutes.
+        for minutes in [0, 1, 1_240] {
+            let down = made(.down(before: 6_000, lately: 4_200), minutes: minutes)
+            XCTAssertEqual(WalkingGains.stepsFootnote(down), "A typical day, from Apple Health. Today isn't counted.")
+            let spoken = WalkingGains.spokenSteps(down)
+            XCTAssertEqual(spoken.components(separatedBy: "treadmill desk").count, 2, spoken)
+        }
+    }
+
+    func testTheWordingThatWasCheckedAgainstItsSource() {
+        // The studies compare different people, so "than others" stays in.
+        XCTAssertEqual(WalkingGains.moreSteps.text,
+                       "Across large studies, people who take about 1,000 more steps a day than others have, on average, around a 15% lower risk of dying early. The link is strongest from a low start, and it doesn't multiply up.")
+        XCTAssertEqual(WalkingGains.pool.first { $0.id == "pool-ideas" }?.source,
+                       "Oppezzo and Schwartz, Journal of Experimental Psychology: Learning, Memory, and Cognition, 2014")
     }
 
     func testStepsLinesWithOneOrNoMinutes() {
@@ -364,8 +403,10 @@ final class WalkingGainsTests: XCTestCase {
 
     func testSpokenStepsHasBothFigures() {
         XCTAssertEqual(WalkingGains.spokenSteps(made(.up(before: 4_200, lately: 6_900))),
-                       "Before Walkies, 4,200 steps a day. Since you started, 6,900 steps a day. About 2,700 more steps on a typical day than before you started.")
+                       "Before Walkies, 4,200 steps a day. Since you started, 6,900 steps a day. About 2,700 more steps on a typical day than before you started. A typical day, from Apple Health. Today isn't counted. Steps run low at a treadmill desk, so your minutes are the count Walkies trusts.")
+        // No bars, no footnote.
         XCTAssertEqual(WalkingGains.spokenSteps(made(.loading)), "Reading Health…")
+        XCTAssertEqual(WalkingGains.spokenSteps(made(.noSteps)), WalkingGains.stepsLine(made(.noSteps)))
     }
 
     func testMinutesWords() {
@@ -378,15 +419,29 @@ final class WalkingGainsTests: XCTestCase {
     }
 
     func testTotalLine() {
-        let date = WalkingGains.totalLine(made(.loading), calendar: calendar)
         // The base day is 15 January 2027 in UTC.
-        XCTAssertEqual(date, "20 hours 40 minutes, on 18 days, since 15 January.")
+        let now = at(40)
+        func line(_ summary: WalkingGains.Summary) -> String {
+            WalkingGains.totalLine(summary, now: now, calendar: calendar)
+        }
+        XCTAssertEqual(line(made(.loading)), "20 hours 40 minutes, on 18 days, since 15 January.")
         var short = made(.loading, minutes: 45)
         short.daysWalked = 1
-        XCTAssertEqual(WalkingGains.totalLine(short, calendar: calendar), "On 1 day, since 15 January.")
+        XCTAssertEqual(line(short), "On 1 day, since 15 January.")
         short.daysWalked = 2
-        XCTAssertEqual(WalkingGains.totalLine(short, calendar: calendar), "On 2 days, since 15 January.")
-        XCTAssertEqual(WalkingGains.totalLine(made(.loading, minutes: 0), calendar: calendar),
-                       "Your first walk starts this page.")
+        XCTAssertEqual(line(short), "On 2 days, since 15 January.")
+        XCTAssertEqual(line(made(.loading, minutes: 0)), "Your first walk starts this page.")
+    }
+
+    func testTotalLineNamesTheYearOnceItIsNotThisYear() {
+        func line(on now: Date, minutes: Int = 1_240) -> String {
+            WalkingGains.totalLine(made(.loading, minutes: minutes), now: now, calendar: calendar)
+        }
+        let lastOfTheYear = calendar.date(from: DateComponents(year: 2027, month: 12, day: 31, hour: 23))!
+        let newYear = calendar.date(from: DateComponents(year: 2028, month: 1, day: 1))!
+        XCTAssertEqual(line(on: lastOfTheYear), "20 hours 40 minutes, on 18 days, since 15 January.")
+        XCTAssertEqual(line(on: newYear), "20 hours 40 minutes, on 18 days, since 15 January 2027.")
+        XCTAssertEqual(line(on: at(400)), "20 hours 40 minutes, on 18 days, since 15 January 2027.")
+        XCTAssertEqual(line(on: newYear, minutes: 45), "On 18 days, since 15 January 2027.")
     }
 }

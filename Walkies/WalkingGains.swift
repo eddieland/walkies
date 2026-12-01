@@ -142,7 +142,7 @@ enum WalkingGains {
     /// Every sentence here was checked against its source. Change the words only with the source in hand.
     static let moreSteps = Benefit(
         id: "steps-1000", title: "More steps",
-        text: "Across large studies, people who take about 1,000 more steps a day have, on average, around a 15% lower risk of dying early. The link is strongest from a low start, and it doesn't multiply up.",
+        text: "Across large studies, people who take about 1,000 more steps a day than others have, on average, around a 15% lower risk of dying early. The link is strongest from a low start, and it doesn't multiply up.",
         source: "Banach and others, European Journal of Preventive Cardiology, 2023")
     static let smallGains = Benefit(
         id: "steps-early", title: "Small gains count",
@@ -167,7 +167,7 @@ enum WalkingGains {
                 source: "Buffey and others, Sports Medicine, 2022"),
         Benefit(id: "pool-ideas", title: "Ideas",
                 text: "In a set of small experiments at Stanford, most people came up with more creative ideas while walking than while sitting, even on a treadmill indoors.",
-                source: "Oppezzo and Schwartz, Journal of Experimental Psychology, 2014"),
+                source: "Oppezzo and Schwartz, Journal of Experimental Psychology: Learning, Memory, and Cognition, 2014"),
         Benefit(id: "pool-sleep", title: "Sleep",
                 text: "People in a small walking study tended to report sleeping better on the days they moved more than usual.",
                 source: "Sullivan Bisson and others, Sleep Health, 2019"),
@@ -224,12 +224,16 @@ enum WalkingGains {
 
     /// The line under the big numeral: "20 hours 40 minutes, on 18 days, since 12 November."
     /// Under an hour the numeral has already said it, so the line starts at the days.
-    static func totalLine(_ summary: Summary, calendar: Calendar) -> String {
+    /// A start in an earlier year than `now` carries its year: "since 12 November 2026."
+    static func totalLine(_ summary: Summary, now: Date, calendar: Calendar) -> String {
         guard summary.totalMinutes > 0, let start = summary.start else {
             return "Your first walk starts this page."
         }
         var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         style = style.day().month(.wide)
+        if calendar.component(.year, from: start) != calendar.component(.year, from: now) {
+            style = style.year()
+        }
         let days = summary.daysWalked == 1 ? "on 1 day" : "on \(number(summary.daysWalked)) days"
         let since = "since \(start.formatted(style))."
         guard summary.totalMinutes >= 60 else { return "On\(days.dropFirst(2)), \(since)" }
@@ -254,7 +258,8 @@ enum WalkingGains {
         case .noHistory(let lately):
             return lately.map { [Bar(label: sinceLabel, steps: $0)] } ?? []
         case .tooSoon(let before, let soFar, let daysCounted):
-            let soFarLabel = "So far (\(daysCounted == 1 ? "1 day" : "\(daysCounted) days"))"
+            // "So far" is only true while the window still reaches back to the start.
+            let soFarLabel = "\(summary.latelyIsCapped ? sinceLabel : "So far") (\(daysCounted == 1 ? "1 day" : "\(daysCounted) days"))"
             return [Bar(label: beforeLabel, steps: before)] + (soFar.map { [Bar(label: soFarLabel, steps: $0)] } ?? [])
         case .up(let before, let lately), .flat(let before, let lately), .down(let before, let lately):
             return [Bar(label: beforeLabel, steps: before), Bar(label: sinceLabel, steps: lately)]
@@ -270,11 +275,14 @@ enum WalkingGains {
         case .loading:
             return readingHealth
         case .noSteps:
-            return "Health has no steps to show. If Health access is off, turn it on in Settings > Privacy & Security > Health > Walkies."
+            return "Health has no steps from earlier days to show. If Health access is off, turn it on in Settings > Privacy & Security > Health > Walkies."
         case .noHistory:
             return "Health has too little from before Walkies to compare with."
         case .tooSoon(let before, _, _):
-            return "Before Walkies, a typical day was \(number(before)) steps. Your before-and-since settles after a week of full days."
+            let was = "Before Walkies, a typical day was \(number(before)) steps."
+            // Past the first four weeks this is a gap in Health, not a new start.
+            guard !summary.latelyIsCapped else { return "\(was) Health has counted too few days lately to compare." }
+            return "\(was) Your before-and-since settles after a week of full days."
         case .up(let before, let lately):
             return "About \(number(lately - before)) more steps on a typical day than before you started."
         case .flat:
@@ -289,11 +297,21 @@ enum WalkingGains {
     }
 
     static let stepsFootnote = "A typical day, from Apple Health. Today isn't counted. Steps run low at a treadmill desk, so your minutes are the count Walkies trusts."
+    /// For the fewer-steps state, whose sentence has already said steps run low at a treadmill desk.
+    static let shortStepsFootnote = "A typical day, from Apple Health. Today isn't counted."
+
+    /// The quiet line under the steps sentence, shown whenever a bar shows.
+    static func stepsFootnote(_ summary: Summary) -> String {
+        if case .down = summary.steps { return shortStepsFootnote }
+        return stepsFootnote
+    }
     static let closingLine = "From studies of many people. Linked with walking more, not a promise about you, and not medical advice."
 
-    /// The steps block as VoiceOver reads it: one sentence with every figure, then the line under the bars.
+    /// The steps block as VoiceOver reads it: one sentence with every figure, the line under the
+    /// bars, then the footnote when a bar shows.
     static func spokenSteps(_ summary: Summary) -> String {
         let figures = bars(summary).map { "\($0.label), \(number($0.steps)) steps a day." }
-        return (figures + [stepsLine(summary)]).joined(separator: " ")
+        return (figures + [stepsLine(summary)] + (figures.isEmpty ? [] : [stepsFootnote(summary)]))
+            .joined(separator: " ")
     }
 }

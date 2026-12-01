@@ -95,13 +95,15 @@ Decided:
   1. The sheet is called "Your walking". It is opened from the Steps tile, which is now always a button, and from "Your walking" in the plan pill's menu, above "How it works". Nothing was added to the Today screen.
   2. Steps are compared over two windows: the 28 days before the first Walkies day, and the days since it, at most the latest 28 (then the bar reads "Last 4 weeks").
   3. The figure for a window is the median day, so one long hike or one day in bed does not move it, rounded to the nearest 100. Days with no steps are left out, never counted as zero.
-  4. A window needs 7 counted days. With fewer since the start the sheet says the comparison settles after a week; with fewer before it says Health has too little to compare with.
+  4. A window needs 7 counted days. With fewer since the start the sheet says the comparison settles after a week, or, once the start is more than 28 days back, that Health has counted too few days lately to compare; with fewer before it says Health has too little to compare with.
   5. A change smaller than 500 steps, or than 10% of the before figure, reads as "about the same".
   6. Today is never counted, because it is not over.
   7. Nothing is stored. Health is read each time the sheet opens, and the saved file is unchanged.
   8. "What it's good for" shows at most three statements: one about steps when the steps earn it (a gain of 1,000 or more, a smaller gain, or a typical day of 7,000 or more), one about minutes (150 or more in the last seven days, or fewer), and the rest from a pool of four that starts one place later each week. There are none before the first walk.
   9. Every statement names its source, says what studies of many people found, and promises nothing about her. None mentions calories or weight.
-  10. Steps defer to minutes: when steps are flat or down the sheet says so plainly, with no warning colour, and points to the minutes walked, because steps run low at a treadmill desk.
+  10. Steps defer to minutes: when steps are flat or down the sheet says so plainly, with no warning colour, and points to the minutes walked, because steps run low at a treadmill desk. That is said once: with fewer steps the footnote under the sentence leaves it out.
+  11. The date in "since 12 November" carries its year once the first day is in an earlier year.
+  12. With no steps in either window the sheet says Health has no steps "from earlier days", because the Steps tile may be showing today's.
 - **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.

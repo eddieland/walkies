@@ -258,19 +258,25 @@ final class WalkingGainsTests: XCTestCase {
     func testTheStepGainRowWords() {
         let large = rows(.up(before: 4_200, lately: 6_900)).first!
         XCTAssertEqual(large.figure, "+2,700 steps a day")
-        XCTAssertEqual(large.text, "Up from about 4,200 to about 6,900 on a typical day. Across large studies, people who take about 1,000 more steps a day than others have around a 15% lower risk of dying early. The link is strongest from a low start and doesn't multiply up.")
+        // The bars above already give both figures, so the row does not repeat them.
+        XCTAssertEqual(large.text, "Across large studies, people who take about 1,000 more steps a day than others have around a 15% lower risk of dying early. The link is strongest from a low start and doesn't multiply up.")
         XCTAssertEqual(large.source, "Banach and others, European Journal of Preventive Cardiology, 2023")
         let small = rows(.up(before: 4_200, lately: 4_800)).first!
         XCTAssertEqual(small.figure, "+600 steps a day")
-        XCTAssertEqual(small.text, "Up from about 4,200 to about 4,800 on a typical day. Across large studies, people who take about 500 more steps a day than others have around a 7% lower risk of dying from heart disease.")
+        XCTAssertEqual(small.text, "Across large studies, people who take about 500 more steps a day than others have around a 7% lower risk of dying from heart disease.")
         XCTAssertEqual(small.source, large.source)
     }
 
     func testTheSevenThousandRowAtItsEdge() {
         XCTAssertEqual(figure("steps-7000", .flat(before: 6_800, lately: 6_999)), nil)
         XCTAssertEqual(figure("steps-7000", .up(before: 6_000, lately: 7_000)), "Past 7,000 a day")
+        XCTAssertEqual(figure("steps-7000", .up(before: 6_999, lately: 8_000)), "Past 7,000 a day")
         // Already there before, or no before figure: her own figure, not a crossing.
+        XCTAssertEqual(figure("steps-7000", .up(before: 7_000, lately: 8_000)), "About 8,000 a day")
+        XCTAssertEqual(figure("steps-7000", .flat(before: 7_000, lately: 7_400)), "About 7,400 a day")
         XCTAssertEqual(figure("steps-7000", .flat(before: 7_200, lately: 7_000)), "About 7,000 a day")
+        // A gap inside the flat band is "about the same" in the sentence above, so never "Past".
+        XCTAssertEqual(figure("steps-7000", .flat(before: 6_600, lately: 7_000)), "About 7,000 a day")
         XCTAssertEqual(figure("steps-7000", .down(before: 9_000, lately: 7_400)), "About 7,400 a day")
         XCTAssertEqual(figure("steps-7000", .noHistory(lately: 7_400)), "About 7,400 a day")
         XCTAssertEqual(ids(.noHistory(lately: nil)), [])
@@ -281,16 +287,20 @@ final class WalkingGainsTests: XCTestCase {
     }
 
     func testTheFiveThousandRowAtItsEdges() {
-        XCTAssertEqual(ids(.flat(before: 4_600, lately: 4_999)), [])
-        XCTAssertEqual(figure("steps-5000", .flat(before: 4_600, lately: 5_000)), "Past 5,000 a day")
+        // `benefits` takes the state as given, so these small gaps stand for an up past the band.
+        XCTAssertEqual(ids(.up(before: 4_600, lately: 4_999)), [])
+        XCTAssertEqual(figure("steps-5000", .up(before: 4_600, lately: 5_000)), "Past 5,000 a day")
         XCTAssertEqual(figure("steps-5000", .up(before: 4_000, lately: 6_999)), "Past 5,000 a day")
         // Seven thousand takes its place: one steps-level row at most.
         XCTAssertEqual(ids(.up(before: 4_000, lately: 7_000)), ["steps-1000", "steps-7000"])
         // Only a crossing: a before figure already at 5,000, or none at all, gets nothing.
-        XCTAssertEqual(ids(.flat(before: 5_000, lately: 5_400)), [])
-        XCTAssertEqual(ids(.flat(before: 4_900, lately: 5_400)), ["steps-5000"])
+        XCTAssertEqual(ids(.up(before: 5_000, lately: 5_400)), [])
+        XCTAssertEqual(ids(.up(before: 4_900, lately: 5_300)), ["steps-5000"])
         XCTAssertEqual(ids(.noHistory(lately: 6_000)), [])
-        let row = rows(.flat(before: 4_900, lately: 5_400)).first!
+        // "About the same" is not a crossing, whatever side of 5,000 the two figures fall.
+        XCTAssertEqual(ids(.flat(before: 4_800, lately: 5_200)), [])
+        XCTAssertEqual(ids(.down(before: 4_900, lately: 5_000)), [])
+        let row = rows(.up(before: 4_900, lately: 5_300)).first!
         XCTAssertEqual(row.text, "For early death, heart disease, dementia and falls, the link with steps is steepest on the way up to about 5,000 to 7,000 a day. Steps beyond that are still linked to lower risk, only more gently.")
         XCTAssertEqual(row.source, "Ding and others, The Lancet Public Health, 2025")
     }
@@ -308,19 +318,40 @@ final class WalkingGainsTests: XCTestCase {
         XCTAssertEqual(figure("days", .loading, Effort(walks: 3, daysLast7: 3)), "Walked on 3 of the last 7 days")
         XCTAssertEqual(figure("days", .loading, Effort(walks: 4, daysLast7: 6)), "Walked on 6 of the last 7 days")
         XCTAssertEqual(figure("days", .loading, Effort(walks: 4, daysLast7: 7)), "Walked on all 7 of the last 7 days")
+        // In the first week only the days since the start are counted.
+        XCTAssertEqual(figure("days", .loading, Effort(walks: 6, daysLast7: 6, recentDays: 6)), "Walked on all 6 of your first 6 days")
+        XCTAssertEqual(figure("days", .loading, Effort(walks: 4, daysLast7: 4, recentDays: 6)), "Walked on 4 of your first 6 days")
+        XCTAssertEqual(figure("days", .loading, Effort(walks: 3, daysLast7: 3, recentDays: 3)), "Walked on all 3 of your first 3 days")
     }
 
-    func testTheWalksRow() {
-        XCTAssertEqual(ids(.loading, Effort(walks: 4)), [])
-        XCTAssertEqual(figure("walks", .loading, Effort(walks: 5)), "5 walks")
-        XCTAssertEqual(figure("walks", .loading, Effort(walks: 1_200)), "1,200 walks")
+    func testTheRegularDaysRowCountsNoDayBeforeTheStart() {
+        // Started on day 0, seen on day 5: six Walkies days, all walked.
+        let six = summary([:], today: 5, days: (0...5).map { record($0) })
+        XCTAssertEqual(six.benefits.first { $0.id == "days" }?.figure, "Walked on all 6 of your first 6 days")
+        // Day 6 is the seventh day: the last 7 days are all Walkies days.
+        let seven = summary([:], today: 6, days: (0...6).map { record($0) })
+        XCTAssertEqual(seven.benefits.first { $0.id == "days" }?.figure, "Walked on all 7 of the last 7 days")
+        // Later on a day off is a day off, said only as a count.
+        let later = summary([:], today: 20, days: (14...20).filter { $0 != 16 }.map { record($0) } + [record(0)])
+        XCTAssertEqual(later.benefits.first { $0.id == "days" }?.figure, "Walked on 6 of the last 7 days")
+    }
+
+    func testTheWalksRowIsTodaysWalks() {
+        XCTAssertEqual(ids(.loading, Effort(walks: 40, walksToday: 1)), [])
+        XCTAssertEqual(figure("walks", .loading, Effort(walks: 40, walksToday: 2)), "2 walks today")
+        XCTAssertEqual(figure("walks", .loading, Effort(walks: 4_000, walksToday: 1_200)), "1,200 walks today")
+        // From the summary: walks on earlier days do not count.
+        let days = (0..<10).map { record($0, minutes: [30, 30, 30]) } + [record(10, minutes: [20])]
+        XCTAssertFalse(summary([:], today: 10, days: days).benefits.map(\.id).contains("walks"))
+        let two = (0..<10).map { record($0, minutes: [30, 30, 30]) } + [record(10, minutes: [20, 20])]
+        XCTAssertEqual(summary([:], today: 10, days: two).benefits.first { $0.id == "walks" }?.figure, "2 walks today")
     }
 
     func testTheWeeksRow() {
-        XCTAssertEqual(ids(.loading, Effort(walks: 1, daysLast28: 28, weeksSinceStart: 3)), [])
-        XCTAssertEqual(ids(.loading, Effort(walks: 1, daysLast28: 11, weeksSinceStart: 4)), [])
-        XCTAssertEqual(figure("weeks", .loading, Effort(walks: 1, daysLast28: 12, weeksSinceStart: 4)), "4 weeks of walking")
-        let row = rows(.loading, Effort(walks: 1, daysLast28: 12, weeksSinceStart: 9)).first!
+        XCTAssertEqual(ids(.loading, Effort(walks: 1, daysLast28: 28, weeksWalked: 3)), [])
+        XCTAssertEqual(ids(.loading, Effort(walks: 1, daysLast28: 11, weeksWalked: 4)), [])
+        XCTAssertEqual(figure("weeks", .loading, Effort(walks: 1, daysLast28: 12, weeksWalked: 4)), "4 weeks of walking")
+        let row = rows(.loading, Effort(walks: 1, daysLast28: 12, weeksWalked: 9)).first!
         XCTAssertEqual(row.figure, "9 weeks of walking")
         XCTAssertEqual(row.text, "In trials, people who were inactive before and took up walking for 4 weeks or more improved their aerobic fitness.")
         XCTAssertEqual(row.source, "Murtagh and others, Preventive Medicine, 2015")
@@ -328,16 +359,16 @@ final class WalkingGainsTests: XCTestCase {
 
     func testEveryRowInOrder() {
         let all = rows(.up(before: 4_200, lately: 6_900),
-                       Effort(totalMinutes: 3_000, walks: 60, daysLast7: 7, daysLast28: 28, weeksSinceStart: 6))
+                       Effort(totalMinutes: 3_000, walks: 60, walksToday: 2, daysLast7: 7, daysLast28: 28, weeksWalked: 6))
         XCTAssertEqual(all.map(\.id), ["steps-1000", "steps-5000", "minutes", "days", "walks", "weeks"])
         XCTAssertEqual(all.map(\.figure), ["+2,700 steps a day", "Past 5,000 a day", "50 hours walked",
-                                           "Walked on all 7 of the last 7 days", "60 walks", "6 weeks of walking"])
+                                           "Walked on all 7 of the last 7 days", "2 walks today", "6 weeks of walking"])
         XCTAssertEqual(Set(all.map(\.id)).count, 6)
     }
 
     func testNoRowsBeforeTheFirstWalk() {
         XCTAssertEqual(ids(.up(before: 4_000, lately: 9_000),
-                           Effort(totalMinutes: 0, walks: 0, daysLast7: 0, daysLast28: 0, weeksSinceStart: 6)), [])
+                           Effort(totalMinutes: 0, walks: 0, daysLast7: 0, daysLast28: 0, weeksWalked: 6)), [])
         // A first day with nothing walked, even with steps well up since.
         let read = merged(steps(-28..<0, 4_000), steps(0..<8, 9_000))
         let result = summary(read, today: 8, days: [record(0, minutes: [])])
@@ -350,7 +381,7 @@ final class WalkingGainsTests: XCTestCase {
         let days = (0..<30).map { record($0, minutes: [30, 30]) } + [record(30, minutes: [])]
         let result = summary([:], today: 30, days: days)
         XCTAssertEqual(result.benefits.map(\.figure),
-                       ["30 hours walked", "Walked on 6 of the last 7 days", "60 walks", "4 weeks of walking"])
+                       ["30 hours walked", "Walked on 6 of the last 7 days", "4 weeks of walking"])
         // Nine days with a walk in the last 28 (days 3...30) is too few for the weeks row; twelve is enough.
         let sparse = (0..<30).filter { $0 < 3 || $0 % 3 == 0 }.map { record($0) }
         XCTAssertEqual(sparse.filter { $0.date >= at(3) }.count, 9)
@@ -362,8 +393,20 @@ final class WalkingGainsTests: XCTestCase {
             .benefits.map(\.id).contains("weeks"))
     }
 
+    func testTheWeeksRowCountsOnlyWeeksThatAreOverAndWalked() {
+        // A walk every day from day 0: on day 27 the fourth week (days 21 to 27) is not over yet.
+        let daily = (0...28).map { record($0) }
+        XCTAssertEqual(summary([:], today: 27, days: Array(daily.prefix(28))).benefits.map(\.id).contains("weeks"), false)
+        XCTAssertEqual(summary([:], today: 28, days: daily).benefits.first { $0.id == "weeks" }?.figure,
+                       "4 weeks of walking")
+        // Forty weeks since the start, with twelve weeks off in the middle: 28 weeks walked, not 40.
+        let gap = (0..<280).filter { !(84..<168).contains($0) }.map { record($0) }
+        XCTAssertEqual(summary([:], today: 280, days: gap).benefits.first { $0.id == "weeks" }?.figure,
+                       "28 weeks of walking")
+    }
+
     func testEveryRowIsSourcedAndPromisesNothing() {
-        let effort = Effort(totalMinutes: 3_000, walks: 60, daysLast7: 7, daysLast28: 28, weeksSinceStart: 6)
+        let effort = Effort(totalMinutes: 3_000, walks: 60, walksToday: 3, daysLast7: 7, daysLast28: 28, weeksWalked: 6)
         let every = [rows(.up(before: 4_200, lately: 7_900), effort), rows(.up(before: 4_200, lately: 4_800), effort),
                      rows(.up(before: 4_200, lately: 6_900), effort)].flatMap { $0 }
         XCTAssertEqual(Set(every.map(\.id)), ["steps-1000", "steps-500", "steps-7000", "steps-5000",
@@ -383,6 +426,10 @@ final class WalkingGainsTests: XCTestCase {
         for line in [WalkingGains.stepsFootnote, WalkingGains.closingLine] {
             XCTAssertFalse(line.lowercased().contains("missed"))
         }
+        // The rows come from trials, studies and a guideline, and most are not about walking more.
+        XCTAssertEqual(WalkingGains.closingLine,
+                       "Each line is from published research or guidance. Not a promise about you, and not medical advice.")
+        XCTAssertEqual(WalkingGains.rowsHeading, "What your figures are linked to")
     }
 
     // MARK: - This week and the first
@@ -390,12 +437,14 @@ final class WalkingGainsTests: XCTestCase {
     func testTheWeekLineOnlyOnceTheWeeksDoNotOverlap() {
         // First week days 0...6, 20 minutes a day; then 40 a day.
         let days = (0..<7).map { record($0, minutes: [20]) } + (7..<15).map { record($0, minutes: [40]) }
+        // On day 12 this week (days 6 to 12) still holds day 6 of the first week.
+        let day12 = summary(nil, today: 12, days: days)
+        XCTAssertEqual(day12.firstWeekMinutes, 140)
+        XCTAssertNil(WalkingGains.weekLine(day12))
+        // On day 13 this week is days 7 to 13: the first day the two don't overlap.
         let day13 = summary(nil, today: 13, days: days)
-        XCTAssertEqual(day13.firstWeekMinutes, 140)
-        XCTAssertNil(WalkingGains.weekLine(day13))
-        let day14 = summary(nil, today: 14, days: days)
-        XCTAssertEqual(day14.weekMinutes, 280)
-        XCTAssertEqual(WalkingGains.weekLine(day14), "This week: 280 minutes, up from 140 in your first week.")
+        XCTAssertEqual(day13.weekMinutes, 280)
+        XCTAssertEqual(WalkingGains.weekLine(day13), "This week: 280 minutes, up from 140 in your first week.")
     }
 
     func testTheWeekLineIsNeverAFallOrATie() {

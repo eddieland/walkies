@@ -404,7 +404,7 @@ struct WalkingGainsSheet: View {
                 steps(summary)
                 if !summary.benefits.isEmpty {
                     DottedLine().padding(.horizontal, -18)
-                    heading("What it's good for")
+                    heading(WalkingGains.rowsHeading)
                     ForEach(Array(summary.benefits.enumerated()), id: \.element.id) { index, benefit in
                         row(benefit, motif: theme.motifs.isEmpty ? nil : theme.motifs[index % theme.motifs.count])
                     }

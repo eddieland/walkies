@@ -16,20 +16,23 @@ enum WalkingGains {
     /// A step gain of at least this many a day gets the 1,000-step row, and at least `smallGain` the 500-step one.
     static let largeGain = 1_000
     static let smallGain = 500
-    /// A typical day at or above this gets the 7,000 row; crossing `lowerLevel` from below gets the 5,000 one.
+    /// A typical day at or above this gets the 7,000 row; going up past `lowerLevel` from below gets the 5,000 one.
+    /// "Past" is said only when steps are up: a gap inside the flat band is not a crossing.
     static let upperLevel = 7_000
     static let lowerLevel = 5_000
     /// All walked minutes at which the time-walked row shows.
     static let leastMinutes = 60
     /// Days with a walk among the last seven at which the regular-days row shows.
     static let regularDays = 3
-    /// Walks at which the breaking-up-sitting row shows.
-    static let leastWalks = 5
-    /// Whole weeks since the start, and days with a walk among the last 28, for the fitness row.
+    /// Walks today at which the breaking-up-sitting row shows. Its finding is a same-day effect,
+    /// so the figure is today's walks, never a running total.
+    static let leastWalksToday = 2
+    /// Whole weeks since the start that had a walk, and days with a walk among the last 28, for the fitness row.
     static let fitnessWeeks = 4
     static let fitnessDays = 12
-    /// Days from the start before this week can be set beside the first: two weeks that don't overlap.
-    static let weekLineDays = 14
+    /// Days from the start before this week can be set beside the first. At 13 this week is days
+    /// 7 to 13 and the first week days 0 to 6: the first day on which the two don't overlap.
+    static let weekLineDays = 13
 
     struct Input: Equatable {
         var days: [DayRecord]
@@ -53,7 +56,7 @@ enum WalkingGains {
         case down(before: Int, lately: Int)
     }
 
-    /// One row of "What it's good for": her own figure, what that amount is linked to, and where that comes from.
+    /// One row under `rowsHeading`: her own figure, what that amount is linked to, and where that comes from.
     struct Benefit: Identifiable, Equatable {
         let id: String
         let figure: String
@@ -97,9 +100,19 @@ enum WalkingGains {
         let weekMinutes = within(weekStart, tomorrow).reduce(0) { $0 + $1.minutes }
         let firstWeekMinutes = start.map { within($0, day(7, from: $0)).reduce(0) { $0 + $1.minutes } } ?? 0
         let daysSinceStart = start.map { calendar.dateComponents([.day], from: $0, to: today).day ?? 0 } ?? 0
+        /// Days with a walk among the `count` calendar days ending today. No day before the start
+        /// can have a walk, so the count needs no clipping; `recentDays` says how many days exist.
         func daysWalked(last count: Int) -> Int {
             within(day(1 - count, from: today), tomorrow).filter { !$0.bouts.isEmpty }.count
         }
+        /// Whole weeks from the start (days 0 to 6, 7 to 13, ...) that are over and had a walk.
+        /// The week that holds today is not over, so it is not counted.
+        let weeksWalked: Int = start.map { start in
+            let walkedWeeks = Set(input.days.filter { !$0.bouts.isEmpty }.compactMap { record in
+                calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: record.date)).day.map { $0 / 7 }
+            })
+            return walkedWeeks.filter { $0 < daysSinceStart / 7 }.count
+        } ?? 0
 
         var summary = Summary(
             totalMinutes: Int(input.days.reduce(0) { $0 + $1.minutes }),
@@ -148,9 +161,11 @@ enum WalkingGains {
         summary.benefits = benefits(steps: summary.steps, effort: Effort(
             totalMinutes: summary.totalMinutes,
             walks: input.days.reduce(0) { $0 + $1.bouts.count },
+            walksToday: within(today, tomorrow).reduce(0) { $0 + $1.bouts.count },
             daysLast7: daysWalked(last: 7),
+            recentDays: min(7, daysSinceStart + 1),
             daysLast28: daysWalked(last: 28),
-            weeksSinceStart: daysSinceStart / 7))
+            weeksWalked: weeksWalked))
         return summary
     }
 
@@ -173,11 +188,15 @@ enum WalkingGains {
         var totalMinutes = 0
         /// Every walk, on every day.
         var walks = 0
+        /// Walks on today's date.
+        var walksToday = 0
         /// Days with a walk among the 7 calendar days ending today, and among the 28.
         var daysLast7 = 0
+        /// How many of those 7 days are Walkies days: fewer than 7 in the first week.
+        var recentDays = 7
         var daysLast28 = 0
-        /// Whole weeks from the first day to today.
-        var weeksSinceStart = 0
+        /// Whole weeks from the start, over and with at least one walk.
+        var weeksWalked = 0
     }
 
     /// What each row says its amount is linked to. Every sentence here was checked against its
@@ -201,7 +220,7 @@ enum WalkingGains {
     static let fitnessSource = "Murtagh and others, Preventive Medicine, 2015"
 
     /// Every row her figures earn, in a fixed order: the step gain, where her steps sit now, time
-    /// walked, regular days, walks, weeks. At most six, and none before the first walk. A row
+    /// walked, regular days, walks today, weeks. At most six, and none before the first walk. A row
     /// names only a figure she has reached.
     static func benefits(steps: Steps, effort: Effort) -> [Benefit] {
         guard effort.walks > 0 else { return [] }
@@ -217,22 +236,26 @@ enum WalkingGains {
             before = nil; lately = nil
         }
 
-        if case .up(let was, let now) = steps, now - was >= smallGain {
-            let from = "Up from about \(number(was)) to about \(number(now)) on a typical day."
-            let large = now - was >= largeGain
-            rows.append(Benefit(id: large ? "steps-1000" : "steps-500",
-                                figure: "+\(number(now - was)) steps a day",
-                                text: "\(from) \(large ? largeGainText : smallGainText)",
-                                source: banachSource))
+        // The bars and the sentence above already give both figures, so the row adds only the finding.
+        var isUp = false
+        if case .up(let was, let now) = steps {
+            isUp = true
+            if now - was >= smallGain {
+                let large = now - was >= largeGain
+                rows.append(Benefit(id: large ? "steps-1000" : "steps-500",
+                                    figure: "+\(number(now - was)) steps a day",
+                                    text: large ? largeGainText : smallGainText,
+                                    source: banachSource))
+            }
         }
 
         if let lately {
             if lately >= upperLevel {
-                let crossed = before.map { $0 < upperLevel } ?? false
+                let crossed = isUp && (before.map { $0 < upperLevel } ?? false)
                 rows.append(Benefit(id: "steps-7000",
                                     figure: crossed ? "Past \(number(upperLevel)) a day" : "About \(number(lately)) a day",
                                     text: upperLevelText, source: dingSource))
-            } else if let before, before < lowerLevel, lately >= lowerLevel {
+            } else if isUp, let before, before < lowerLevel, lately >= lowerLevel {
                 rows.append(Benefit(id: "steps-5000", figure: "Past \(number(lowerLevel)) a day",
                                     text: lowerLevelText, source: dingSource))
             }
@@ -245,18 +268,21 @@ enum WalkingGains {
         }
 
         if effort.daysLast7 >= regularDays {
-            let days = effort.daysLast7 >= 7 ? "all 7" : "\(effort.daysLast7)"
-            rows.append(Benefit(id: "days", figure: "Walked on \(days) of the last 7 days",
+            // In the first week only the days since the start are counted, so no day before it reads as missed.
+            let out = min(7, max(effort.recentDays, effort.daysLast7))
+            let days = effort.daysLast7 >= out ? "all \(out)" : "\(effort.daysLast7)"
+            let of = out == 7 ? "the last 7 days" : "your first \(out) days"
+            rows.append(Benefit(id: "days", figure: "Walked on \(days) of \(of)",
                                 text: regularText, source: regularSource))
         }
 
-        if effort.walks >= leastWalks {
-            rows.append(Benefit(id: "walks", figure: "\(number(effort.walks)) walks",
+        if effort.walksToday >= leastWalksToday {
+            rows.append(Benefit(id: "walks", figure: "\(number(effort.walksToday)) walks today",
                                 text: walksText, source: walksSource))
         }
 
-        if effort.weeksSinceStart >= fitnessWeeks, effort.daysLast28 >= fitnessDays {
-            rows.append(Benefit(id: "weeks", figure: "\(number(effort.weeksSinceStart)) weeks of walking",
+        if effort.weeksWalked >= fitnessWeeks, effort.daysLast28 >= fitnessDays {
+            rows.append(Benefit(id: "weeks", figure: "\(number(effort.weeksWalked)) weeks of walking",
                                 text: fitnessText, source: fitnessSource))
         }
         return rows
@@ -374,7 +400,10 @@ enum WalkingGains {
         if case .down = summary.steps { return shortStepsFootnote }
         return stepsFootnote
     }
-    static let closingLine = "From studies of many people. Linked with walking more, not a promise about you, and not medical advice."
+    /// The heading over the rows: each row is her figure and what that amount is linked to.
+    static let rowsHeading = "What your figures are linked to"
+    /// Under the rows. They come from trials, studies of many people and a guideline, so it names none of those.
+    static let closingLine = "Each line is from published research or guidance. Not a promise about you, and not medical advice."
 
     /// The steps block as VoiceOver reads it: one sentence with every figure, the line under the
     /// bars, then the footnote when a bar shows.

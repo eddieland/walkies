@@ -167,7 +167,10 @@ enum DayReminder {
         if let record = input.days.first(where: { $0.date == day }) {
             return Target(plan: record.plan, ifSore: nil, record: record)
         }
-        let gap = input.calendar.dateComponents([.day], from: latest.date, to: day).day ?? 1
+        // Counted in calendar dates, not elapsed time: where the clocks go forward at midnight a day
+        // starts at 01:00, and the next midnight is only 23 hours on.
+        func dayNumber(_ date: Date) -> Int { input.calendar.ordinality(of: .day, in: .era, for: date) ?? 0 }
+        let gap = dayNumber(day) - dayNumber(latest.date)
         // A day before the newest record (the clock was set back) has nothing to say.
         guard gap >= 1 else { return nil }
         func plan(sore: Bool) -> DayPlan {

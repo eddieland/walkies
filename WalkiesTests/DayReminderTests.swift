@@ -106,6 +106,35 @@ final class DayReminderTests: XCTestCase {
         XCTAssertEqual(all["day.morning.2"]?.body, "90 minutes in all. One question starts today's card.")
     }
 
+    /// Where the clocks go forward at midnight the day starts at 01:00, and the next midnight is
+    /// 23 hours later. That is still one day on, not none.
+    func testADayWhoseMidnightIsSkippedStillCountsAsOneDay() throws {
+        for (zone, month, day) in [("America/Santiago", 9, 5), ("Asia/Beirut", 3, 28)] {
+            var local = Calendar(identifier: .gregorian)
+            local.timeZone = try XCTUnwrap(TimeZone(identifier: zone))
+            let start = local.startOfDay(for: try XCTUnwrap(
+                local.date(from: DateComponents(year: 2027, month: month, day: day, hour: 12))))
+            XCTAssertEqual(local.component(.hour, from: start), 1, "\(zone): midnight is skipped on this day")
+            let plan = Plan.plan(for: 5)
+            let walks = (0..<plan.bouts).map { index -> Bout in
+                let begin = start.addingTimeInterval(Double(6 + index * 2) * 3600)
+                return Bout(start: begin, end: begin.addingTimeInterval(Double(plan.boutMinutes) * 60))
+            }
+            let today = DayRecord(date: start, planDay: 5, bouts: walks, soreAtCheckIn: false, limitMinutes: nil)
+            let list = DayReminder.reminders(DayReminder.Input(
+                days: [today], activeBoutStart: nil, dailyLimitMinutes: nil, finishByHour: 21,
+                now: start.addingTimeInterval(17 * 3600), calendar: local))
+            let all = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            XCTAssertEqual(all["day.morning.1"]?.title, "Today: four 30-minute walks if your legs feel fine.", zone)
+            XCTAssertEqual(all["day.morning.1"]?.fireDate,
+                           local.date(from: DateComponents(year: 2027, month: month, day: day + 1, hour: 8)), zone)
+            XCTAssertNotNil(all["day.nudge.1"], zone)
+            XCTAssertNotNil(all["day.lowTime.1"], zone)
+            XCTAssertEqual(all["day.morning.2"]?.title, "Today: three 30-minute walks.", zone)
+            XCTAssertEqual(all["day.morning.3"]?.title, "Your stamp card is still here.", zone)
+        }
+    }
+
     func testTheLastMorningLineSignsOff() {
         let all = found([record(0, planDay: 5)], now: at(0, 6))
         XCTAssertEqual(all["day.morning.3"]?.title, "Your stamp card is still here.")

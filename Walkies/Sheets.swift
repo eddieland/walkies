@@ -270,8 +270,10 @@ enum HowItWorks {
                  text: "\(Progression.xpPerMinute) XP for each minute walked, \(Progression.fullBoutBonus) more for a full walk and \(Progression.dailyTargetBonus) for a complete card. Every \(Progression.xpPerLevel) XP is a new level."),
             Line(title: "Streak",
                  text: "Days in a row with a complete card. An unfinished today doesn't break it."),
+            Line(title: "Day reminders",
+                 text: "On a day you haven't opened Walkies yet, a note at 8 with the day's walks. A nudge at 1 if the card isn't full, and a heads-up before it gets too late to finish. They need notifications allowed for Walkies in Settings."),
             Line(title: "Changing things",
-                 text: "Tap the plan line under the Today title to change this morning's answer or set a daily limit."),
+                 text: "Tap the plan line under the Today title to change this morning's answer, set a daily limit or change your day reminders."),
         ]
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 /// The watch's one screen: today's stamp card and the Start / Stop button, or the morning
 /// question when the phone is asking it. Everything shown comes from the phone's snapshot.
@@ -12,13 +13,21 @@ struct WatchTodayView: View {
     @State private var reviewedStart: Date?
     @State private var reviewedMinutes = 0
 
+    /// Watches shorter than this leave the minutes off the stamps, so Start and Stop stay in view.
+    /// The numeral above them still says the day's minutes.
+    private static let roomy = WKInterfaceDevice.current().screenBounds.height >= 240
+
     var body: some View {
-        ZStack {
-            Ground().ignoresSafeArea()
+        NavigationStack {
             // Minutes on the card move once a minute; the timer on the Stop button ticks by itself.
             TimelineView(.everyMinute) { context in
                 content(now: context.date)
+                    .toolbar {
+                        // Beside the clock, where it takes no room from the card.
+                        ToolbarItem(placement: .topBarLeading) { heading(now: context.date) }
+                    }
             }
+            .containerBackground(for: .navigation) { Ground() }
         }
         .confirmationDialog(reviewTitle, isPresented: $reviewing, titleVisibility: .visible) {
             Button(reviewedMinutes == 1 ? "Keep 1 min" : "Keep \(reviewedMinutes) min") {
@@ -36,23 +45,20 @@ struct WatchTodayView: View {
     @ViewBuilder
     private func content(now: Date) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 if let shown = model.shown {
                     if !shown.isCurrent(now: now) {
                         message("Today's card isn't here yet. Open Walkies on your iPhone.")
                         if shown.activeBoutStart != nil { walkButton(shown) }
                     } else if let today = shown.today {
-                        pill(shown.dayLabel ?? today.dayLabel)
                         card(today, shown: shown, now: now)
                         walkButton(shown)
-                        if model.waitingForPhone { waitingLine }
-                        footer(shown)
                     } else if let checkIn = shown.checkIn {
                         CheckInView(checkIn: checkIn)
                     } else {
                         message("Open Walkies on your iPhone to start today's card.")
                     }
-                    if model.waitingForPhone, shown.today == nil || !shown.isCurrent(now: now) { waitingLine }
+                    if shown.isCurrent(now: now), shown.today != nil { footer(shown) }
                 } else {
                     message("Open Walkies on your iPhone to start.")
                 }
@@ -61,10 +67,31 @@ struct WatchTodayView: View {
         }
     }
 
+    /// Beside the clock: that the watch is waiting for the phone, the plan pill's words on a card,
+    /// or "Check-in" over the question.
+    @ViewBuilder
+    private func heading(now: Date) -> some View {
+        if model.waitingForPhone {
+            // Short, so the clock keeps its place beside it.
+            pill("Waiting", symbol: "iphone")
+                .accessibilityLabel("Waiting for your iPhone")
+        } else if let shown = model.shown, shown.isCurrent(now: now) {
+            if let today = shown.today {
+                pill(shown.dayLabel ?? today.dayLabel)
+            } else if shown.checkIn != nil {
+                // A pill, not the ribbon: the ribbon is too wide to leave the clock its place.
+                pill("Check-in")
+            }
+        }
+    }
+
     // MARK: - Pieces
 
-    private func pill(_ text: String) -> some View {
-        Text(text)
+    private func pill(_ text: String, symbol: String? = nil) -> some View {
+        HStack(spacing: 3) {
+            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+            Text(text)
+        }
             .font(theme.body(.footnote, weight: .bold))
             .foregroundStyle(theme.ink)
             .lineLimit(1)
@@ -86,7 +113,7 @@ struct WatchTodayView: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(Int(minutes))")
-                    .font(theme.display(30, relativeTo: .title2))
+                    .font(theme.display(26, relativeTo: .title2))
                     .foregroundStyle(theme.ink)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -98,30 +125,16 @@ struct WatchTodayView: View {
             }
             .accessibilityElement(children: .combine)
             CandyBar(progress: progress, met: progress >= Progression.targetTolerance, height: 10)
-                .padding(.top, 6)
+                .padding(.top, 4)
                 .accessibilityHidden(true)
             LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(slots) { StampView(slot: $0) }
+                ForEach(slots) { StampView(slot: $0, compact: true, showsLabel: Self.roomy) }
             }
-            .padding(.top, 10)
-            if today.targetMet {
-                Text("Card complete!")
-                    .font(theme.display(12, relativeTo: .footnote))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(theme.ink)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(theme.gold))
-                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2))
-                    .rotationEffect(.degrees(-3))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-            }
+            .padding(.top, 6)
         }
         .padding(.horizontal, 10)
-        .padding(.top, 18)
-        .padding(.bottom, 10)
+        .padding(.top, 14)
+        .padding(.bottom, today.targetMet ? 14 : 8)
         .background {
             ZStack {
                 ScallopTopCard(scallopWidth: 14, corner: 16).fill(theme.base).offset(y: 3)
@@ -139,7 +152,24 @@ struct WatchTodayView: View {
                     .offset(y: -8)
             }
         }
+        .overlay(alignment: .bottom) {
+            // A sticker over the card's bottom edge, so a full card grows by only half of it.
+            if today.targetMet {
+                Text("Card complete!")
+                    .font(theme.display(12, relativeTo: .footnote))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(theme.ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(theme.gold))
+                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2))
+                    .rotationEffect(.degrees(-3))
+                    .offset(y: 12)
+            }
+        }
         .padding(.top, 6)
+        .padding(.bottom, today.targetMet ? 12 : 0)
     }
 
     @ViewBuilder
@@ -194,13 +224,6 @@ struct WatchTodayView: View {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
     }
 
-    private var waitingLine: some View {
-        Label("Waiting for your iPhone", systemImage: "iphone")
-            .font(theme.body(.caption2, weight: .bold))
-            .foregroundStyle(theme.onGround)
-            .frame(maxWidth: .infinity)
-    }
-
     private func footer(_ shown: WatchSnapshot) -> some View {
         HStack(spacing: 10) {
             Label("Level \(shown.level)", systemImage: "star.fill")
@@ -246,18 +269,19 @@ private struct CheckInView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RibbonTitle(text: "Check-in", size: 15, relativeTo: .headline)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Any ache in your shins or feet that's still there this morning?")
                     .font(theme.body(.footnote, weight: .bold))
                     .foregroundStyle(theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Tired muscles don't count.")
                     .font(theme.body(.caption2, weight: .bold))
                     .foregroundStyle(theme.accentAlt)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
+            .padding(8)
             .background(RoundedRectangle(cornerRadius: 16).fill(theme.card))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(theme.outline, lineWidth: 2))
             Button("Feeling fine") { model.send(.checkIn(sore: false)) }
@@ -295,7 +319,7 @@ private struct WatchStickerStyle: ButtonStyle {
             .minimumScaleFactor(0.7)
             .foregroundStyle(label)
             .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 46)
+            .frame(maxWidth: .infinity, minHeight: 42)
             .background {
                 ZStack {
                     Capsule().fill(theme.base).offset(y: pressed ? 0 : 3)
@@ -319,7 +343,7 @@ private struct WatchAnswerStyle: ButtonStyle {
         configuration.label
             .font(theme.body(.body, weight: .heavy))
             .foregroundStyle(filled ? theme.card : theme.ink)
-            .frame(maxWidth: .infinity, minHeight: 40)
+            .frame(maxWidth: .infinity, minHeight: 36)
             .background(Capsule().fill(filled ? theme.ink : theme.card))
             .overlay(Capsule().strokeBorder(filled ? theme.card : theme.ink, lineWidth: 2))
             .opacity(configuration.isPressed ? 0.75 : 1)

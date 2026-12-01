@@ -52,6 +52,7 @@ Built today:
 - A "Your walking" sheet, opened from the Steps tile or the plan pill: the minutes walked with Walkies, Health's typical daily steps before the first Walkies day beside the days since, a line setting this week's minutes beside her first week's, and up to six rows built from her own figures (her step gain, where her steps sit now, hours walked, days walked among the last 7, walks today, weeks walked), each with a sourced sentence on what that amount is linked to.
 - A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.
 - Saved days follow the calendar date when the phone changes time zone.
+- An Apple Watch app: today's stamp card, minutes of the target and the plan's words, Start and Stop with a live timer, the forgotten-timer question, and the morning check-in. The phone keeps the data; the watch shows what the phone last sent and sends its taps back.
 
 Constraints:
 - SwiftUI, iOS 17+. No backend, no SwiftData, no third-party packages unless a feature needs one.
@@ -121,6 +122,16 @@ Decided:
   5. Untimed walks Health spots are still offered only from 10 minutes, so several short untimed walks are not suggested; they can be added by hand.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
+- **Watch app (defaults taken by the build, open to revision).** Eddie asked for a watchOS companion. The build took these so the work could go on; the rules are in `Walkies/WatchSync.swift`.
+  1. The phone is the single source of truth. The watch keeps a copy of the last snapshot the phone sent and the taps not yet answered, nothing else. There is no backend.
+  2. A tap on the watch counts from the moment it was tapped, however late it reaches the phone. The phone checks it again: a second copy, a tap that arrives after a later one, a Start while a timer runs, a Stop for a timer that is no longer running and a check-in the phone isn't asking do nothing.
+  3. Until the phone answers, the watch shows what the tap should do and says "Waiting" beside the clock. A tap the phone hasn't answered in 24 hours is dropped.
+  4. Stop asks on the watch when the phone would ask: past twice the planned walk or 90 minutes, or after midnight. The watch offers "Keep N min" and "Discard walk"; changing the length stays on the phone. A plain Stop that reaches the phone after the timer looks forgotten is not credited: the timer stays running for the phone to ask about.
+  5. The watch shows the look chosen on the phone, in its dark colours. It has no look button of its own, and its icon is the Pink gingham picture whichever look the phone uses (watchOS has no alternate icons). Teal ink's display face is the system serif on the watch.
+  6. The watch has no step count, HealthKit, workout session or notifications of its own; the phone's notifications already reach the watch. Logging, deleting and changing a walk, the daily limit, the reminders, "Your walking" and "How it works" stay on the phone.
+  7. The watch says to open Walkies on the iPhone before the phone has ever sent anything, and when the last snapshot is from an earlier day (so it never guesses today's check-in).
+  8. On a watch under 240 points tall (40 to 44mm) the stamps have no minutes under them, so Start and Stop stay in view. The check-in's second answer needs a scroll on those watches.
+  9. Level and streak sit below the button, reached by scrolling.
 - **Two themes, chosen per phone.** Each phone picks its look from the palette button beside the + button on the Today screen, and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.
 
 ## Brand Commitments

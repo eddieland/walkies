@@ -65,7 +65,13 @@ struct Theme {
     var alternateIcon: String? = nil
 
     func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        .custom(displayFontName, size: size, relativeTo: style)
+        #if os(watchOS)
+        // The watch has no Charter, so Teal ink's display face falls back to the system serif.
+        if UIFont(name: displayFontName, size: size) == nil {
+            return .system(size: size, weight: .black, design: .serif)
+        }
+        #endif
+        return .custom(displayFontName, size: size, relativeTo: style)
     }
 
     func body(_ style: Font.TextStyle, weight: Font.Weight = .semibold) -> Font {

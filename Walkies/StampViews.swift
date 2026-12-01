@@ -42,6 +42,10 @@ struct CandyBar: View {
 
 struct StampView: View {
     let slot: StampSlot
+    /// The watch's smaller stamp: a smaller label, closer to the face.
+    var compact = false
+    /// False leaves the minutes off, for the smallest watches. VoiceOver still reads them.
+    var showsLabel = true
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,14 +59,17 @@ struct StampView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: compact ? 2 : 6) {
             face
                 .aspectRatio(1, contentMode: .fit)
-            Text(label)
-                .font(theme.body(.caption, weight: .heavy))
-                .foregroundStyle(theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .frame(maxWidth: compact ? (showsLabel ? 28 : 24) : nil)
+            if showsLabel {
+                Text(label)
+                    .font(theme.body(compact ? .caption2 : .caption, weight: .heavy))
+                    .foregroundStyle(theme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(compact ? 0.7 : 0.8)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)

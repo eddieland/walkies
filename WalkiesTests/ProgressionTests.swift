@@ -539,9 +539,26 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Progression.fullStamps(minutes: 27, plan: plan), 1)
         XCTAssertEqual(Progression.fullStamps(minutes: 54, plan: plan), 2)
         XCTAssertEqual(Progression.fullStamps(minutes: 81, plan: plan), 3)
-        // Past the day's total, every further walk's length is another stamp: the fourth ends at 120.
-        XCTAssertEqual(Progression.fullStamps(minutes: 108, plan: plan), 4)
-        XCTAssertEqual(Progression.fullStamps(minutes: 107.9, plan: plan), 3)
+        // Past the day's total, a stamp is full at 90% of its own length: the fourth runs 90 to 120.
+        XCTAssertEqual(Progression.fullStamps(minutes: 117, plan: plan), 4)
+        XCTAssertEqual(Progression.fullStamps(minutes: 116.9, plan: plan), 3)
+    }
+
+    func testAStampPastThePlanAlwaysHoldsMostOfAWalk() {
+        // However long the day, no stamp past the plan is full with less than 90% of its own minutes.
+        for planDay in [1, 5, Plan.current.firstSteadyDay] {
+            for limit in [nil, 20, 30] as [Int?] {
+                let plan = Plan.plan(for: planDay, limit: limit)
+                for minutes in stride(from: 0.0, through: 900, by: 0.5) {
+                    let full = Progression.fullStamps(minutes: minutes, plan: plan)
+                    guard full > plan.bouts else { continue }
+                    let start = Double(Progression.stampEnd(full - 1, plan: plan))
+                    let length = Double(Progression.stampEnd(full, plan: plan)) - start
+                    XCTAssertGreaterThanOrEqual(minutes - start, length * Progression.targetTolerance - 1e-9,
+                                                "Day \(planDay), limit \(String(describing: limit)), \(minutes) min")
+                }
+            }
+        }
     }
 
     func testTheLastPlannedStampFillsJustAsTheCardDoes() {
@@ -556,13 +573,14 @@ final class ProgressionTests: XCTestCase {
         }
     }
 
-    func testSummedXPIsNeverBelowTheOldPerWalkXP() {
-        // So no day already walked loses XP when the rule changes. The old rule: whole minutes and a
-        // bonus for each walk on its own.
+    func testSummedXPIsNeverBelowTheOldPerWalkXPWithinThePlan() {
+        // So no day already walked within its plan loses XP when the rule changes. The old rule:
+        // whole minutes and a bonus for each walk on its own.
         let splits: [[Double]] = [[20, 20], [18, 18, 18], [54, 54, 54, 54, 54], [19.9, 19.9], [36, 4], [100], [7, 7, 7]]
         for planDay in [1, 2, 5, 8, Plan.current.firstSteadyDay] {
             for lengths in splits {
                 let record = split(lengths, planDay: planDay)
+                guard record.minutes <= Double(record.plan.totalMinutes) else { continue }
                 let full = Double(record.plan.boutMinutes) * Progression.targetTolerance
                 let old = record.bouts.reduce(0) { $0 + Int($1.minutes) * 2 + ($1.minutes >= full ? 25 : 0) }
                     + (record.targetMet ? 100 : 0)

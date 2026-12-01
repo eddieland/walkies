@@ -535,7 +535,7 @@ struct StampCardView: View {
     let target: Int
     /// True once the recorded walks fill the card. A walk still being timed doesn't count yet.
     let complete: Bool
-    /// How many walks the day planned. It sets the columns, so dropping unused slots moves nothing.
+    /// How many walks the day planned. It sets the columns, so stamps past the plan move nothing.
     let planned: Int
     let slots: [StampSlot]
     let onDelete: (UUID) -> Void
@@ -812,7 +812,8 @@ struct StampView: View {
     }
 
     private var accessibilityText: String {
-        let walk = "Walk \(slot.id + 1)"
+        // A stamp is a planned walk's worth of minutes, which can come from several walks.
+        let walk = "Stamp \(slot.id + 1)"
         switch slot.state {
         case .stamped(let minutes, let full):
             let from = slot.bouts.count == 1

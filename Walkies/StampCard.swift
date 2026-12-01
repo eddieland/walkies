@@ -36,22 +36,26 @@ enum StampCard {
         let full = Progression.fullStamps(minutes: minutes, plan: plan)
         let finished = targetMet && !walking
 
-        // Which stamps each walk's minutes fall in. A walk that adds nothing goes with the stamp
-        // where it would have started, so it can still be found and deleted.
+        // Which stamps each walk's minutes fall in, counted in the same whole minutes as the stamps'
+        // labels, so a walk only goes in a stamp that shows minutes. A walk that adds no whole minute
+        // goes with the stamp holding the last minute before it, so it can still be found and deleted.
         var holders: [Int: [Bout]] = [:]
         var before = 0.0
+        func stamp(holdingMinute minute: Int) -> Int {
+            var index = 1
+            while Progression.stampEnd(index, plan: plan) <= minute { index += 1 }
+            return index
+        }
         for (bout, add) in added {
             let after = before + add
-            var index = 1
-            // A walk that adds nothing goes with the stamp the minutes before it ended in.
-            while Double(Progression.stampEnd(index, plan: plan)) < before
-                    || (add > 0 && Double(Progression.stampEnd(index, plan: plan)) == before) {
-                index += 1
+            let first = Int(before), last = Int(after)
+            if last > first {
+                for index in stamp(holdingMinute: first)...stamp(holdingMinute: last - 1) {
+                    holders[index, default: []].append(bout)
+                }
+            } else {
+                holders[stamp(holdingMinute: max(first - 1, 0)), default: []].append(bout)
             }
-            repeat {
-                holders[index, default: []].append(bout)
-                index += 1
-            } while Double(Progression.stampEnd(index - 1, plan: plan)) < after
             before = after
         }
 

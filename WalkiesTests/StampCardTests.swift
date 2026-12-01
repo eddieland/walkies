@@ -105,7 +105,7 @@ final class StampCardTests: XCTestCase {
 
     func testAMetTargetStillShowsAWalkBeingTimed() {
         XCTAssertEqual(states([182], walking: true).suffix(2),
-                       [.stamped(minutes: 2, full: true), .walking])
+                       [.stamped(minutes: 20, full: true), .walking])
         XCTAssertEqual(states([60], walking: true), Array(repeating: .stamped(minutes: 20, full: true), count: 3) + [.walking])
     }
 
@@ -114,6 +114,39 @@ final class StampCardTests: XCTestCase {
         let uneven = DayPlan(day: 12, totalMinutes: 195, bouts: 4, note: nil)
         let slots = StampCard.slots(for: uneven, bouts: [], walking: false, targetMet: false)
         XCTAssertEqual(slots.map(\.length), [49, 49, 49, 48])
+    }
+
+    func testNoStampPastThePlanIsFullWithoutMostOfItsMinutes() {
+        // Planned stamps share the day's 90% allowance, so the last fills with the card; stamps past
+        // the plan each need 90% of their own minutes.
+        for minutes in stride(from: 0.0, through: 400, by: 0.25) {
+            let slots = StampCard.slots(for: plan, bouts: [bout(minutes: minutes)], walking: false,
+                                        targetMet: minutes >= 54)
+            for slot in slots where slot.id >= plan.bouts {
+                if case .stamped(let held, true) = slot.state {
+                    XCTAssertGreaterThanOrEqual(Double(held), Double(slot.length) * 0.9 - 1, "\(minutes) min, stamp \(slot.id + 1)")
+                }
+            }
+        }
+    }
+
+    func testEveryWalkIsOnAStampThatShowsMinutes() {
+        // A walk adding under a minute, because it overlaps the end of one that filled the card.
+        let long = bout(minutes: 60)
+        let overlapping = Bout(start: morning.addingTimeInterval(59 * 60), end: morning.addingTimeInterval(60.5 * 60))
+        let slots = StampCard.slots(for: plan, bouts: [long, overlapping], walking: false, targetMet: true)
+        XCTAssertEqual(slots.count, 3)
+        XCTAssertEqual(slots.last?.bouts, [long, overlapping])
+    }
+
+    func testTheNextStampHoldsNoWalks() {
+        // 29.5 then 1.2 minutes on a 3 × 30 day: 30 whole minutes, all in the first stamp.
+        let three = DayPlan(day: 5, totalMinutes: 90, bouts: 3, note: nil)
+        let bouts = [bout(minutes: 29.5), bout(minutes: 1.2, startingAfter: 3600)]
+        let slots = StampCard.slots(for: three, bouts: bouts, walking: false, targetMet: false)
+        XCTAssertEqual(slots.map(\.state), [.stamped(minutes: 30, full: true), .next, .empty])
+        XCTAssertEqual(slots[0].bouts, bouts)
+        XCTAssertEqual(slots[1].bouts, [])
     }
 
     func testAWalkLoggedOverAnotherAddsNothing() {

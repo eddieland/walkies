@@ -74,12 +74,21 @@ enum Progression {
         return plan.totalMinutes + (index - plan.bouts) * walk
     }
 
-    /// Stamps full at these minutes. A stamp is full at 90% of the minutes up to its end, so the last
-    /// planned stamp fills just as the card does.
+    /// The minutes at which stamp `index` (from 1) is full. A planned stamp is full at 90% of the
+    /// minutes up to its end, so the last one fills just as the card does. A stamp past the plan is
+    /// full at 90% of its own length, so it always holds most of a walk.
+    static func stampFullAt(_ index: Int, plan: DayPlan) -> Double {
+        let end = stampEnd(index, plan: plan)
+        guard index > plan.bouts else { return Double(end) * targetTolerance }
+        let start = stampEnd(index - 1, plan: plan)
+        return Double(start) + Double(end - start) * targetTolerance
+    }
+
+    /// Stamps full at these minutes.
     static func fullStamps(minutes: Double, plan: DayPlan) -> Int {
         var count = 0
         // Stamps past the plan each end a whole walk later, so this always stops.
-        while minutes >= Double(stampEnd(count + 1, plan: plan)) * targetTolerance {
+        while minutes >= stampFullAt(count + 1, plan: plan) {
             count += 1
         }
         return count

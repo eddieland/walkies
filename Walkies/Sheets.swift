@@ -264,7 +264,7 @@ enum HowItWorks {
         let percent = Int((Progression.targetTolerance * 100).rounded())
         return [
             Line(title: "Stamps",
-                 text: "Every minute counts, in as many walks as you like: short walks add up to a stamp, and a long one can fill two. A stamp is full at \(percent)% of its minutes, and the card is complete at \(percent)% of the day's."),
+                 text: "Every minute counts, in as many walks as you like: short walks add up to a stamp, and a long one can fill two. The card is complete at \(percent)% of the day's minutes, with every stamp on it."),
             Line(title: "Mornings",
                  text: "One question each morning. Feeling fine after a complete card moves you up a day. Still sore, an unfinished card or a skipped day repeats it."),
             Line(title: "Fixing a walk",

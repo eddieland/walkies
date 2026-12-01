@@ -14,7 +14,7 @@ Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Stat
 - The screen must make the minutes walked today obvious and make starting a walk a single tap.
 
 ## Chosen direction: Stamp Card, Ribbon and Gingham
-- A stamp-rally card: each walk earns a stamp on today's card, and a full card is the win.
+- A stamp-rally card: each planned walk is a stamp on today's card, filled from the minutes walked however many walks they took (small walks add up to a stamp), and a full card is the win.
 - Pink gingham ground, a cream scallop-edged card, a red ribbon title, a bow on the card and on the Start button, sparkles, and garnet ink outlines throughout.
 - Sailor Pluto appears as the garnet ink and the dark green second stamp colour; Hello Kitty as bows, thick outlines, and red and yellow accents. These are her stated references (with "pink").
 - All art is original. Nothing copies Sailor Moon or Hello Kitty characters or logos.
@@ -25,16 +25,16 @@ Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Stat
 ## Layout, top to bottom
 1. Ribbon title "Today", with two round buttons on the right: a palette button that opens the look choice (Pink gingham or Teal ink), then the + button for logging a walk by hand. The look has its own button so it can be found without being told where it is (Eddie, 2026-12-01).
 2. A pill with the day and plan, such as "Day 4 of 7 · two 30-minute walks". The app carries on after the 7-day build-up: the pill then reads "Day 9 · three 50-minute walks" while the target grows, and "Full plan · four 60-minute walks" once it holds at 4 hours. It opens a small menu to change this morning's check-in answer, to set a daily limit in minutes, to set the day reminders ("Off", or "Walking done by 7 pm" to "11 pm") and, last, to open How it works; held at that limit, the pill reads "Your limit · three 20-minute walks". Under it, one short line when there is something to say: why the day repeats, the day's note, or what comes next once the card is full.
-3. The card: large minutes numeral, "of 60 minutes walked", a candy-striped bar with a star marker, then one stamp slot per planned walk. A card filled in fewer walks than planned keeps only its stamps.
+3. The card: large minutes numeral, "of 60 minutes walked", a candy-striped bar with a star marker, then one stamp slot per planned walk, filled in order from the day's minutes. Once the card is complete every planned stamp is full, whatever the number of walks.
 4. Start walk button, which becomes Stop with a running timer.
 5. Three tiles: Level, Day streak, Steps. The Steps tile is a button in every state, dash or number: it opens the "Your walking" sheet (VoiceOver hint "Shows your walking so far"). The old alert about Health access is gone; those words are in the sheet.
 6. A week strip of mini stamps, one per day. Tapping a day lists its walks; yesterday's can be deleted there.
 
-Everything fits one screen without scrolling on an iPhone 18 Pro Max at the default text size (Eddie's request). That rule is for the default case: an occasional state may scroll (Eddie, 2026-11-30). The one such state today is the suggested-walk card, shown under the Start walk button when Health saw a walk that wasn't timed. There is no separate list of walks: tapping a stamp shows that walk's time and a Delete action, and tapping a day in the week strip shows that day's walks.
+Everything fits one screen without scrolling on an iPhone 18 Pro Max at the default text size (Eddie's request). That rule is for the default case: an occasional state may scroll (Eddie, 2026-11-30). The one such state today is the suggested-walk card, shown under the Start walk button when Health saw a walk that wasn't timed. There is no separate list of walks: tapping a stamp shows the time and length of each walk in it, each with a Delete action, and tapping a day in the week strip shows that day's walks.
 
 ## Behaviour and motion
-- Every planned walk has a slot from the start, so stamping never shifts the layout. Once the card is full, slots that were never needed are removed.
-- Finishing a walk stamps its slot with a press-and-settle bounce and a haptic. Each stamp gets a different motif (bow, star, heart, sparkle).
+- Every planned walk has a slot from the start, so stamping never shifts the layout. Minutes past the target add stamps.
+- Finishing a walk fills stamps with its minutes with a press-and-settle bounce and a haptic. Each stamp gets a different motif (bow, star, heart, sparkle).
 - Filling the card triggers one bigger celebration.
 - One motion rule for everything, and a plain crossfade when Reduce Motion is on.
 
@@ -45,9 +45,9 @@ Everything fits one screen without scrolling on an iPhone 18 Pro Max at the defa
 - If the day changes while the app is open, the morning question appears straight away.
 
 ## States to design
-- Before the morning check-in, no walks yet, mid-walk, a partial walk under the 90% threshold, target met, and a repeated day.
+- Before the morning check-in, no walks yet, mid-walk, a part-filled stamp, target met, and a repeated day.
 - After the build-up: a day while the target is still growing, the full plan (day 20 or day 200 must read the same), and a full card in each, which never promises a bigger target once there isn't one.
-- More walks than planned slots, and days with a different number of slots.
+- More minutes than the plan, and days with a different number of slots.
 - Dark Mode and large text sizes.
 
 ## Boundaries

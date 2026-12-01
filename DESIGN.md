@@ -217,7 +217,7 @@ One column, 16 from each screen edge, read from top to bottom in the order she u
 - The card is the widest and tallest piece and the Start button sits directly under it. Nothing comes between them unless the app has a question to ask (the "Add it?" suggestion card appears below the button).
 - Gaps grow with importance: 12 to 14 between small related pieces, 20 to 24 between sections, 34 above the card to leave room for its bow.
 - Inside the card, padding is 18 at the sides. A dotted line runs the full width of the card to separate today's total from the stamps.
-- Stamps sit in a grid of 3 or 4 columns depending on how many walks are planned; the count comes from the plan, so it does not change when slots go. Every planned walk has its slot from the start, so stamping never moves anything. The one exception is a card filled in fewer walks than planned: the slots left over go, and the stamps that earned it stay where they were, from the left.
+- Stamps sit in a grid of 3 or 4 columns depending on how many walks are planned; the count comes from the plan, so it does not change when slots go. Every planned walk has its slot from the start, so stamping never moves anything. A complete card has every planned stamp full, however many walks filled it.
 - The three tiles share the width equally with 10 between them, and are the same height whether or not they carry a small bar.
 - At very large text sizes the big number and its caption stack instead of sitting side by side. Stamps and tiles stop growing at the first accessibility size and the week strip at the largest standard size, so they keep their shape.
 - Tappable things are at least 44 tall. The main button is 64.

@@ -493,11 +493,13 @@ struct WalkingGainsSheet: View {
     /// The label and its figure over a capsule, the same build as the level bar.
     private func stepsBar(_ bar: WalkingGains.Bar, of most: Int, fill: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            ViewThatFits(in: .horizontal) {
+            // Large text stacks every bar's figure under its label, so the bars read alike.
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) { barLabel(bar); barFigure(bar) }
+            } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     barLabel(bar); Spacer(minLength: 8); barFigure(bar)
                 }
-                VStack(alignment: .leading, spacing: 0) { barLabel(bar); barFigure(bar) }
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {

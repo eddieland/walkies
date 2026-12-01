@@ -40,9 +40,10 @@ Built today:
 - A timer for walking sessions ("bouts"). Stop asks before crediting a timer that looks forgotten (keep, change the length or discard), and a timer stopped within a minute records nothing.
 - Two reminders while a walk is timed, as local notifications: one at the planned length, one when the timer looks forgotten.
 - Day reminders, as local notifications: a morning line at 8:00 with the day's walks on a day the app has not been opened, a nudge at 13:00 if the card is not full, and one warning before it gets too late to finish by the hour she chose (9 pm unless changed). They are on by default and are turned off, or given another finish time, from the plan pill.
+- Small walks add up to bigger ones: the stamps are the planned walks, filled in order from the day's minutes, so four 15-minute walks fill a 60-minute stamp and one 2-hour walk fills two. XP, the card, the target and the reminders depend only on the minutes, never on how they were split. Time two walks share (a walk logged by hand over a timed one) counts once.
 - Logging a walk by hand for today or yesterday, and deleting a walk from today's card or, through the week strip, from yesterday.
 - Morning soreness check-in that advances the plan or repeats the day. The app says why a day repeats, and the answer can be changed from the plan pill.
-- XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
+- XP (2 per minute of the day's total, +25 per full stamp, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
 - Today's steps read from HealthKit.
 - Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
 - The stamp-card look on the Today screen and the sheets, in light and dark, with an app icon and launch colour.
@@ -78,7 +79,7 @@ Decided:
   7. There is one nudge a day, on any card that is not full. It is skipped within 90 minutes of a walk, or when the warning is due within the hour. It leads with the target, not with what is missing.
   8. Someone who always walks in the evening still gets the 13:00 nudge every day. No rule learns her habit.
   9. The warning fires 30 minutes before the last moment the remaining walks still fit, allowing 10 minutes of rest between walks, and names that last start time.
-  10. There is one warning a day. A walk after it does not bring another, and nothing is fired late. The one exception: adding an earlier walk afterwards can bring one more, with the corrected minutes.
+  10. There is one warning a day. Its time counts the minutes walked up to it, including the part of a walk still going then, so one long walk moves it as the same minutes in two walks would. A walk after it does not bring another, and nothing is fired late. The one exception: adding an earlier walk afterwards can bring one more, with the corrected minutes.
   11. A morning line states the target the check-in would give when the app was last open. A walk added to yesterday afterwards, or a timer left running overnight, can change it. That is accepted.
   12. When tomorrow's target depends on the soreness answer, the line says "if your legs feel fine" and uses the feeling-fine target. The warning is timed for whichever answer needs the earlier start.
   13. Unopened days assume no minutes, because Health is not read in the background. The warning says "Nothing on today's card yet" and offers "Add a walk you've done".
@@ -112,6 +113,12 @@ Decided:
   12. With no steps in either window the sheet says Health has no steps "from earlier days", because the Steps tile may be showing today's.
   13. Under the total line: "This week: 410 minutes, up from 290 in your first week." The first week is the 7 days from the first day; this week is the week strip's 7 days. It shows from 13 days after the start (the fourteenth day), the first day the two weeks don't overlap, and only when this week is the bigger. It is never said as a fall.
 - **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
+- **Small walks add up (Eddie: "Multiple small walks must sum cleanly to bigger walks.").** The details are defaults taken by the build, open to revision; the rule is in `Walkies/Progression.swift` and `Walkies/StampCard.swift`.
+  1. Each planned walk is a stamp, filled in order from the day's minutes. A stamp is full at 90% of the minutes up to its end, so the last planned stamp fills just as the card does. Minutes past the target add stamps one walk long.
+  2. XP is 2 per whole minute of the day's total, rounded down once, plus 25 per full stamp. For any split this is at least what the old per-walk rule gave, so no day already walked lost XP (except where two walks overlapped, which now count once).
+  3. A stamp lists every walk whose minutes went into it, so tapping it can delete any of them; a long walk is in each stamp it filled.
+  4. The timed-walk reminder comes when the stamp being filled is full, counting what earlier walks put in it ("That fills your stamp."). The forgotten-timer check still uses one planned walk.
+  5. Untimed walks Health spots are still offered only from 10 minutes, so several short untimed walks are not suggested; they can be added by hand.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
 - **Two themes, chosen per phone.** Each phone picks its look from the palette button beside the + button on the Today screen, and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.

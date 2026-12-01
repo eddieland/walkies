@@ -289,14 +289,14 @@ The morning check-in, the log-a-walk sheet, the How it works sheet and the Your 
 - **Title ribbon:** the screen title in white display font on a red ribbon with a notched tail, 3 outline and a 4 slab. There is no navigation bar. Extra screens open as standard iOS sheets.
 
 ### Stamp (signature)
-One slot per planned walk, until the card is full: a card filled in fewer walks than planned shows only its stamps, with no "next" or empty slot left under "Card complete!". The slot shows where the walk stands:
+One slot per planned walk, filled in order from the day's minutes however they were walked: small walks add up to a stamp, and a long walk fills more than one. Minutes past the day's target add stamps. Once the card is complete every planned stamp is full and no "next" or empty slot is left under "Card complete!". The slot shows where its minutes stand:
 - **Not reached:** a faint dashed scalloped ring with a very pale picture inside.
-- **Next:** a white scalloped circle with a solid garnet outline and a pale picture, labelled "next".
+- **Next:** a white scalloped circle with a solid garnet outline and a pale picture, labelled "next". A stamp that already holds some minutes shows as part-filled instead.
 - **Walking now:** the same white circle with a red walking figure that gently pulses, labelled "now".
-- **Pressed, full walk:** a pink-filled scalloped circle with a solid coloured outline and a solid picture, tilted, labelled with the minutes.
-- **Pressed, short walk:** a dashed coloured outline with no fill and a smaller picture, tilted, labelled with the minutes.
+- **Pressed, full:** a pink-filled scalloped circle with a solid coloured outline and a solid picture, tilted, labelled with the minutes.
+- **Part-filled:** a dashed coloured outline with no fill and a smaller picture, tilted, labelled with the minutes in it so far. It is the next stamp to fill.
 
-Stamp colours go in turn: red, dark green, garnet. Pictures go in turn: bow, star, heart, sparkle. Tapping a pressed stamp opens a small menu with the walk's time and Delete.
+Stamp colours go in turn: red, dark green, garnet. Pictures go in turn: bow, star, heart, sparkle. Tapping a stamp that holds minutes opens a small menu with each walk in it (its time and length) and Delete.
 
 The week strip uses the same stamp shape, small and without pictures: red for a day the target was met, yellow for today, cream for a day it was missed, a dashed ring for a day with no walks.
 

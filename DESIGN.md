@@ -327,7 +327,7 @@ Deep teal, bone and near-black ink do most of the work; rust is the accent and a
 | `ink` | #12292E | #12292E | everything drawn on a card |
 | `on-ground` | #F4EEE1 | #D5E4E1 | words straight on the ground |
 | `outline` | #12292E | #4F8F92 | line around cards, tiles, pills, ribbon |
-| `base` | #12292E | #030B0D | slabs, and the hole in the eyelet |
+| `base` | #12292E | #030B0D | slabs |
 | `accent` | #C8551F | #C8551F | ribbon, Stop button, bars, tile icons, first stamp colour |
 | `on-accent` | #FFFFFF | #FFFFFF | words on rust |
 | `accent-alt` | #1F5F66 | #1F5F66 | second stamp colour, quiet lines on a card |
@@ -355,7 +355,7 @@ The theme decides these; views ask the theme and never name a bow or a heart the
 | Place | Pink gingham | Teal ink |
 |---|---|---|
 | Ground pattern (`pattern`) | gingham check, 18 squares | small dots on the same 18 grid |
-| Top edge of the card (`cardEmblem`) | bow, red, yellow when complete | eyelet (a ring with a punched hole), rust, amber when complete |
+| Top edge of the card (`cardEmblem`) | bow, red, yellow when complete | seal (the scalloped stamp shape, small, with a star in the middle), rust with a white star, amber with an ink star when complete |
 | Start walk button (`buttonEmblem`) | bow | walking figure |
 | Pictures in stamps (`motifs`) | bow, star, heart, sparkle | shoe prints, star, four-point star, flag |
 | Open stamp on the check-in sheet | the first motif (bow) | the first motif (shoe prints) |

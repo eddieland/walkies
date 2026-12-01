@@ -146,9 +146,13 @@ struct Bow: View {
     }
 }
 
-/// A grommet: a ring with a hole punched through, where a card would hang from.
-struct Eyelet: View {
+/// A stamped seal: the scalloped stamp shape with a small picture pressed into the middle.
+struct Seal: View {
+    /// SF Symbol name of the picture.
+    var symbol: String
     var fill: Color
+    /// Colour of the picture. Defaults to the theme's colour for words on the accent.
+    var detail: Color? = nil
     var stroke: Color? = nil
     var lineWidth: CGFloat = 2
 
@@ -156,12 +160,17 @@ struct Eyelet: View {
 
     var body: some View {
         GeometryReader { geo in
-            let hole = geo.size.width * 0.4
+            let mark = geo.size.width * 0.44
             ZStack {
-                Circle().fill(fill)
-                if let stroke { Circle().strokeBorder(stroke, lineWidth: lineWidth) }
-                Circle().fill(theme.base).frame(width: hole, height: hole)
+                ScallopedCircle(bumps: 12).fill(fill)
+                if let stroke {
+                    ScallopedCircle(bumps: 12).stroke(stroke, style: StrokeStyle(lineWidth: lineWidth, lineJoin: .round))
+                }
+                Image(systemName: symbol).resizable().scaledToFit()
+                    .foregroundStyle(detail ?? theme.onAccent)
+                    .frame(width: mark, height: mark)
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
@@ -172,6 +181,8 @@ struct Eyelet: View {
 struct DecorationView: View {
     let decoration: Decoration
     var fill: Color
+    /// Colour of the picture inside a seal. Other decorations are one colour and ignore it.
+    var detail: Color? = nil
     var stroke: Color? = nil
     var lineWidth: CGFloat = 2
 
@@ -180,8 +191,8 @@ struct DecorationView: View {
             switch decoration {
             case .bow:
                 Bow(fill: fill, stroke: stroke, lineWidth: lineWidth)
-            case .eyelet:
-                Eyelet(fill: fill, stroke: stroke, lineWidth: lineWidth)
+            case .seal(let symbol):
+                Seal(symbol: symbol, fill: fill, detail: detail, stroke: stroke, lineWidth: lineWidth)
             case .sparkle:
                 Sparkle().aspectRatio(1, contentMode: .fit)
             case .symbol(let name):

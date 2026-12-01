@@ -128,7 +128,7 @@ extension Theme {
         bodyDesign: .default,
         spring: .spring(response: 0.32, dampingFraction: 0.9),
         pattern: .dots,
-        cardEmblem: .eyelet,
+        cardEmblem: .seal("star.fill"),
         buttonEmblem: .symbol("figure.walk"),
         motifs: [.symbol("shoeprints.fill"), .symbol("star.fill"), .sparkle, .symbol("flag.fill")],
         sparkles: false,
@@ -145,8 +145,10 @@ enum GroundPattern {
 
 /// A small drawn picture a theme can place: on the card's top edge, on the main button, inside a stamp.
 enum Decoration: Hashable {
-    case bow, sparkle, eyelet
+    case bow, sparkle
     case symbol(String)
+    /// The scalloped stamp shape with this SF Symbol pressed into the middle.
+    case seal(String)
 }
 
 /// The looks a phone can choose between. The save file keeps the raw value.

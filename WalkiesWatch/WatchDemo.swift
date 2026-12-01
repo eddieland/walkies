@@ -1,12 +1,13 @@
 import Foundation
 
-/// Debug builds of the watch app can launch with `-demo mid|walking|overrun|done|checkin|checkin-steady|stale|waiting|none`
+/// Debug builds of the watch app can launch with `-demo mid|walking|overrun|done|checkin|checkin-steady|stale|waiting|none|faces`
 /// to show a seeded snapshot instead of the phone's. A demo never sends anything to the phone:
 /// taps change only what is drawn. `mid` is Day 5 with two walks in, `walking` has a timer running
 /// for 12 minutes, `overrun` a timer left running for three hours (Stop asks), `done` a full card,
 /// `checkin` the morning question, `checkin-steady` that question at the cap, `stale` yesterday's
 /// snapshot (the phone hasn't sent today's), `waiting` `mid` with a Start not yet answered by the
-/// phone, and `none` a watch that has never heard from the phone.
+/// phone, `none` a watch that has never heard from the phone, and `faces` the complication's faces
+/// in every family (see ComplicationGallery).
 /// `-theme girlyPop|tealInk` shows a look without the phone choosing it. Always off in release builds.
 enum WatchDemo {
     static var look: Look? {

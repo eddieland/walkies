@@ -184,7 +184,12 @@ enum WatchSync {
         }
     }
 
-    static func encode<T: Encodable>(_ value: T) -> Data? { try? JSONEncoder().encode(value) }
+    /// Sorted keys, so the same value always gives the same bytes and a change can be spotted by comparing them.
+    static func encode<T: Encodable>(_ value: T) -> Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try? encoder.encode(value)
+    }
 
     static func decode<T: Decodable>(_ type: T.Type, from data: Any?) -> T? {
         guard let data = data as? Data else { return nil }

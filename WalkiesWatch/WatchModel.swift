@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WidgetKit
 
 /// The watch's end of the link. It keeps the phone's last snapshot (cached, so the app opens on it)
 /// and the commands tapped here that the phone hasn't dealt with yet. What is shown is the snapshot
@@ -66,6 +67,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
     func refresh() {
         guard !isDemo else { return }
         dropExpired()
+        shareWithComplication()
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         for command in pending where !sent.contains(command.id) { deliver(command) }
@@ -128,6 +130,17 @@ final class WatchModel: NSObject, WCSessionDelegate {
     private func save() {
         UserDefaults.standard.set(snapshot.flatMap(WatchSync.encode), forKey: Self.snapshotKey)
         UserDefaults.standard.set(WatchSync.encode(pending), forKey: Self.pendingKey)
+        shareWithComplication()
+    }
+
+    /// Hands what the app shows to the complication through the App Group, and asks it to redraw
+    /// only when that changed, so the face's reload budget isn't spent on nothing. Never in a demo.
+    private func shareWithComplication() {
+        guard !isDemo, let group = UserDefaults(suiteName: WatchGlance.appGroup) else { return }
+        let data = shown.flatMap(WatchSync.encode)
+        guard data != group.data(forKey: WatchGlance.snapshotKey) else { return }
+        group.set(data, forKey: WatchGlance.snapshotKey)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: - WCSessionDelegate (called off the main thread)

@@ -53,6 +53,7 @@ Built today:
 - A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.
 - Saved days follow the calendar date when the phone changes time zone.
 - An Apple Watch app: today's stamp card, minutes of the target and the plan's words, Start and Stop with a live timer, the forgotten-timer question, and the morning check-in. The phone keeps the data; the watch shows what the phone last sent and sends its taps back.
+- A watch-face complication: minutes walked against today's target (a ring, a line with the plan's words and a bar, one line of text, or a corner gauge), with a running timer ticking and counted in. Tapping it opens the watch app.
 
 Constraints:
 - SwiftUI, iOS 17+. No backend, no SwiftData, no third-party packages unless a feature needs one.
@@ -131,6 +132,7 @@ Decided:
   6. The watch has no step count, HealthKit, workout session or notifications of its own; the phone's notifications already reach the watch. Logging, deleting and changing a walk, the daily limit, the reminders, "Your walking" and "How it works" stay on the phone.
   7. The watch says to open Walkies on the iPhone before the phone has ever sent anything, and when the last snapshot is from an earlier day (so it never guesses today's check-in).
   8. On a watch under 240 points tall (40 to 44mm) the stamps have no minutes under them, so Start and Stop stay in view. The check-in's second answer needs a scroll on those watches.
+  9. The complication shows what the watch app last showed, including taps the phone hasn't answered yet. It counts a running timer's minutes in the total, and shows the card as done at the same 90% the phone does. It uses the look's colours (gold once the card is full); a face that tints complications keeps the shapes. With no card it says to open Walkies on the iPhone, or "Check in" when the phone is asking. It redraws each minute while a timer runs (for up to an hour at a time) and at midnight.
   9. Level and streak sit below the button, reached by scrolling.
 - **Two themes, chosen per phone.** Each phone picks its look from the palette button beside the + button on the Today screen, and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.
 

@@ -63,7 +63,17 @@ targets:
       - Walkies/Shapes.swift
       - Walkies/StampViews.swift
       - Walkies/WatchSync.swift
+      - Walkies/WatchGlance.swift
       - Walkies/Fonts/MochiyPopOne-Regular.ttf
+      # The complication's faces, for the debug gallery (`-demo faces`).
+      - WalkiesWatchWidgets/ComplicationViews.swift
+    # The complication is embedded in the watch app's PlugIns.
+    dependencies:
+      - target: WalkiesWatchWidgets
+    entitlements:
+      path: WalkiesWatch/WalkiesWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.eddieland.walkies]
     info:
       path: WalkiesWatch/Info.plist
       properties:
@@ -77,6 +87,38 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eddieland.walkies.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
+  # The watch-face complication. It reads the snapshot the watch app last showed from the App Group.
+  WalkiesWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - WalkiesWatchWidgets
+      - Walkies/Models.swift
+      - Walkies/Plan.swift
+      - Walkies/Progression.swift
+      - Walkies/Theme.swift
+      - Walkies/WatchSync.swift
+      - Walkies/WatchGlance.swift
+      - Walkies/Fonts/MochiyPopOne-Regular.ttf
+    entitlements:
+      path: WalkiesWatchWidgets/WalkiesWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.eddieland.walkies]
+    info:
+      path: WalkiesWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Walkies
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [MochiyPopOne-Regular.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eddieland.walkies.watchkitapp.complication
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
 
@@ -105,5 +147,6 @@ schemes:
     build:
       targets:
         WalkiesWatch: all
+        WalkiesWatchWidgets: all
     run:
       config: Debug

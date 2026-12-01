@@ -264,13 +264,13 @@ enum HowItWorks {
         let percent = Int((Progression.targetTolerance * 100).rounded())
         return [
             Line(title: "Stamps",
-                 text: "A walk earns its stamp at \(percent)% of its length. The card is complete at \(percent)% of the day's minutes."),
+                 text: "Every minute counts, in as many walks as you like: short walks add up to a stamp, and a long one can fill two. A stamp is full at \(percent)% of its minutes, and the card is complete at \(percent)% of the day's."),
             Line(title: "Mornings",
                  text: "One question each morning. Feeling fine after a complete card moves you up a day. Still sore, an unfinished card or a skipped day repeats it."),
             Line(title: "Fixing a walk",
-                 text: "Tap a stamp to delete that walk. Hold Stop to discard the walk you're timing. The + button adds one you didn't time."),
+                 text: "Tap a stamp to delete a walk in it. Hold Stop to discard the walk you're timing. The + button adds one you didn't time."),
             Line(title: "XP and levels",
-                 text: "\(Progression.xpPerMinute) XP for each minute walked, \(Progression.fullBoutBonus) more for a full walk and \(Progression.dailyTargetBonus) for a complete card. Every \(Progression.xpPerLevel) XP is a new level."),
+                 text: "\(Progression.xpPerMinute) XP for each minute walked, \(Progression.fullBoutBonus) more for each full stamp and \(Progression.dailyTargetBonus) for a complete card. Every \(Progression.xpPerLevel) XP is a new level."),
             Line(title: "Streak",
                  text: "Days in a row with a complete card. An unfinished today doesn't break it."),
             Line(title: "Day reminders",

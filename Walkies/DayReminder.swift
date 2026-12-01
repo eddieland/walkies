@@ -114,15 +114,19 @@ enum DayReminder {
             let timerRunsThisDay = input.activeBoutStart.map { calendar.startOfDay(for: $0) == day } ?? false
             guard offset <= lastNudgeOffset, record?.targetMet != true, !timerRunsThisDay else { continue }
 
-            // One warning a day: its time counts only the walks that ended at or before it, so a
-            // walk taken because of the warning does not bring a second one.
+            // One warning a day: its time counts only the minutes walked up to it, so a walk taken
+            // because of the warning does not bring a second one. Minutes count the same whether
+            // they came in one walk or several, including the part of a walk still going at that time.
+            // Each pass can only move the time later, so this settles.
             let walks = (record?.bouts ?? []).sorted { $0.end < $1.end }
             var walked = 0.0
             var lastStart = target.lastStart(walked: 0, finishByHour: finishByHour)
-            for walk in walks {
-                guard let fire = time(lastStart - headsUpMinutes), walk.end <= fire else { break }
-                walked += walk.minutes
-                lastStart = target.lastStart(walked: Int(walked), finishByHour: finishByHour)
+            while let fire = time(lastStart - headsUpMinutes) {
+                let upToFire = Bout.coveredMinutes(walks, until: fire)
+                let later = target.lastStart(walked: Int(upToFire), finishByHour: finishByHour)
+                walked = upToFire
+                guard later > lastStart else { break }
+                lastStart = later
             }
             let warningMinute = lastStart - headsUpMinutes
             let finishBy = clock(finishByHour * 60)

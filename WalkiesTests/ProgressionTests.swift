@@ -486,6 +486,102 @@ final class ProgressionTests: XCTestCase {
         XCTAssertTrue(limitedDay.targetMet)
         XCTAssertEqual(Progression.xp(for: limitedDay), 3 * (40 + 25) + 100)
         XCTAssertFalse(plainDay.targetMet)
-        XCTAssertEqual(Progression.xp(for: plainDay), 3 * 40)
+        // Unlimited, the 60 minutes fill two of the three 30-minute stamps.
+        XCTAssertEqual(Progression.xp(for: plainDay), 3 * 40 + 2 * 25)
+    }
+
+    // MARK: - Small walks add up
+
+    /// Walks of these lengths in minutes, one after another with a gap between, starting at 07:00.
+    private func split(_ lengths: [Double], planDay: Int, limit: Int? = nil) -> DayRecord {
+        var start = day(0).addingTimeInterval(7 * 3600)
+        let bouts = lengths.map { length -> Bout in
+            defer { start = start.addingTimeInterval(length * 60 + 600) }
+            return Bout(start: start, end: start.addingTimeInterval(length * 60))
+        }
+        return DayRecord(date: day(0), planDay: planDay, bouts: bouts, limitMinutes: limit)
+    }
+
+    func testTheSameMinutesScoreTheSameHoweverTheyAreSplit() {
+        // Day 1 is 2 × 20, Day 2 is 3 × 20, Day 5 is 3 × 30, the cap is 4 × 60.
+        let cases: [(planDay: Int, splits: [[Double]])] = [
+            (1, [[40], [20, 20], [10, 10, 10, 10], [5, 15, 20], [30, 10]]),
+            (2, [[60], [30, 30], [20, 20, 20], [15, 15, 15, 15], [59.5, 0.5]]),
+            (5, [[60], [30, 30], [15, 15, 15, 15], [45, 10, 5]]),
+            (5, [[90], [45, 45], [30, 30, 30], [10, 10, 10, 10, 10, 10, 10, 10, 10]]),
+            (Plan.current.firstSteadyDay, [[240], [60, 60, 60, 60], [30, 30, 30, 30, 30, 30, 30, 30], [120, 120], [54, 54, 54, 78]]),
+            (Plan.current.firstSteadyDay, [[100], [50, 50], [25, 25, 25, 25], [99, 1]]),
+        ]
+        for (planDay, splits) in cases {
+            let scores = splits.map { Progression.xp(for: split($0, planDay: planDay)) }
+            XCTAssertEqual(Set(scores).count, 1, "Day \(planDay), \(splits): \(scores)")
+            let met = splits.map { split($0, planDay: planDay).targetMet }
+            XCTAssertEqual(Set(met).count, 1, "Day \(planDay), \(splits)")
+        }
+    }
+
+    func testFourQuarterHourWalksScoreLikeOneHour() {
+        // Day 2: 60 minutes = 120 XP, three full 20-minute stamps = 75, a complete card = 100.
+        XCTAssertEqual(Progression.xp(for: split([15, 15, 15, 15], planDay: 2)), 120 + 75 + 100)
+        XCTAssertEqual(Progression.xp(for: split([60], planDay: 2)), 120 + 75 + 100)
+    }
+
+    func testMinutesAreRoundedDownOnceForTheDayNotOncePerWalk() {
+        // Two walks of 9.95 minutes are 19.9 minutes: 19 whole minutes, not 9 + 9.
+        XCTAssertEqual(Progression.xp(for: split([9.95, 9.95], planDay: 1)), Progression.xp(for: split([19.9], planDay: 1)))
+        XCTAssertEqual(Progression.xp(for: split([9.95, 9.95], planDay: 1)), 19 * 2 + 25)
+    }
+
+    func testAStampIsFullAtNinetyPercentOfTheMinutesUpToItsEnd() {
+        let plan = Plan.plan(for: 5)   // 3 × 30
+        XCTAssertEqual(Progression.fullStamps(minutes: 0, plan: plan), 0)
+        XCTAssertEqual(Progression.fullStamps(minutes: 26.9, plan: plan), 0)
+        XCTAssertEqual(Progression.fullStamps(minutes: 27, plan: plan), 1)
+        XCTAssertEqual(Progression.fullStamps(minutes: 54, plan: plan), 2)
+        XCTAssertEqual(Progression.fullStamps(minutes: 81, plan: plan), 3)
+        // Past the day's total, every further walk's length is another stamp: the fourth ends at 120.
+        XCTAssertEqual(Progression.fullStamps(minutes: 108, plan: plan), 4)
+        XCTAssertEqual(Progression.fullStamps(minutes: 107.9, plan: plan), 3)
+    }
+
+    func testTheLastPlannedStampFillsJustAsTheCardDoes() {
+        for planDay in 1...(Plan.current.firstSteadyDay + 1) {
+            for limit in [nil, 20, 45, 60, 100, 180] as [Int?] {
+                let plan = Plan.plan(for: planDay, limit: limit)
+                XCTAssertEqual(Progression.stampEnd(plan.bouts, plan: plan), plan.totalMinutes, "Day \(planDay)")
+                let atTarget = Double(plan.totalMinutes) * Progression.targetTolerance
+                XCTAssertGreaterThanOrEqual(Progression.fullStamps(minutes: atTarget, plan: plan), plan.bouts, "Day \(planDay)")
+                XCTAssertLessThan(Progression.fullStamps(minutes: atTarget - 0.01, plan: plan), plan.bouts, "Day \(planDay)")
+            }
+        }
+    }
+
+    func testSummedXPIsNeverBelowTheOldPerWalkXP() {
+        // So no day already walked loses XP when the rule changes. The old rule: whole minutes and a
+        // bonus for each walk on its own.
+        let splits: [[Double]] = [[20, 20], [18, 18, 18], [54, 54, 54, 54, 54], [19.9, 19.9], [36, 4], [100], [7, 7, 7]]
+        for planDay in [1, 2, 5, 8, Plan.current.firstSteadyDay] {
+            for lengths in splits {
+                let record = split(lengths, planDay: planDay)
+                let full = Double(record.plan.boutMinutes) * Progression.targetTolerance
+                let old = record.bouts.reduce(0) { $0 + Int($1.minutes) * 2 + ($1.minutes >= full ? 25 : 0) }
+                    + (record.targetMet ? 100 : 0)
+                XCTAssertGreaterThanOrEqual(Progression.xp(for: record), old, "Day \(planDay), \(lengths)")
+            }
+        }
+    }
+
+    func testTimeTwoWalksShareCountsOnce() {
+        let start = day(0).addingTimeInterval(9 * 3600)
+        let timed = Bout(start: start, end: start.addingTimeInterval(30 * 60))
+        let loggedOver = Bout(start: start, end: start.addingTimeInterval(30 * 60))
+        let overlapping = Bout(start: start.addingTimeInterval(20 * 60), end: start.addingTimeInterval(40 * 60))
+        let inside = Bout(start: start.addingTimeInterval(5 * 60), end: start.addingTimeInterval(10 * 60))
+        XCTAssertEqual(DayRecord(date: day(0), planDay: 2, bouts: [timed, loggedOver]).minutes, 30, accuracy: 0.001)
+        XCTAssertEqual(DayRecord(date: day(0), planDay: 2, bouts: [overlapping, timed]).minutes, 40, accuracy: 0.001)
+        XCTAssertEqual(DayRecord(date: day(0), planDay: 2, bouts: [timed, inside]).minutes, 30, accuracy: 0.001)
+        XCTAssertEqual(Bout.coveredMinutes([timed, overlapping], until: start.addingTimeInterval(25 * 60)), 25, accuracy: 0.001)
+        // A walk logged over a timed one completes nothing: Day 2's 60 minutes are not met by 30 walked.
+        XCTAssertFalse(DayRecord(date: day(0), planDay: 2, bouts: [timed, loggedOver]).targetMet)
     }
 }

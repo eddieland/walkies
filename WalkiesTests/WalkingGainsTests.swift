@@ -16,9 +16,12 @@ final class WalkingGainsTests: XCTestCase {
     }
 
     private func record(_ day: Int, minutes: [Double] = [30]) -> DayRecord {
-        let start = at(day).addingTimeInterval(9 * 3600)
-        return DayRecord(date: at(day), planDay: 1,
-                         bouts: minutes.map { Bout(start: start, end: start.addingTimeInterval($0 * 60)) })
+        // One after another with a minute between, so no two walks share time.
+        var start = at(day).addingTimeInterval(9 * 3600)
+        return DayRecord(date: at(day), planDay: 1, bouts: minutes.map { length in
+            defer { start = start.addingTimeInterval((length + 1) * 60) }
+            return Bout(start: start, end: start.addingTimeInterval(length * 60))
+        })
     }
 
     /// Steps for a run of days: `steps(-28..<0, 4_000)`.

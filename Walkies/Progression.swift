@@ -58,13 +58,44 @@ enum Progression {
         max(timerReviewFloorMinutes, Double(plannedWalkMinutes) * 2)
     }
 
-    static func xp(for day: DayRecord) -> Int {
-        let fullBout = Double(day.plan.boutMinutes) * targetTolerance
-        var xp = 0
-        for bout in day.bouts {
-            xp += Int(bout.minutes) * xpPerMinute
-            if bout.minutes >= fullBout { xp += fullBoutBonus }
+    // MARK: Stamps
+    //
+    // Small walks add up to bigger ones: the stamps are the planned walks, filled in order from the
+    // day's minutes however they were walked. Four 15-minute walks fill a 60-minute stamp just as
+    // one 60-minute walk does, and one 120-minute walk fills two. Nothing here looks at single walks.
+
+    /// Where stamp `index` (from 1) ends, in minutes from the start of the day. The planned stamps
+    /// are one walk long each, the last ending at the day's total. Stamps past the plan, for minutes
+    /// beyond the total, are one walk long each too.
+    static func stampEnd(_ index: Int, plan: DayPlan) -> Int {
+        guard index > 0 else { return 0 }
+        let walk = max(plan.boutMinutes, 1)
+        if index <= plan.bouts { return min(index * walk, plan.totalMinutes) }
+        return plan.totalMinutes + (index - plan.bouts) * walk
+    }
+
+    /// Stamps full at these minutes. A stamp is full at 90% of the minutes up to its end, so the last
+    /// planned stamp fills just as the card does.
+    static func fullStamps(minutes: Double, plan: DayPlan) -> Int {
+        var count = 0
+        // Stamps past the plan each end a whole walk later, so this always stops.
+        while minutes >= Double(stampEnd(count + 1, plan: plan)) * targetTolerance {
+            count += 1
         }
+        return count
+    }
+
+    /// The first stamp not yet full at these minutes, from 1.
+    static func stampBeingFilled(minutes: Double, plan: DayPlan) -> Int {
+        fullStamps(minutes: minutes, plan: plan) + 1
+    }
+
+    /// XP for a day: per minute of the day's total, rounded down once, plus a bonus per full stamp and
+    /// one for a complete card. Depends only on the day's minutes, never on how they were split.
+    static func xp(for day: DayRecord) -> Int {
+        let minutes = day.minutes
+        var xp = Int(minutes) * xpPerMinute
+        xp += fullStamps(minutes: minutes, plan: day.plan) * fullBoutBonus
         if day.targetMet { xp += dailyTargetBonus }
         return xp
     }

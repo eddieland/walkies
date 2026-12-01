@@ -38,6 +38,23 @@ final class WalkReminderTests: XCTestCase {
         XCTAssertTrue(forgotten.isEmpty)
     }
 
+    func testAWalkOnlyMakesUpWhatTheStampStillNeeds() {
+        // 20 minutes already in a 30-minute stamp: the reminder comes after 10 more.
+        let stamp = WalkReminder.Stamp(length: 30, carried: 20)
+        let reminders = WalkReminder.reminders(start: start, plannedWalkMinutes: 30, filling: stamp, now: start)
+        XCTAssertEqual(minutesAfterStart(reminders), [10, Progression.timerReviewFloorMinutes])
+        XCTAssertEqual(reminders.first?.title, "That fills your stamp.")
+        XCTAssertEqual(reminders.first?.body, "With the 20 minutes from earlier, that's 30. Stop the walk when you're done.")
+    }
+
+    func testAnEmptyStampRemindsAtItsOwnLength() {
+        // The last stamp of a day that doesn't divide evenly is shorter than the others.
+        let reminders = WalkReminder.reminders(start: start, plannedWalkMinutes: 49,
+                                               filling: WalkReminder.Stamp(length: 48, carried: 0), now: start)
+        XCTAssertEqual(minutesAfterStart(reminders).first, 48)
+        XCTAssertEqual(reminders.first?.title, "That's your 48 minutes.")
+    }
+
     func testOneMinuteIsSingular() {
         let reminders = WalkReminder.reminders(start: start, plannedWalkMinutes: 1, now: start)
         XCTAssertEqual(reminders.first?.title, "That's your 1 minute.")

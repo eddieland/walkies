@@ -88,8 +88,10 @@ struct TodayView: View {
             guard DemoMode.scenario == nil else { return }
             syncWalkReminders(start: start)
         }
-        // The planned walk can change under a running timer (a new limit, a changed check-in answer).
-        .onChange(of: store.state.activeBoutStart.map { store.plannedBoutMinutes(on: $0) }) {
+        // The planned walk can change under a running timer (a new limit, a changed check-in answer),
+        // and so can the stamp it is filling (an earlier walk logged or deleted).
+        .onChange(of: store.state.activeBoutStart.map { TimedStamp(planned: store.plannedBoutMinutes(on: $0),
+                                                                  stamp: store.stampBeingFilled(by: $0)) }) {
             guard DemoMode.scenario == nil else { return }
             syncWalkReminders(start: store.state.activeBoutStart)
         }
@@ -114,7 +116,14 @@ struct TodayView: View {
     }
 
     private func syncWalkReminders(start: Date?) {
-        WalkReminder.sync(start: start, plannedWalkMinutes: start.map { store.plannedBoutMinutes(on: $0) } ?? 0)
+        WalkReminder.sync(start: start, plannedWalkMinutes: start.map { store.plannedBoutMinutes(on: $0) } ?? 0,
+                          filling: start.flatMap { store.stampBeingFilled(by: $0) })
+    }
+
+    /// What the walk reminders for a running timer depend on, so a change to either resets them.
+    private struct TimedStamp: Equatable {
+        let planned: Int
+        let stamp: WalkReminder.Stamp?
     }
 
     /// Starts the timer first, so the walk never waits on the permission question. iOS asks once;
@@ -575,11 +584,14 @@ struct StampCardView: View {
 
             LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(slots) { slot in
-                    if let bout = slot.bout {
+                    if !slot.bouts.isEmpty {
+                        // A stamp can hold several short walks, and a long walk can span two stamps.
                         Menu {
-                            Section(bout.start.formatted(date: .omitted, time: .shortened)) {
-                                Button("Delete walk", systemImage: "trash", role: .destructive) {
-                                    onDelete(bout.id)
+                            ForEach(slot.bouts) { bout in
+                                Section("\(bout.start.formatted(date: .omitted, time: .shortened)) · \(Int(bout.minutes)) min") {
+                                    Button("Delete walk", systemImage: "trash", role: .destructive) {
+                                        onDelete(bout.id)
+                                    }
                                 }
                             }
                         } label: {
@@ -803,8 +815,11 @@ struct StampView: View {
         let walk = "Walk \(slot.id + 1)"
         switch slot.state {
         case .stamped(let minutes, let full):
-            let time = slot.bout.map { " at " + $0.start.formatted(date: .omitted, time: .shortened) } ?? ""
-            return full ? "\(walk)\(time), \(minutes) minutes, stamped" : "\(walk)\(time), \(minutes) minutes, short of a full walk"
+            let from = slot.bouts.count == 1
+                ? " from the walk at " + slot.bouts[0].start.formatted(date: .omitted, time: .shortened)
+                : slot.bouts.count > 1 ? " from \(slot.bouts.count) walks" : ""
+            return full ? "\(walk), \(minutes) minutes\(from), stamped"
+                : "\(walk), \(minutes) of \(slot.length) minutes\(from), not full yet"
         case .walking: return "\(walk), in progress"
         case .next: return "\(walk), up next"
         case .empty: return "\(walk), not started"

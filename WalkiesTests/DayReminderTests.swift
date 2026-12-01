@@ -240,9 +240,27 @@ final class DayReminderTests: XCTestCase {
         XCTAssertNil(found([day], now: at(0, 19, 16))["day.lowTime.0"])
     }
 
-    func testAWalkTimedThroughTheWarningTimeBringsNoWarning() {
-        let day = record(0, planDay: 5, [walk(0, 18, 35, minutes: 30)])
-        XCTAssertNil(found([day], now: at(0, 19, 6))["day.lowTime.0"])
+    func testAWalkTimedThroughTheWarningTimeCountsLikeTheSameMinutesInTwoWalks() {
+        // Day 5 is 90 minutes. Walking 18:35 to 19:05 leaves an hour, and the last start for it is
+        // 19:50, so the warning is at 19:20, whether the half hour came in one walk or two.
+        let one = record(0, planDay: 5, [walk(0, 18, 35, minutes: 30)])
+        let two = record(0, planDay: 5, [walk(0, 18, 35, minutes: 10), walk(0, 18, 45, minutes: 20)])
+        let warning = found([one], now: at(0, 19, 6))["day.lowTime.0"]
+        XCTAssertEqual(warning?.fireDate, at(0, 19, 20))
+        XCTAssertEqual(warning?.title, "1 hour left on today's card.")
+        XCTAssertEqual(found([two], now: at(0, 19, 6))["day.lowTime.0"], warning)
+    }
+
+    func testALongWalkThroughTheWarningStillLeavesOneWhenMinutesRemain() {
+        // At the cap (4 hours) the first warning is at 16:00. One walk from 15:20 to 16:20 leaves
+        // 3 hours; it must not cancel the warning when two walks of the same minutes would not.
+        let cap = Plan.current.firstSteadyDay
+        let one = record(0, planDay: cap, [walk(0, 15, 20, minutes: 60)])
+        let two = record(0, planDay: cap, [walk(0, 15, 20, minutes: 30), walk(0, 15, 50, minutes: 30)])
+        let warning = found([one], now: at(0, 16, 21))["day.lowTime.0"]
+        XCTAssertNotNil(warning)
+        XCTAssertEqual(warning?.title, "3 hours left on today's card.")
+        XCTAssertEqual(found([two], now: at(0, 16, 21))["day.lowTime.0"], warning)
     }
 
     func testFinishByMovesTheWarning() throws {

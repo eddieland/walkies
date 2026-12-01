@@ -426,6 +426,39 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.totalXP, 40 + 25)
     }
 
+    // MARK: - Small walks add up
+
+    func testAWalkLoggedOverATimedOneCountsOnce() {
+        let store = storeWithFirstDay(minutes: 0)   // Day 1: 2 × 20
+        store.startBout(now: noon(0))
+        store.stopBout(now: noon(0).addingTimeInterval(20 * 60))
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(20 * 60))
+        XCTAssertEqual(record(store, 0)?.minutes ?? 0, 20, accuracy: 0.001)
+        XCTAssertEqual(record(store, 0)?.targetMet, false)
+        XCTAssertEqual(store.totalXP, 40 + 25)
+    }
+
+    func testMinutesTodayCountTimeTheRunningWalkSharesOnce() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(20 * 60))
+        store.startBout(now: noon(0).addingTimeInterval(10 * 60))
+        XCTAssertEqual(store.minutesToday(now: noon(0).addingTimeInterval(30 * 60)), 30, accuracy: 0.001)
+    }
+
+    func testATimedWalkIsRemindedOfWhatItsStampStillNeeds() throws {
+        let store = storeWithFirstDay(minutes: 12)   // Day 1: 2 × 20, 12 walked by noon
+        XCTAssertEqual(store.stampBeingFilled(by: noon(0).addingTimeInterval(3600)),
+                       WalkReminder.Stamp(length: 20, carried: 12))
+        store.logBout(minutes: 8, endingAt: noon(0).addingTimeInterval(1800))
+        // 20 walked fill the first stamp, so the next walk starts the second.
+        XCTAssertEqual(store.stampBeingFilled(by: noon(0).addingTimeInterval(3600)),
+                       WalkReminder.Stamp(length: 20, carried: 0))
+        // Walks after the timer started don't count toward what it has to make up.
+        XCTAssertEqual(store.stampBeingFilled(by: noon(0).addingTimeInterval(-3600)),
+                       WalkReminder.Stamp(length: 20, carried: 0))
+        XCTAssertNil(store.stampBeingFilled(by: noon(5)))
+    }
+
     // MARK: - Late walks
 
     func testLateWalkOnYesterdayAdvancesAnEmptyToday() {

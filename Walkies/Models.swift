@@ -6,6 +6,25 @@ struct Bout: Codable, Identifiable, Hashable {
     var end: Date
 
     var minutes: Double { max(0, end.timeIntervalSince(start) / 60) }
+
+    /// Minutes walked across these walks, with time that two walks share counted once, so a walk
+    /// logged by hand over a timed one adds nothing twice. Time after `until`, if given, is left out.
+    /// Every walked total in the app comes from here.
+    static func coveredMinutes(_ bouts: [Bout], until: Date? = nil) -> Double {
+        newMinutes(bouts, until: until).reduce(0) { $0 + $1.added }
+    }
+
+    /// The walks in start order, each with the minutes it adds to the ones before it. A walk lying
+    /// wholly inside earlier ones adds nothing. Time after `until`, if given, adds nothing.
+    static func newMinutes(_ bouts: [Bout], until: Date? = nil) -> [(bout: Bout, added: Double)] {
+        var reach = Date.distantPast
+        return bouts.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }.map { bout in
+            let end = until.map { min(bout.end, $0) } ?? bout.end
+            let from = max(bout.start, reach)
+            reach = max(reach, end)
+            return (bout, max(0, end.timeIntervalSince(from) / 60))
+        }
+    }
 }
 
 struct DayRecord: Codable, Identifiable, Hashable {
@@ -26,7 +45,8 @@ struct DayRecord: Codable, Identifiable, Hashable {
     var plan: DayPlan { Plan.plan(for: planDay, limit: limitMinutes) }
     /// True when this day's target was set by her limit, so the plan day stays put after it.
     var limitHolds: Bool { Plan.isHeld(day: planDay, limit: limitMinutes) }
-    var minutes: Double { bouts.reduce(0) { $0 + $1.minutes } }
+    /// The day's walked minutes. How they were split into walks makes no difference, and time two walks share counts once.
+    var minutes: Double { Bout.coveredMinutes(bouts) }
     var targetMet: Bool { minutes >= Double(plan.totalMinutes) * Progression.targetTolerance }
 }
 

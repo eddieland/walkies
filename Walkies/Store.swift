@@ -76,6 +76,18 @@ final class Store {
         return record?.plan.boutMinutes ?? Plan.plan(for: 1, limit: state.dailyLimitMinutes).boutMinutes
     }
 
+    /// The stamp a timer started at `start` is filling, on the day it will be filed under, with the
+    /// minutes the walks before it already put there. Nil when that day has no record yet.
+    func stampBeingFilled(by start: Date) -> WalkReminder.Stamp? {
+        let day = calendar.startOfDay(for: start)
+        guard let record = state.days.first(where: { $0.date == day }) else { return nil }
+        let before = Bout.coveredMinutes(record.bouts, until: start)
+        let index = Progression.stampBeingFilled(minutes: before, plan: record.plan)
+        let from = Progression.stampEnd(index - 1, plan: record.plan)
+        let to = Progression.stampEnd(index, plan: record.plan)
+        return WalkReminder.Stamp(length: to - from, carried: max(0, Int(before) - from))
+    }
+
     /// When a walk logged by hand may have ended: from the start of yesterday up to now.
     /// Anything older would land on a day that can no longer be looked at or corrected.
     func loggableRange(now: Date = .now) -> ClosedRange<Date> {
@@ -115,10 +127,11 @@ final class Store {
     /// Minutes today, including a bout that's running right now. A timer started on an earlier
     /// day is left out: its walk will be filed under the day it started.
     func minutesToday(now: Date = .now) -> Double {
-        let done = todayRecord(now: now)?.minutes ?? 0
-        guard let start = state.activeBoutStart,
-              calendar.startOfDay(for: start) == calendar.startOfDay(for: now) else { return done }
-        return done + max(0, now.timeIntervalSince(start) / 60)
+        let walks = todayRecord(now: now)?.bouts ?? []
+        guard let start = state.activeBoutStart, start < now,
+              calendar.startOfDay(for: start) == calendar.startOfDay(for: now) else { return Bout.coveredMinutes(walks) }
+        // Time the running walk shares with a recorded one counts once, as it will when it is stopped.
+        return Bout.coveredMinutes(walks + [Bout(start: start, end: now)])
     }
 
     var totalXP: Int { Progression.totalXP(state.days) }
@@ -566,7 +579,7 @@ extension Store {
         let walked: [Int]
         switch scenario {
         case "fresh", "overrun", "timer", "repeat", "first": walked = []
-        // The target met in fewer walks than planned, so the card shows only its stamps.
+        // The target met in fewer walks than planned: two long walks fill all three stamps.
         case "done-early": walked = [45, 45]
         case "walking": walked = [30]
         case "limit": walked = [20, 13]

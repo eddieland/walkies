@@ -250,6 +250,7 @@ struct TodayView: View {
                 .layoutPriority(-1)
                 .accessibilityHidden(true)
             }
+            lookButton
             Button {
                 showingLog = true
             } label: {
@@ -258,6 +259,23 @@ struct TodayView: View {
             .accessibilityLabel("Log a walk")
         }
         .padding(.top, 8)
+    }
+
+    /// The look has its own button, always in view, so nobody has to find it inside another menu.
+    private var lookButton: some View {
+        Menu {
+            Picker("Look", selection: lookBinding) {
+                ForEach(Look.allCases) { look in
+                    Text(look.title).tag(look)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            RoundGlyph(systemName: "paintpalette.fill")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Look")
+        .accessibilityValue(store.look.title)
     }
 
     private func planSummary(_ today: DayRecord) -> some View {
@@ -279,12 +297,6 @@ struct TodayView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                Picker("Look", selection: lookBinding) {
-                    ForEach(Look.allCases) { look in
-                        Text(look.title).tag(look)
-                    }
-                }
-                .pickerStyle(.menu)
                 Section {
                     Button("How it works", systemImage: "questionmark.circle") { showingHow = true }
                 }
@@ -296,8 +308,8 @@ struct TodayView: View {
                     .padding(.vertical, -7)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(checkedIn ? "Changes this morning's answer, your daily limit or the look, and says how Walkies works"
-                               : "Sets your daily limit or the look, and says how Walkies works")
+            .accessibilityHint(checkedIn ? "Changes this morning's answer or your daily limit, and says how Walkies works"
+                               : "Sets your daily limit, and says how Walkies works")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -314,7 +326,7 @@ struct TodayView: View {
                 set: { limit in withAnimation(motion) { store.setDailyLimit(limit) } })
     }
 
-    /// The look this phone uses, set from the plan pill's menu.
+    /// The look this phone uses, set from the palette button in the header.
     private var lookBinding: Binding<Look> {
         Binding(get: { store.look }, set: { store.setLook($0) })
     }

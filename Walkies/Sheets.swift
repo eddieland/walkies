@@ -271,7 +271,7 @@ enum HowItWorks {
             Line(title: "Streak",
                  text: "Days in a row with a complete card. An unfinished today doesn't break it."),
             Line(title: "Changing things",
-                 text: "Tap the plan line under the Today title to change this morning's answer, set a daily limit or pick a look."),
+                 text: "Tap the plan line under the Today title to change this morning's answer or set a daily limit."),
         ]
     }
 

@@ -45,7 +45,7 @@ Built today:
 - Today's steps read from HealthKit.
 - Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
 - The stamp-card look on the Today screen and the sheets, in light and dark, with an app icon and launch colour.
-- Two themes, Pink gingham and Teal ink, chosen on each phone from the plan pill. Each has its own Home Screen icon.
+- Two themes, Pink gingham and Teal ink, chosen on each phone from the palette button at the top of the Today screen. Each has its own Home Screen icon.
 - A "How it works" sheet, opened from the plan pill, with the rules in short and XP toward the next level.
 - A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.
 - Saved days follow the calendar date when the phone changes time zone.
@@ -69,7 +69,7 @@ Decided:
 - **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
-- **Two themes, chosen per phone.** Each phone picks its look from the plan pill's menu ("Look"), and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.
+- **Two themes, chosen per phone.** Each phone picks its look from the palette button beside the + button on the Today screen, and the choice is saved with that phone's data. "Pink gingham" is the girly-pop theme and stays the default. "Teal ink" is the second theme, for Eddie: the same stamp card in deep teal, bone and rust, with a serif display face, no bounce and no bows, hearts or loose sparkles, and its own Home Screen icon. Its look is a first proposal chosen without references from Eddie, so it is open to revision once he says what he likes.
 
 ## Brand Commitments
 

@@ -48,6 +48,7 @@ Built today:
 - The stamp-card look on the Today screen and the sheets, in light and dark, with an app icon and launch colour.
 - Two themes, Pink gingham and Teal ink, chosen on each phone from the palette button at the top of the Today screen. Each has its own Home Screen icon.
 - A "How it works" sheet, opened from the plan pill, with the rules in short and XP toward the next level.
+- A "Your walking" sheet, opened from the Steps tile or the plan pill: the minutes walked with Walkies, Health's typical daily steps before the first Walkies day beside the days since, and up to three short, sourced statements about what walking more is linked to.
 - A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.
 - Saved days follow the calendar date when the phone changes time zone.
 
@@ -90,6 +91,17 @@ Decided:
   20. Minutes left count to the full target, matching the numeral on the card, although the card fills at 90%.
   21. Turning day reminders off leaves the two walk-timer reminders on.
   22. A total that is a whole number of hours is said in hours in the morning line and the warning ("4 hours in all", "to fit 2 hours in"). The nudge keeps both figures in minutes ("60 of 120 minutes walked").
+- **Your walking sheet (defaults taken by the build, open to revision).** Nobody was asked how the benefits of walking should be shown. The build took these so the work could go on; the rule, its numbers and the sentences are in `Walkies/WalkingGains.swift`.
+  1. The sheet is called "Your walking". It is opened from the Steps tile, which is now always a button, and from "Your walking" in the plan pill's menu, above "How it works". Nothing was added to the Today screen.
+  2. Steps are compared over two windows: the 28 days before the first Walkies day, and the days since it, at most the latest 28 (then the bar reads "Last 4 weeks").
+  3. The figure for a window is the median day, so one long hike or one day in bed does not move it, rounded to the nearest 100. Days with no steps are left out, never counted as zero.
+  4. A window needs 7 counted days. With fewer since the start the sheet says the comparison settles after a week; with fewer before it says Health has too little to compare with.
+  5. A change smaller than 500 steps, or than 10% of the before figure, reads as "about the same".
+  6. Today is never counted, because it is not over.
+  7. Nothing is stored. Health is read each time the sheet opens, and the saved file is unchanged.
+  8. "What it's good for" shows at most three statements: one about steps when the steps earn it (a gain of 1,000 or more, a smaller gain, or a typical day of 7,000 or more), one about minutes (150 or more in the last seven days, or fewer), and the rest from a pool of four that starts one place later each week. There are none before the first walk.
+  9. Every statement names its source, says what studies of many people found, and promises nothing about her. None mentions calories or weight.
+  10. Steps defer to minutes: when steps are flat or down the sheet says so plainly, with no warning colour, and points to the minutes walked, because steps run low at a treadmill desk.
 - **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
@@ -104,7 +116,7 @@ Decided:
 
 - Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`. Walk reminders: `Walkies/WalkReminder.swift`. Day reminders: `Walkies/DayReminder.swift`.
 - Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`, with per-screen briefs in `.impeccable/surfaces/`.
-- Unit tests for the rules, the plan, the stamp card, the store, walk detection, walk reminders and day reminders in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). One has no scenario: the check-in at a daily limit.
+- Unit tests for the rules, the plan, the stamp card, the store, walk detection, the Your walking sheet's rule, walk reminders and day reminders in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). One has no scenario: the check-in at a daily limit.
 - Not yet tried on a real phone by either user.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 

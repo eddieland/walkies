@@ -5,7 +5,7 @@ primary_target: "Walkies/Sheets.swift"
 related_targets: []
 ---
 
-# Sheets: morning check-in, log a walk and How it works
+# Sheets: morning check-in, log a walk, How it works and Your walking
 
 Scope: the sheets in `Walkies/Sheets.swift` (the check-in, log a walk, and How it works, which was added later and is Read mode), and the line shown on Today behind the check-in. Visitor mode: Operate. Status: written on 2026-11-30 from the agreed MVP plan. Eddie asked not to be interviewed for this pass, so the open choices below were taken by judgement and are listed under "Unresolved decisions".
 
@@ -52,12 +52,25 @@ Opened from the bottom of the plan pill's menu. Visitor mode: Read. It is a shor
 
 At accessibility text sizes the stamp and the row pictures go, the text takes the full width and the sheet scrolls. At the default size the seven rows are a little taller than one iPhone 18 Pro Max screen, so the last row, Changing things, is reached by scrolling.
 
+## Your walking
+Opened from the Steps tile on Today and from "Your walking" in the plan pill's menu, above "How it works". Visitor mode: Read. It says what the walking has added up to and what walking more is linked to. It is never shown unasked, and it stores nothing: Health is read each time it opens. The rule, the numbers and every sentence are in `Walkies/WalkingGains.swift`.
+1. Ribbon "Your walking" and the close button. Full height, like How it works.
+2. One card. At the top: a yellow scalloped stamp with shoe prints, the minutes walked as a display numeral with "minutes" beside it, and under it in the quieter colour "20 hours 40 minutes, on 18 days, since 12 November." Under an hour the line starts at the days ("On 1 day, since 12 November."), since the numeral has already said the minutes. Before the first walk: "0 minutes" and "Your first walk starts this page." Yellow is allowed because the minutes are progress.
+3. Dotted line, then "Steps a day" in the display font. Two bars built like the level bar, scaled to the larger figure: "Before Walkies" in the quieter colour and "Since you started" in the accent ("Last 4 weeks" once there are more than 28 days; "So far (3 days)" in the first week). Each has its figure at the right. Then one bold sentence for the state, and a footnote in the quieter colour whenever a bar shows. Fewer steps gets no warning colour and no celebration; the sentence points to the minutes. With no steps at all there are no bars, and the sentence says where to turn Health access on. While Health is being read: "Reading Health…".
+4. Dotted line, then "What it's good for": up to three rows in the How it works row style (a stamp picture, a bold title, the sentence) with the source under each as a smaller line in the quieter colour. Then a dotted line and the closing line, small and quiet: "From studies of many people. Linked with walking more, not a promise about you, and not medical advice." Before the first walk this whole part, closing line included, is left out.
+5. The benefit sentences were checked against their sources. Do not reword them, and do not add claims, calories or weight.
+
+At accessibility text sizes the stamp and the row pictures go and each bar's figure sits under its label. At the default size the sheet scrolls once the benefits show.
+
+VoiceOver: the minutes block is one element; the bars, the sentence and the footnote are one element that reads both figures; the two headings are headers; each benefit is one element.
+
 ## Behind the check-in
 Today shows its ribbon and one line on the gingham: "Answer one question to set today's target." On the full plan the answer no longer sets the target, so the line reads "Answer one question to start today's card." No system symbol, no second sunrise. The line shows only when a check-in is due: on the very first launch there is no question, so for the moment before Day 1 appears the screen shows the ribbon alone.
 
 ## States to check
 - Check-in and log in light, Dark Mode and a large text size.
 - How it works (`-demo how`) in both themes, light, Dark Mode and an accessibility text size.
+- Your walking in both themes: steps up (`-demo gains`, also in Dark Mode and at an accessibility text size), up a little (`gains-small`), about the same (`gains-flat`), down (`gains-down`), the first week (`gains-soon`), the first day (`gains-first`), no steps from before (`gains-nohistory`) and no steps at all (`gains-none`).
 - The largest accessibility text size: the title row and the minutes control stop growing at the second accessibility size, and the day and time controls stack.
 - Log with a suggestion (starts from its minutes and time), and timer mode.
 - 1 minute (minus disabled), the top of the range (plus disabled), and "1 minute" singular.
@@ -73,4 +86,5 @@ Today shows its ribbon and one line on the gingham: "Answer one question to set 
 - A walk can be logged for today or yesterday only.
 - The close button on timer mode keeps the timer running. Discard has no second confirmation.
 - How it works: the seven rows and their wording were chosen without Eddie; it has no first-launch showing.
+- Your walking: its name, both ways in, the sizes of the type and the bar colours were chosen without Eddie. The product choices are listed in `PRODUCT.md` under "Your walking sheet".
 - The stamp in the check-in's corner is decoration; if it reads as a button on a phone, replace it with sparkles.

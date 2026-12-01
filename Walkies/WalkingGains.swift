@@ -1,8 +1,8 @@
 import Foundation
 
 /// What the "Your walking" sheet says: the minutes walked with Walkies, Health's daily steps
-/// before the first Walkies day beside the days since, and a few sourced statements about what
-/// walking more is linked to. A pure rule: no I/O and no UI. Its numbers live here and nowhere else.
+/// before the first Walkies day beside the days since, and rows built from her own figures, each
+/// with what that amount is linked to and its source. A pure rule: no I/O and no UI. Its numbers live here and nowhere else.
 enum WalkingGains {
     /// The longest either window runs, in calendar days.
     static let windowDays = 28
@@ -13,13 +13,23 @@ enum WalkingGains {
     /// A change smaller than this, or than `flatFraction` of the before figure, is "about the same".
     static let flatSteps = 500
     static let flatFraction = 0.1
-    /// A gain of at least this many steps a day gets the "More steps" statement.
+    /// A step gain of at least this many a day gets the 1,000-step row, and at least `smallGain` the 500-step one.
     static let largeGain = 1_000
-    /// A typical day at or above this gets the "Around 7,000 a day" statement when steps are not up.
-    static let steadyLevel = 7_000
-    /// Minutes in the last seven days at which the minutes statement changes.
-    static let weeklyMinutes = 150
-    static let mostBenefits = 3
+    static let smallGain = 500
+    /// A typical day at or above this gets the 7,000 row; crossing `lowerLevel` from below gets the 5,000 one.
+    static let upperLevel = 7_000
+    static let lowerLevel = 5_000
+    /// All walked minutes at which the time-walked row shows.
+    static let leastMinutes = 60
+    /// Days with a walk among the last seven at which the regular-days row shows.
+    static let regularDays = 3
+    /// Walks at which the breaking-up-sitting row shows.
+    static let leastWalks = 5
+    /// Whole weeks since the start, and days with a walk among the last 28, for the fitness row.
+    static let fitnessWeeks = 4
+    static let fitnessDays = 12
+    /// Days from the start before this week can be set beside the first: two weeks that don't overlap.
+    static let weekLineDays = 14
 
     struct Input: Equatable {
         var days: [DayRecord]
@@ -43,9 +53,10 @@ enum WalkingGains {
         case down(before: Int, lately: Int)
     }
 
+    /// One row of "What it's good for": her own figure, what that amount is linked to, and where that comes from.
     struct Benefit: Identifiable, Equatable {
         let id: String
-        let title: String
+        let figure: String
         let text: String
         let source: String
     }
@@ -59,6 +70,10 @@ enum WalkingGains {
         var start: Date?
         /// Walked minutes in the seven calendar days ending today: the week strip's days.
         var weekMinutes: Int
+        /// Walked minutes in the seven calendar days starting on the first day.
+        var firstWeekMinutes = 0
+        /// Whole calendar days from the first day to today.
+        var daysSinceStart = 0
         /// True when there are more days since the start than the since window holds.
         var latelyIsCapped: Bool
         var steps: Steps
@@ -74,16 +89,25 @@ enum WalkingGains {
 
         let start = input.days.map(\.date).min().map { calendar.startOfDay(for: $0) }
         let weekStart = day(-6, from: today)
-        let weekMinutes = input.days
-            .filter { $0.date >= weekStart && $0.date < day(1, from: today) }
-            .reduce(0) { $0 + $1.minutes }
+        /// The days from `first` up to, not including, `end`.
+        func within(_ first: Date, _ end: Date) -> [DayRecord] {
+            input.days.filter { $0.date >= first && $0.date < end }
+        }
+        let tomorrow = day(1, from: today)
+        let weekMinutes = within(weekStart, tomorrow).reduce(0) { $0 + $1.minutes }
+        let firstWeekMinutes = start.map { within($0, day(7, from: $0)).reduce(0) { $0 + $1.minutes } } ?? 0
         let daysSinceStart = start.map { calendar.dateComponents([.day], from: $0, to: today).day ?? 0 } ?? 0
+        func daysWalked(last count: Int) -> Int {
+            within(day(1 - count, from: today), tomorrow).filter { !$0.bouts.isEmpty }.count
+        }
 
         var summary = Summary(
             totalMinutes: Int(input.days.reduce(0) { $0 + $1.minutes }),
             daysWalked: input.days.filter { !$0.bouts.isEmpty }.count,
             start: start,
             weekMinutes: Int(weekMinutes),
+            firstWeekMinutes: Int(firstWeekMinutes),
+            daysSinceStart: daysSinceStart,
             latelyIsCapped: daysSinceStart > windowDays,
             steps: .loading,
             benefits: []
@@ -121,8 +145,12 @@ enum WalkingGains {
             }
         }
 
-        summary.benefits = benefits(steps: summary.steps, weekMinutes: summary.weekMinutes,
-                                    hasWalked: summary.daysWalked > 0, weeksSinceStart: daysSinceStart / 7)
+        summary.benefits = benefits(steps: summary.steps, effort: Effort(
+            totalMinutes: summary.totalMinutes,
+            walks: input.days.reduce(0) { $0 + $1.bouts.count },
+            daysLast7: daysWalked(last: 7),
+            daysLast28: daysWalked(last: 28),
+            weeksSinceStart: daysSinceStart / 7))
         return summary
     }
 
@@ -139,65 +167,106 @@ enum WalkingGains {
 
     // MARK: - Benefits
 
-    /// Every sentence here was checked against its source. Change the words only with the source in hand.
-    static let moreSteps = Benefit(
-        id: "steps-1000", title: "More steps",
-        text: "Across large studies, people who take about 1,000 more steps a day than others have, on average, around a 15% lower risk of dying early. The link is strongest from a low start, and it doesn't multiply up.",
-        source: "Banach and others, European Journal of Preventive Cardiology, 2023")
-    static let smallGains = Benefit(
-        id: "steps-early", title: "Small gains count",
-        text: "The link between steps and health starts early. In pooled studies, people taking around 2,600 to 2,800 steps a day already had a slightly lower risk of early death and heart disease than those taking 2,000.",
-        source: "Stens and others, Journal of the American College of Cardiology, 2023")
-    static let sevenThousand = Benefit(
-        id: "steps-7000", title: "Around 7,000 a day",
-        text: "People who average around 7,000 steps a day, compared with around 2,000, have been found to have lower rates of early death, heart disease, type 2 diabetes, dementia and depressive symptoms.",
-        source: "Ding and others, The Lancet Public Health, 2025")
-    static let mood = Benefit(
-        id: "minutes-mood", title: "Mood",
-        text: "Even a modest amount of regular activity, well below the official guideline, is linked to a lower risk of depression. The biggest difference is between doing nothing and doing something.",
-        source: "Pearce and others, JAMA Psychiatry, 2022")
-    static let lessSitting = Benefit(
-        id: "minutes-sitting", title: "Less sitting",
-        text: "The World Health Organization says that swapping sitting time for movement of any intensity, including light movement, is good for health.",
-        source: "World Health Organization guidelines, 2020")
-    /// Taken in turn, a different starting place each week.
-    static let pool = [
-        Benefit(id: "pool-meals", title: "After meals",
-                text: "In short trials, breaking up sitting with a few minutes of easy walking lowered the rise in blood sugar after eating.",
-                source: "Buffey and others, Sports Medicine, 2022"),
-        Benefit(id: "pool-ideas", title: "Ideas",
-                text: "In a set of small experiments at Stanford, most people came up with more creative ideas while walking than while sitting, even on a treadmill indoors.",
-                source: "Oppezzo and Schwartz, Journal of Experimental Psychology: Learning, Memory, and Cognition, 2014"),
-        Benefit(id: "pool-sleep", title: "Sleep",
-                text: "People in a small walking study tended to report sleeping better on the days they moved more than usual.",
-                source: "Sullivan Bisson and others, Sleep Health, 2019"),
-        Benefit(id: "pool-pace", title: "Any pace",
-                text: "Total daily steps are the measure most consistently linked to living longer. Slower steps appear to count as well, though brisker ones may count for a little more.",
-                source: "Saint-Maurice and others, JAMA, 2020"),
-    ]
-    static let allBenefits = [moreSteps, smallGains, sevenThousand, mood, lessSitting] + pool
+    /// Her own counts, the ones the rows are built from.
+    struct Effort: Equatable {
+        /// All walked minutes, rounded down.
+        var totalMinutes = 0
+        /// Every walk, on every day.
+        var walks = 0
+        /// Days with a walk among the 7 calendar days ending today, and among the 28.
+        var daysLast7 = 0
+        var daysLast28 = 0
+        /// Whole weeks from the first day to today.
+        var weeksSinceStart = 0
+    }
 
-    /// At most three: one about steps when the steps earn it, one about minutes, then the pool.
-    /// None before the first walk.
-    static func benefits(steps: Steps, weekMinutes: Int, hasWalked: Bool, weeksSinceStart: Int) -> [Benefit] {
-        guard hasWalked else { return [] }
-        var chosen: [Benefit] = []
+    /// What each row says its amount is linked to. Every sentence here was checked against its
+    /// source. Change the words only with the source in hand.
+    static let banachSource = "Banach and others, European Journal of Preventive Cardiology, 2023"
+    static let largeGainText = "Across large studies, people who take about 1,000 more steps a day than others have around a 15% lower risk of dying early. The link is strongest from a low start and doesn't multiply up."
+    static let smallGainText = "Across large studies, people who take about 500 more steps a day than others have around a 7% lower risk of dying from heart disease."
+    static let dingSource = "Ding and others, The Lancet Public Health, 2025"
+    static let upperLevelText = "People who average around 7,000 steps a day, compared with around 2,000, have been found to have lower rates of early death, heart disease, type 2 diabetes, dementia and depressive symptoms."
+    static let lowerLevelText = "For early death, heart disease, dementia and falls, the link with steps is steepest on the way up to about 5,000 to 7,000 a day. Steps beyond that are still linked to lower risk, only more gently."
+    static let minutesText = "The World Health Organization says that swapping sitting time for movement of any intensity, including light movement, is good for health."
+    static let minutesSource = "World Health Organization guidelines, 2020"
+    static let regularText = "Even a modest amount of regular activity is linked to a lower risk of depression. The biggest difference is between doing nothing and doing something."
+    static let regularSource = "Pearce and others, JAMA Psychiatry, 2022"
+    static let walksText = "In short trials, breaking up sitting with a few minutes of easy walking lowered the rise in blood sugar after eating."
+    static let walksSource = "Buffey and others, Sports Medicine, 2022"
+    /// Murtagh EM, Nichols L, Mohammed MA, Holder R, Nevill AM, Murphy MH. Prev Med 2015;72:34-43.
+    /// PMID 25579505: walking for 4 weeks or more in inactive adults raised aerobic capacity by
+    /// 3.04 mL/kg/min (95% CI 2.48 to 3.60).
+    static let fitnessText = "In trials, people who were inactive before and took up walking for 4 weeks or more improved their aerobic fitness."
+    static let fitnessSource = "Murtagh and others, Preventive Medicine, 2015"
+
+    /// Every row her figures earn, in a fixed order: the step gain, where her steps sit now, time
+    /// walked, regular days, walks, weeks. At most six, and none before the first walk. A row
+    /// names only a figure she has reached.
+    static func benefits(steps: Steps, effort: Effort) -> [Benefit] {
+        guard effort.walks > 0 else { return [] }
+        var rows: [Benefit] = []
+
+        let before: Int?, lately: Int?
         switch steps {
-        case .up(let before, let lately):
-            chosen.append(lately - before >= largeGain ? moreSteps : smallGains)
-        case .flat(_, let lately), .down(_, let lately):
-            if lately >= steadyLevel { chosen.append(sevenThousand) }
-        case .noHistory(let lately):
-            if let lately, lately >= steadyLevel { chosen.append(sevenThousand) }
+        case .up(let was, let now), .flat(let was, let now), .down(let was, let now):
+            before = was; lately = now
+        case .noHistory(let now):
+            before = nil; lately = now
         case .loading, .noSteps, .tooSoon:
-            break
+            before = nil; lately = nil
         }
-        chosen.append(weekMinutes >= weeklyMinutes ? mood : lessSitting)
-        let first = max(0, weeksSinceStart) % pool.count
-        for offset in 0..<pool.count where chosen.count < mostBenefits {
-            chosen.append(pool[(first + offset) % pool.count])
+
+        if case .up(let was, let now) = steps, now - was >= smallGain {
+            let from = "Up from about \(number(was)) to about \(number(now)) on a typical day."
+            let large = now - was >= largeGain
+            rows.append(Benefit(id: large ? "steps-1000" : "steps-500",
+                                figure: "+\(number(now - was)) steps a day",
+                                text: "\(from) \(large ? largeGainText : smallGainText)",
+                                source: banachSource))
         }
-        return chosen
+
+        if let lately {
+            if lately >= upperLevel {
+                let crossed = before.map { $0 < upperLevel } ?? false
+                rows.append(Benefit(id: "steps-7000",
+                                    figure: crossed ? "Past \(number(upperLevel)) a day" : "About \(number(lately)) a day",
+                                    text: upperLevelText, source: dingSource))
+            } else if let before, before < lowerLevel, lately >= lowerLevel {
+                rows.append(Benefit(id: "steps-5000", figure: "Past \(number(lowerLevel)) a day",
+                                    text: lowerLevelText, source: dingSource))
+            }
+        }
+
+        if effort.totalMinutes >= leastMinutes {
+            let hours = effort.totalMinutes / 60
+            rows.append(Benefit(id: "minutes", figure: "\(hours == 1 ? "1 hour" : "\(number(hours)) hours") walked",
+                                text: minutesText, source: minutesSource))
+        }
+
+        if effort.daysLast7 >= regularDays {
+            let days = effort.daysLast7 >= 7 ? "all 7" : "\(effort.daysLast7)"
+            rows.append(Benefit(id: "days", figure: "Walked on \(days) of the last 7 days",
+                                text: regularText, source: regularSource))
+        }
+
+        if effort.walks >= leastWalks {
+            rows.append(Benefit(id: "walks", figure: "\(number(effort.walks)) walks",
+                                text: walksText, source: walksSource))
+        }
+
+        if effort.weeksSinceStart >= fitnessWeeks, effort.daysLast28 >= fitnessDays {
+            rows.append(Benefit(id: "weeks", figure: "\(number(effort.weeksSinceStart)) weeks of walking",
+                                text: fitnessText, source: fitnessSource))
+        }
+        return rows
+    }
+
+    /// "This week: 410 minutes, up from 290 in your first week." Only once the two weeks don't
+    /// overlap, and only when this week is the bigger. Never said as a fall.
+    static func weekLine(_ summary: Summary) -> String? {
+        guard summary.daysSinceStart >= weekLineDays, summary.weekMinutes > summary.firstWeekMinutes else { return nil }
+        return "This week: \(minutes(summary.weekMinutes)), up from \(number(summary.firstWeekMinutes)) in your first week."
     }
 
     // MARK: - Words

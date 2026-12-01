@@ -376,7 +376,7 @@ struct HowItWorksSheet: View {
 // MARK: - Your walking
 
 /// What the walking has added up to: the minutes, Health's steps before Walkies beside the days
-/// since, and what walking more is linked to. Reading only. The words and figures come from
+/// since, and her own figures, each with what that amount is linked to. Reading only. The words and figures come from
 /// `WalkingGains`, and the steps are read again each time the sheet opens and never saved.
 struct WalkingGainsSheet: View {
     @Environment(Store.self) private var store
@@ -421,6 +421,7 @@ struct WalkingGainsSheet: View {
     private func total(_ summary: WalkingGains.Summary) -> some View {
         let minutes = summary.totalMinutes
         let line = WalkingGains.totalLine(summary, now: openedAt, calendar: .current)
+        let week = WalkingGains.weekLine(summary)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 if !typeSize.isAccessibilitySize {
@@ -438,14 +439,16 @@ struct WalkingGainsSheet: View {
                     VStack(alignment: .leading, spacing: 0) { numeral(minutes); unit(minutes) }
                 }
             }
-            Text(line)
-                .font(theme.body(.subheadline, weight: .bold))
-                .foregroundStyle(theme.accentAlt)
-                .fixedSize(horizontal: false, vertical: true)
+            ForEach([line] + (week.map { [$0] } ?? []), id: \.self) { text in
+                Text(text)
+                    .font(theme.body(.subheadline, weight: .bold))
+                    .foregroundStyle(theme.accentAlt)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(WalkingGains.minutes(minutes)) walked with Walkies")
-        .accessibilityValue(line)
+        .accessibilityValue([line, week].compactMap { $0 }.joined(separator: " "))
     }
 
     private func numeral(_ minutes: Int) -> some View {
@@ -550,7 +553,7 @@ struct WalkingGainsSheet: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(benefit.title)
+                Text(benefit.figure)
                     .font(theme.body(.body, weight: .heavy))
                     .foregroundStyle(theme.ink)
                 Text(benefit.text)

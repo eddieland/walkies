@@ -2,10 +2,18 @@ import SwiftUI
 
 @main
 struct WalkiesApp: App {
-    @State private var store = WalkiesApp.makeStore()
+    @State private var store: Store
     @State private var health = WalkiesApp.makeHealth()
 
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let store = WalkiesApp.makeStore()
+        _store = State(initialValue: store)
+        // Started here, not from a view, so a watch command that wakes the app in the background
+        // is still applied and saved. Demo data never reaches the watch, and the watch never changes it.
+        if DemoMode.scenario == nil { WatchLink.shared.start(store: store) }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -15,6 +23,11 @@ struct WalkiesApp: App {
                 .environment(\.theme, (DemoMode.look ?? store.look).theme)
                 // iOS refuses to change the icon until the app is active.
                 .onChange(of: scenePhase, initial: true) { matchIcon() }
+                // After the Today screen's own start-of-day work, which runs on the same change.
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active, DemoMode.scenario == nil else { return }
+                    DispatchQueue.main.async { WatchLink.shared.refresh() }
+                }
                 .onChange(of: store.look) { matchIcon() }
         }
     }

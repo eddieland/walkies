@@ -194,4 +194,23 @@ enum Plan {
         current.next(after: day, limit: limit, nextLimit: nextLimit)
     }
     static func isHeld(day: Int, limit: Int?) -> Bool { current.isHeld(day: day, limit: limit) }
+
+    /// Where the day sits, in the words the plan pill and the watch use: "Day 5 of 7" in the build-up,
+    /// "Day 9" while the target still grows, "Full plan" at the cap, "Your limit" when her limit sets it.
+    static func dayLabel(planDay: Int, limit: Int?) -> String {
+        switch phase(for: planDay, limit: limit) {
+        // Held at her own limit, the day number stops meaning anything: the limit sets the card.
+        case .held: "Your limit"
+        case .buildUp(let number, let count): "Day \(number) of \(count)"
+        // Past the table the day number still names the target, but there is no total to count against.
+        case .ramp: "Day \(planDay)"
+        // At the cap every day is the same, so a day number would only be a tally.
+        case .steady: "Full plan"
+        }
+    }
+}
+
+extension DayRecord {
+    /// The plan pill's first half for this day: "Day 5 of 7", "Day 9", "Full plan" or "Your limit".
+    var dayLabel: String { Plan.dayLabel(planDay: planDay, limit: limitMinutes) }
 }

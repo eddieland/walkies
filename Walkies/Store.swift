@@ -205,13 +205,18 @@ final class Store {
 
     func checkIn(sore: Bool, now: Date = .now) {
         guard todayRecord(now: now) == nil else { return }
+        state.days.append(DayRecord(date: calendar.startOfDay(for: now),
+                                    planDay: planDayIfCheckedIn(sore: sore, now: now),
+                                    soreAtCheckIn: sore, limitMinutes: state.dailyLimitMinutes))
+        save()
+    }
+
+    /// The plan day a check-in with this answer would give today, while today has no record yet.
+    func planDayIfCheckedIn(sore: Bool, now: Date = .now) -> Int {
         let today = calendar.startOfDay(for: now)
         let last = state.days.max { $0.date < $1.date }
         let gap = last.map { calendar.dateComponents([.day], from: $0.date, to: today).day ?? 1 } ?? 0
-        let planDay = Progression.planDay(after: last, daysSinceLast: gap, sore: sore)
-        state.days.append(DayRecord(date: today, planDay: planDay, soreAtCheckIn: sore,
-                                    limitMinutes: state.dailyLimitMinutes))
-        save()
+        return Progression.planDay(after: last, daysSinceLast: gap, sore: sore)
     }
 
     /// Sets or clears her daily limit. It applies to today and every day after it. Earlier days
@@ -254,7 +259,7 @@ final class Store {
     }
 
     /// A timer stopped sooner than this was a slip of the thumb, not a walk.
-    static let shortestTimedBoutSeconds: TimeInterval = 60
+    static let shortestTimedBoutSeconds = Progression.shortestTimedBoutSeconds
 
     /// Stops the timer and records the walk. A timer stopped within a minute records nothing.
     func stopBout(now: Date = .now) {
@@ -263,6 +268,21 @@ final class Store {
         state.activeBoutStart = nil
         add(Bout(start: start, end: now))
     }
+
+    /// The moment the running timer starts to look forgotten, or nil with no timer running.
+    /// `stopNeedsReview` is true after it.
+    var timerReviewTime: Date? {
+        state.activeBoutStart.map {
+            Progression.timerReviewTime(start: $0, plannedWalkMinutes: plannedBoutMinutes(on: $0), calendar: calendar)
+        }
+    }
+
+    /// False while the saved file exists but couldn't be opened yet (before the phone's first unlock).
+    /// Nothing should change the state then: a save would set the unopened file aside.
+    var isLoaded: Bool { !loadPending }
+
+    /// Start of the calendar day holding this moment, in the store's calendar.
+    func startOfDay(_ date: Date) -> Date { calendar.startOfDay(for: date) }
 
     /// True when the running timer looks forgotten, so Stop should ask before crediting it.
     func stopNeedsReview(now: Date = .now) -> Bool {

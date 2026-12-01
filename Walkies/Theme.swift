@@ -183,7 +183,10 @@ extension Color {
     }
 
     init(light: PlatformColor, dark: PlatformColor) {
-        #if canImport(UIKit)
+        #if os(watchOS)
+        // A watch is always dark, and its UIColor has no dynamic provider.
+        self.init(dark)
+        #elseif canImport(UIKit)
         self.init(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
         #else
         self.init(NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })

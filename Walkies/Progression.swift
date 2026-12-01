@@ -44,6 +44,9 @@ enum Progression {
         return previous.targetMet ? nil : .missedTarget
     }
 
+    /// A timer stopped sooner than this was a slip of the thumb, not a walk.
+    static let shortestTimedBoutSeconds: TimeInterval = 60
+
     /// A timer is treated as forgotten once it runs past this, or past twice the planned walk if that's longer.
     static let timerReviewFloorMinutes = 90.0
 
@@ -56,6 +59,16 @@ enum Progression {
     /// How long a timer may run before it looks forgotten: the floor, or twice the planned walk if that's longer.
     static func timerReviewMinutes(plannedWalkMinutes: Int) -> Double {
         max(timerReviewFloorMinutes, Double(plannedWalkMinutes) * 2)
+    }
+
+    /// The moment a timer started at `start` begins to need review: once it runs past
+    /// `timerReviewMinutes`, or at the next midnight, whichever comes first. Stopped before this,
+    /// `timerNeedsReview` is false; stopped after it, true. The watch asks with this, so it needs no clock rules of its own.
+    static func timerReviewTime(start: Date, plannedWalkMinutes: Int, calendar: Calendar) -> Date {
+        let long = start.addingTimeInterval(timerReviewMinutes(plannedWalkMinutes: plannedWalkMinutes) * 60)
+        let day = calendar.startOfDay(for: start)
+        guard let midnight = calendar.date(byAdding: .day, value: 1, to: day) else { return long }
+        return min(long, midnight)
     }
 
     // MARK: Stamps

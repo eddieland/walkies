@@ -23,8 +23,8 @@ Scope: the Today screen (`Walkies/TodayView.swift`). Visitor mode: Operate. Stat
 - Reference sketch (the composition the build matches): `.impeccable/mocks/decision/stamp-ribbon.html`. Considered and not chosen: Garnet and Gold (same card, dark garnet ground), Transformation Compact, Character Goods Catalog, Garnet Star Atlas.
 
 ## Layout, top to bottom
-1. Ribbon title "Today", with the + button for logging a walk by hand.
-2. A pill with the day and plan, such as "Day 4 of 7 · two 30-minute walks". The app carries on after the 7-day build-up: the pill then reads "Day 9 · three 50-minute walks" while the target grows, and "Full plan · four 60-minute walks" once it holds at 4 hours. It opens a small menu to change this morning's check-in answer, to set a daily limit in minutes and to choose the look (Pink gingham or Teal ink); held at that limit, the pill reads "Your limit · three 20-minute walks". Under it, one short line when there is something to say: why the day repeats, the day's note, or what comes next once the card is full.
+1. Ribbon title "Today", with two round buttons on the right: a palette button that opens the look choice (Pink gingham or Teal ink), then the + button for logging a walk by hand. The look has its own button so it can be found without being told where it is (Eddie, 2026-12-01).
+2. A pill with the day and plan, such as "Day 4 of 7 · two 30-minute walks". The app carries on after the 7-day build-up: the pill then reads "Day 9 · three 50-minute walks" while the target grows, and "Full plan · four 60-minute walks" once it holds at 4 hours. It opens a small menu to change this morning's check-in answer, and to set a daily limit in minutes; held at that limit, the pill reads "Your limit · three 20-minute walks". Under it, one short line when there is something to say: why the day repeats, the day's note, or what comes next once the card is full.
 3. The card: large minutes numeral, "of 60 minutes walked", a candy-striped bar with a star marker, then one stamp slot per planned walk.
 4. Start walk button, which becomes Stop with a running timer.
 5. Three tiles: Level, Day streak, Steps.
@@ -67,7 +67,7 @@ OWN-WORLD: Pink gingham ground; a cream card with a scalloped top edge, one even
 
 STORY: She sees how many minutes she has walked, sees which stamp is next, and taps Start walk. Stopping presses the stamp. Filling the card celebrates.
 
-FIRST VIEWPORT: Ribbon "Today" top left, + top right. Plan pill beneath. The card fills the width: minutes numeral at display scale, candy-striped bar with star, then the row of stamp slots. Full-width Start walk button with a bow directly under the card. Three tiles, then the seven-day strip. Signature interaction: the stamp press, a quick overshoot-and-settle with a haptic; the same spring drives every other movement, and Reduce Motion gets a crossfade.
+FIRST VIEWPORT: Ribbon "Today" top left, the palette button and + top right. Plan pill beneath. The card fills the width: minutes numeral at display scale, candy-striped bar with star, then the row of stamp slots. Full-width Start walk button with a bow directly under the card. Three tiles, then the seven-day strip. Signature interaction: the stamp press, a quick overshoot-and-settle with a haptic; the same spring drives every other movement, and Reduce Motion gets a crossfade.
 
 FORM: Stamp rally card, position 5 of 7 on the grounded list, decorated at the user's steer; seed:803b0a89a814dca0.
 

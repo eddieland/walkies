@@ -14,7 +14,7 @@ The app was called WalkQuest until 2026-11-30. Everything is named Walkies now: 
 - `Walkies/WalkiesApp.swift`: app entry point, demo mode and the Home Screen icon switch.
 - `Walkies/Models.swift`: the stored types (`GameState`, `DayRecord`, `Bout`).
 - `Walkies/TodayView.swift`, `Walkies/Sheets.swift`: UI (the Today screen; the morning check-in and log-a-walk sheets).
-- `Walkies/Theme.swift`: colours, fonts, motion and decorations for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded, and ask it which decoration goes where (`cardEmblem`, `buttonEmblem`, `motifs`, `pattern`). Two themes: `Theme.girlyPop` ("Pink gingham", the default) and `Theme.tealInk` ("Teal ink"). `Look` lists them; the phone's choice is `GameState.look`, set from the plan pill's menu with `Store.setLook`.
+- `Walkies/Theme.swift`: colours, fonts, motion and decorations for a look, read from the environment (`\.theme`). Views take colours from the theme, never hard-coded, and ask it which decoration goes where (`cardEmblem`, `buttonEmblem`, `motifs`, `pattern`). Two themes: `Theme.girlyPop` ("Pink gingham", the default) and `Theme.tealInk` ("Teal ink"). `Look` lists them; the phone's choice is `GameState.look`, set from the palette button on the Today screen with `Store.setLook`.
 - `Walkies/Shapes.swift`: drawn decorations (scalloped stamp and card, ribbon, bow, eyelet, gingham, dot grid), plus `Ground` and `DecorationView`, which draw whichever the theme asks for.
 - `Walkies/StampCard.swift`: pure rule for which stamp slots show on today's card.
 - `Walkies/Fonts/`: bundled display font (Mochiy Pop One, OFL), registered in `project.yml` under `UIAppFonts`.

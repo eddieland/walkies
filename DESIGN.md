@@ -355,7 +355,7 @@ The theme decides these; views ask the theme and never name a bow or a heart the
 | Place | Pink gingham | Teal ink |
 |---|---|---|
 | Ground pattern (`pattern`) | gingham check, 18 squares | small dots on the same 18 grid |
-| Top edge of the card (`cardEmblem`) | bow, red, yellow when complete | seal (the scalloped stamp shape, small, with a star in the middle), rust with a white star, amber with an ink star when complete |
+| Top edge of the card (`cardEmblem`) | bow, red, yellow when complete | seal (the scalloped stamp shape, small, with a star in the middle), rust with a bone star, amber with an ink star when complete |
 | Start walk button (`buttonEmblem`) | bow | walking figure |
 | Pictures in stamps (`motifs`) | bow, star, heart, sparkle | shoe prints, star, four-point star, flag |
 | Open stamp on the check-in sheet | the first motif (bow) | the first motif (shoe prints) |

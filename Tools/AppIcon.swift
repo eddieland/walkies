@@ -1,5 +1,5 @@
 // Draws each theme's app icon and writes its icon set (light, dark and tinted) into the asset catalog,
-// and the watch's single icon from the first theme's picture.
+// and the watch's single icon from the Teal ink picture.
 // Each theme brings its own picture, drawn in the theme's colours with the app's own shapes. Run from the repo root on a Mac:
 //   swiftc -parse-as-library Walkies/Theme.swift Walkies/Shapes.swift Tools/AppIcon.swift -o build/appicon && build/appicon
 
@@ -139,10 +139,11 @@ struct AppIconTool {
             try contents.write(to: folder.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
             Swift.print("Wrote \(folder.lastPathComponent)")
         }
-        // The watch has one icon and no alternates: the first theme's picture, as on the phone in light.
+        // The watch has one icon and no alternates. Eddie chose Teal ink's picture for it, as on the phone in light.
+        let watchIcon = icons.first { $0.theme.alternateIcon == Theme.tealInk.alternateIcon } ?? icons[0]
         let watch = URL(fileURLWithPath: "WalkiesWatch/Assets.xcassets/AppIcon.appiconset")
         try FileManager.default.createDirectory(at: watch, withIntermediateDirectories: true)
-        try draw(icons[0].art, icons[0].theme, .light, to: watch.appendingPathComponent("icon.png"))
+        try draw(watchIcon.art, watchIcon.theme, .light, to: watch.appendingPathComponent("icon.png"))
         try watchContents.write(to: watch.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
         Swift.print("Wrote the watch's \(watch.lastPathComponent)")
     }

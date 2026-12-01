@@ -373,6 +373,199 @@ struct HowItWorksSheet: View {
     }
 }
 
+// MARK: - Your walking
+
+/// What the walking has added up to: the minutes, Health's steps before Walkies beside the days
+/// since, and what walking more is linked to. Reading only. The words and figures come from
+/// `WalkingGains`, and the steps are read again each time the sheet opens and never saved.
+struct WalkingGainsSheet: View {
+    @Environment(Store.self) private var store
+    @Environment(Health.self) private var health
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    @State private var openedAt = Date.now
+
+    private var summary: WalkingGains.Summary {
+        WalkingGains.summary(.init(days: store.state.days, dailySteps: health.dailySteps,
+                                   now: openedAt, calendar: .current))
+    }
+
+    var body: some View {
+        let summary = summary
+        SheetScaffold(title: "Your walking", tall: true) {
+            Button { dismiss() } label: { RoundGlyph(systemName: "xmark") }
+                .accessibilityLabel("Close")
+        } content: {
+            VStack(alignment: .leading, spacing: 16) {
+                total(summary)
+                DottedLine().padding(.horizontal, -18)
+                steps(summary)
+                if !summary.benefits.isEmpty {
+                    DottedLine().padding(.horizontal, -18)
+                    heading("What it's good for")
+                    ForEach(Array(summary.benefits.enumerated()), id: \.element.id) { index, benefit in
+                        row(benefit, motif: theme.motifs.isEmpty ? nil : theme.motifs[index % theme.motifs.count])
+                    }
+                    DottedLine().padding(.horizontal, -18)
+                    quiet(WalkingGains.closingLine)
+                }
+            }
+            .sheetCard()
+        }
+        .task { await health.readDailySteps(from: summary.start ?? openedAt) }
+    }
+
+    /// The minutes are the headline: they are the count Walkies trusts.
+    private func total(_ summary: WalkingGains.Summary) -> some View {
+        let minutes = summary.totalMinutes
+        let line = WalkingGains.totalLine(summary, calendar: .current)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                if !typeSize.isAccessibilitySize {
+                    ZStack {
+                        ScallopedCircle(bumps: 12).fill(theme.gold)
+                        ScallopedCircle(bumps: 12).stroke(theme.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                        Image(systemName: "shoeprints.fill")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(theme.ink)
+                    }
+                    .frame(width: 46, height: 46)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) { numeral(minutes); unit(minutes) }
+                    VStack(alignment: .leading, spacing: 0) { numeral(minutes); unit(minutes) }
+                }
+            }
+            Text(line)
+                .font(theme.body(.subheadline, weight: .bold))
+                .foregroundStyle(theme.accentAlt)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(WalkingGains.minutes(minutes)) walked with Walkies")
+        .accessibilityValue(line)
+    }
+
+    private func numeral(_ minutes: Int) -> some View {
+        Text(WalkingGains.number(minutes))
+            .font(theme.display(40, relativeTo: .largeTitle))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(theme.ink)
+    }
+
+    private func unit(_ minutes: Int) -> some View {
+        Text(minutes == 1 ? "minute" : "minutes")
+            .font(theme.body(.title3, weight: .heavy))
+            .foregroundStyle(theme.ink)
+            .lineLimit(1)
+    }
+
+    private func steps(_ summary: WalkingGains.Summary) -> some View {
+        let bars = WalkingGains.bars(summary)
+        let most = bars.map(\.steps).max() ?? 0
+        return VStack(alignment: .leading, spacing: 12) {
+            heading("Steps a day")
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(bars.enumerated()), id: \.element.id) { index, bar in
+                    stepsBar(bar, of: most, fill: index == 0 && bar.label == WalkingGains.beforeLabel
+                             ? theme.accentAlt : theme.accent)
+                }
+                if summary.steps == .loading {
+                    quiet(WalkingGains.stepsLine(summary), style: .subheadline)
+                } else {
+                    Text(WalkingGains.stepsLine(summary))
+                        .font(theme.body(.subheadline, weight: .bold))
+                        .foregroundStyle(theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !bars.isEmpty { quiet(WalkingGains.stepsFootnote) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(bars.isEmpty ? WalkingGains.stepsLine(summary)
+                                : "\(WalkingGains.spokenSteps(summary)) \(WalkingGains.stepsFootnote)")
+        }
+    }
+
+    /// The label and its figure over a capsule, the same build as the level bar.
+    private func stepsBar(_ bar: WalkingGains.Bar, of most: Int, fill: Color) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    barLabel(bar); Spacer(minLength: 8); barFigure(bar)
+                }
+                VStack(alignment: .leading, spacing: 0) { barLabel(bar); barFigure(bar) }
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(theme.track)
+                    Capsule().fill(fill)
+                        .frame(width: max(geo.size.width * Double(bar.steps) / Double(max(most, 1)), geo.size.height))
+                    Capsule().strokeBorder(theme.ink, lineWidth: 2)
+                }
+            }
+            .frame(height: 14)
+        }
+    }
+
+    private func barLabel(_ bar: WalkingGains.Bar) -> some View {
+        Text(bar.label)
+            .font(theme.body(.subheadline, weight: .bold))
+            .foregroundStyle(theme.ink)
+    }
+
+    private func barFigure(_ bar: WalkingGains.Bar) -> some View {
+        Text(WalkingGains.number(bar.steps))
+            .font(theme.body(.body, weight: .heavy))
+            .monospacedDigit()
+            .foregroundStyle(theme.ink)
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .font(theme.display(18, relativeTo: .title3))
+            .foregroundStyle(theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The smaller, quieter lines: where a figure comes from and what it does not promise.
+    private func quiet(_ text: String, style: Font.TextStyle = .footnote) -> some View {
+        Text(text)
+            .font(theme.body(style, weight: .semibold))
+            .foregroundStyle(theme.accentAlt)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func row(_ benefit: WalkingGains.Benefit, motif: Decoration?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            if let motif, !typeSize.isAccessibilitySize {
+                DecorationView(decoration: motif, fill: theme.accent)
+                    .frame(width: 20, height: 20)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(benefit.title)
+                    .font(theme.body(.body, weight: .heavy))
+                    .foregroundStyle(theme.ink)
+                Text(benefit.text)
+                    .font(theme.body(.subheadline, weight: .medium))
+                    .foregroundStyle(theme.ink)
+                Text(benefit.source)
+                    .font(theme.body(.caption, weight: .semibold))
+                    .foregroundStyle(theme.accentAlt)
+                    .padding(.top, 1)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Shared pieces
 
 /// What both sheets share: the theme's ground behind, a ribbon title with something in the far corner, then the content.

@@ -21,8 +21,7 @@ struct TodayView: View {
     @State private var reviewedMinutes = 0
     /// Refreshed when the app comes to the foreground or the day changes, so the check-in appears on a new day.
     @State private var foregroundedAt = Date.now
-    /// True while the Steps tile is explaining its dash.
-    @State private var explainingSteps = false
+    @State private var showingGains = DemoMode.scenario?.hasPrefix("gains") == true
     @State private var showingHow = DemoMode.scenario == "how"
     /// The saved-file notice the alert is showing. Kept after it is cleared so the alert's words don't change on the way out.
     @State private var shownNotice: Store.Notice?
@@ -48,6 +47,7 @@ struct TodayView: View {
             }
         }
         .sheet(isPresented: $showingHow) { HowItWorksSheet().tint(theme.ink) }
+        .sheet(isPresented: $showingGains) { WalkingGainsSheet().tint(theme.ink) }
         .sheet(isPresented: checkInBinding) {
             // Answering the morning question is the moment to ask about notifications, for a phone
             // that has never tapped Start. Asked from the answer itself: the question can also go
@@ -74,11 +74,6 @@ struct TodayView: View {
             Button("OK") { store.clearNotice() }
         } message: {
             Text(noticeMessage)
-        }
-        .alert("No steps from Health yet", isPresented: $explainingSteps) {
-            Button("OK") {}
-        } message: {
-            Text("If Health access is off, turn it on in Settings > Privacy & Security > Health > Walkies.")
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -324,6 +319,7 @@ struct TodayView: View {
                 }
                 .pickerStyle(.menu)
                 Section {
+                    Button("Your walking", systemImage: "shoeprints.fill") { showingGains = true }
                     Button("How it works", systemImage: "questionmark.circle") { showingHow = true }
                 }
             } label: {
@@ -335,8 +331,8 @@ struct TodayView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(checkedIn
-                ? "Changes this morning's answer, your daily limit or your day reminders, and says how Walkies works"
-                : "Sets your daily limit or your day reminders, and says how Walkies works")
+                ? "Changes this morning's answer, your daily limit or your day reminders, shows your walking so far, and says how Walkies works"
+                : "Sets your daily limit or your day reminders, shows your walking so far, and says how Walkies works")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -494,10 +490,10 @@ struct TodayView: View {
             let steps = health.stepsToday.flatMap { $0 > 0 ? $0.formatted() : nil }
             Tile(symbol: "shoeprints.fill", value: steps ?? "—", label: "Steps",
                  spoken: steps == nil ? "No steps from Health yet" : nil,
-                 // Once Health has been read and there is still nothing, the dash explains itself.
-                 // Refused access can't be told apart from no steps, so the message covers both.
-                 action: steps == nil && health.walksReadAt != nil ? { explainingSteps = true } : nil,
-                 hint: "Says where to turn on Health access")
+                 // The sheet behind it has the steps before and since, and says where to turn
+                 // Health access on when there is nothing to show.
+                 action: { showingGains = true },
+                 hint: "Shows your walking so far")
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }

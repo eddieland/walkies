@@ -1299,4 +1299,54 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(relaunched.state.timeZone, "Europe/London")
         XCTAssertEqual(relaunched.state.days.map(\.date), store.state.days.map(\.date))
     }
+
+    // MARK: - Day reminders
+
+    func testAFileWithoutReminderFieldsLoadsWithRemindersOnAtNine() throws {
+        let old = #"{"days":[{"date":\#(calendar.startOfDay(for: base).timeIntervalSinceReferenceDate),"planDay":3,"bouts":[]}]}"#
+        try Data(old.utf8).write(to: url)
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertEqual(store.state.days.first?.planDay, 3)
+        XCTAssertNil(store.state.remindersOff)
+        XCTAssertNil(store.state.finishByHour)
+        XCTAssertEqual(store.reminderFinishByHour, 21)
+    }
+
+    func testSetRemindersRoundTrips() {
+        let store = storeWithFirstDay(minutes: 0)
+        store.setReminders(finishByHour: 22)
+        XCTAssertEqual(store.reminderFinishByHour, 22)
+        XCTAssertEqual(Store(url: url, calendar: calendar).reminderFinishByHour, 22)
+
+        // Off keeps the hour, so turning them on again can offer it.
+        store.setReminders(finishByHour: nil)
+        XCTAssertNil(store.reminderFinishByHour)
+        let reloaded = Store(url: url, calendar: calendar)
+        XCTAssertNil(reloaded.reminderFinishByHour)
+        XCTAssertEqual(reloaded.state.finishByHour, 22)
+
+        reloaded.setReminders(finishByHour: 19)
+        XCTAssertEqual(Store(url: url, calendar: calendar).reminderFinishByHour, 19)
+    }
+
+    func testDayReminderInputCarriesTheStoresCalendarAndTimer() {
+        let tokyo = calendar(in: "Asia/Tokyo")
+        let store = Store(url: url, calendar: tokyo)
+        let now = noon(month: 1, day: 15, in: tokyo)
+        store.startIfFirstLaunch(now: now)
+        store.setDailyLimit(60, now: now)
+        store.startBout(now: now)
+
+        let input = store.dayReminderInput(now: now.addingTimeInterval(600))
+        XCTAssertEqual(input.calendar, tokyo)
+        XCTAssertEqual(input.activeBoutStart, now)
+        XCTAssertEqual(input.days, store.state.days)
+        XCTAssertEqual(input.dailyLimitMinutes, 60)
+        XCTAssertEqual(input.finishByHour, 21)
+        XCTAssertEqual(input.now, now.addingTimeInterval(600))
+
+        store.setReminders(finishByHour: nil)
+        XCTAssertNil(store.dayReminderInput(now: now).finishByHour)
+        XCTAssertEqual(DayReminder.reminders(store.dayReminderInput(now: now)), [])
+    }
 }

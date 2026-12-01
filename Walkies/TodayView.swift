@@ -49,7 +49,10 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showingHow) { HowItWorksSheet().tint(theme.ink) }
         .sheet(isPresented: checkInBinding) {
-            CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
+            // Answering the morning question is the moment to ask about notifications, for a phone
+            // that has never tapped Start. Asked from the answer itself: the question can also go
+            // away unanswered, when a time-zone move puts a saved day on today.
+            CheckInSheet(onAnswer: askForDayReminders).interactiveDismissDisabled().tint(theme.ink)
         }
         .confirmationDialog(
             Self.stopReviewTitle(minutes: reviewedMinutes),
@@ -95,9 +98,24 @@ struct TodayView: View {
             guard DemoMode.scenario == nil else { return }
             syncWalkReminders(start: store.state.activeBoutStart)
         }
+        // The one place the day reminders are set: every check-in, walk, timer, limit, setting, new day
+        // and return to the front changes this value. Demo launches never touch them.
+        .onChange(of: store.dayReminderInput(now: foregroundedAt), initial: true) { syncDayReminders() }
         .onChange(of: store.notice, initial: true) { _, notice in
             if let notice { shownNotice = notice }
         }
+    }
+
+    private func syncDayReminders() {
+        guard DemoMode.scenario == nil else { return }
+        let input = store.dayReminderInput(now: .now)   // the clock now, not when the app came forward
+        DayReminder.sync(DayReminder.reminders(input), calendar: input.calendar)
+    }
+
+    /// Requests added before permission was granted were dropped, so they are set again after a yes.
+    private func askForDayReminders() {
+        guard DemoMode.scenario == nil, store.reminderFinishByHour != nil else { return }
+        Task { if await WalkReminder.askPermission() { syncDayReminders() } }
     }
 
     private func syncWalkReminders(start: Date?) {
@@ -113,6 +131,7 @@ struct TodayView: View {
             guard await WalkReminder.askPermission() else { return }
             // The reminders set when the timer started were refused if permission came after them.
             syncWalkReminders(start: store.state.activeBoutStart)
+            syncDayReminders()
         }
     }
 
@@ -297,6 +316,13 @@ struct TodayView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                Picker("Day reminders", selection: remindersBinding) {
+                    Text("Off").tag(Int?.none)
+                    ForEach(DayReminder.finishByChoices, id: \.self) { hour in
+                        Text("Walking done by \(DayReminder.clock(hour * 60))").tag(Int?.some(hour))
+                    }
+                }
+                .pickerStyle(.menu)
                 Section {
                     Button("How it works", systemImage: "questionmark.circle") { showingHow = true }
                 }
@@ -308,8 +334,9 @@ struct TodayView: View {
                     .padding(.vertical, -7)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(checkedIn ? "Changes this morning's answer or your daily limit, and says how Walkies works"
-                               : "Sets your daily limit, and says how Walkies works")
+            .accessibilityHint(checkedIn
+                ? "Changes this morning's answer, your daily limit or your day reminders, and says how Walkies works"
+                : "Sets your daily limit or your day reminders, and says how Walkies works")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -324,6 +351,16 @@ struct TodayView: View {
     private var limitBinding: Binding<Int?> {
         Binding(get: { store.state.dailyLimitMinutes },
                 set: { limit in withAnimation(motion) { store.setDailyLimit(limit) } })
+    }
+
+    /// The day reminders, set from the plan pill's menu: off, or the hour the day's walking should
+    /// be done by. Picking an hour is one of the moments the app asks to send notifications.
+    private var remindersBinding: Binding<Int?> {
+        Binding(get: { store.reminderFinishByHour },
+                set: { hour in
+                    store.setReminders(finishByHour: hour)
+                    askForDayReminders()
+                })
     }
 
     /// The look this phone uses, set from the palette button in the header.
@@ -365,15 +402,7 @@ struct TodayView: View {
         // At the cap every day is the same, so a day number would only be a tally.
         case .steady: day = "Full plan"
         }
-        let count = Self.spellOut.string(from: today.plan.bouts as NSNumber) ?? "\(today.plan.bouts)"
-        let walks = today.plan.bouts == 1 ? "walk" : "walks"
-        return "\(day) · \(count) \(today.plan.boutMinutes)-minute \(walks)"
-    }
-
-    /// "15 minutes", "1 hour", "4 hours".
-    private func length(_ minutes: Int) -> String {
-        guard minutes >= 60, minutes % 60 == 0 else { return "\(minutes) minutes" }
-        return minutes == 60 ? "1 hour" : "\(minutes / 60) hours"
+        return "\(day) · \(today.plan.walksPhrase)"
     }
 
     /// What a full card leads to. It never promises a bigger target once the plan has stopped growing.
@@ -381,19 +410,13 @@ struct TodayView: View {
         // Today keeps the limit it was walked under; the next card takes the one in use now.
         switch Plan.next(after: today.planDay, limit: today.limitMinutes, nextLimit: store.state.dailyLimitMinutes) {
         case .tableDay(let day): "Card complete. Day \(day) is next."
-        case .adds(let minutes, finishedTable: true): "Build-up done! Next card adds \(length(minutes))."
-        case .adds(let minutes, finishedTable: false): "Card complete. Next card adds \(length(minutes))."
-        case .reachesCap(let minutes): "Card complete. Next card is the full \(length(minutes))."
+        case .adds(let minutes, finishedTable: true): "Build-up done! Next card adds \(DayPlan.length(minutes))."
+        case .adds(let minutes, finishedTable: false): "Card complete. Next card adds \(DayPlan.length(minutes))."
+        case .reachesCap(let minutes): "Card complete. Next card is the full \(DayPlan.length(minutes))."
         case .same: "Card complete. Same again next time."
-        case .total(let minutes): "Card complete. Next card is \(length(minutes))."
+        case .total(let minutes): "Card complete. Next card is \(DayPlan.length(minutes))."
         }
     }
-
-    private static let spellOut: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .spellOut
-        return formatter
-    }()
 
     /// One line under the pill: what comes next once the card is full, or why this day is a repeat.
     private func planDetail(_ today: DayRecord) -> String? {

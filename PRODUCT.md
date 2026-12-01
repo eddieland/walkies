@@ -39,6 +39,7 @@ Built today:
 - Wording that follows the phase: "Day 5 of 7" in the build-up, "Day 9" while the target is still growing, "Full plan" at the cap, "Your limit" when the limit sets the day.
 - A timer for walking sessions ("bouts"). Stop asks before crediting a timer that looks forgotten (keep, change the length or discard), and a timer stopped within a minute records nothing.
 - Two reminders while a walk is timed, as local notifications: one at the planned length, one when the timer looks forgotten.
+- Day reminders, as local notifications: a morning line at 8:00 with the day's walks on a day the app has not been opened, a nudge at 13:00 if the card is not full, and one warning before it gets too late to finish by the hour she chose (9 pm unless changed). They are on by default and are turned off, or given another finish time, from the plan pill.
 - Logging a walk by hand for today or yesterday, and deleting a walk from today's card or, through the week strip, from yesterday.
 - Morning soreness check-in that advances the plan or repeats the day. The app says why a day repeats, and the answer can be changed from the plan pill.
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
@@ -66,6 +67,29 @@ Decided:
 - **Pacing: a daily limit (a default chosen by the build, open to revision).** Nobody was asked how she wants to set her pace; the build took the smallest option so the work could go on. Each phone has an optional daily limit in minutes, off until it is set, so Eddie's plan is unchanged and no preference of hers is invented. The plan never asks for more than the limit. A day that reaches the limit is held: the plan stays on that day until the limit is raised or removed, then carries on from there. The limit is recorded on each day, so changing it never re-scores a day already walked. If she would rather pick a level, a number of walks or a different plan, this is the piece to replace; the rule is in `Walkies/Plan.swift`.
 - **More than one programme, later.** Other programmes are expected (Eddie named a Couch-to-5K style one). The build-up is shaped as one `Programme` value so another can be added; there is no second programme and no picker yet.
 - **Walk reminders (a default taken by the build, open to revision).** The two reminders for a timed walk are local notifications. The app asks for permission the first time Start is tapped, and carries on without them if the answer is no.
+- **Day reminders (defaults taken by the build, open to revision).** Nobody was asked how either of them wants to be reminded. The build took these so the work could go on; the rule and its numbers are in `Walkies/DayReminder.swift`.
+  1. They are on by default, so a phone that already allowed walk reminders starts getting them after the update, with no announcement.
+  2. The day ends for walking at 9 pm. "Walking done by" (7 to 11 pm) is the only setting, and each phone has its own.
+  3. One "Day reminders" picker in the plan pill's menu holds both off and the finish time. There is no bell button and no new sheet.
+  4. The morning line is fixed at 8:00 and the nudge at 13:00, with no setting for either.
+  5. The morning line and the nudge are silent. Only the low-on-time warning makes a sound.
+  6. A day gets no morning line once the app has been opened and checked in that day, because the screen has already shown the target.
+  7. There is one nudge a day, on any card that is not full. It is skipped within 90 minutes of a walk, or when the warning is due within the hour. It leads with the target, not with what is missing.
+  8. Someone who always walks in the evening still gets the 13:00 nudge every day. No rule learns her habit.
+  9. The warning fires 30 minutes before the last moment the remaining walks still fit, allowing 10 minutes of rest between walks, and names that last start time.
+  10. There is one warning a day. A walk after it does not bring another, and nothing is fired late. The one exception: adding an earlier walk afterwards can bring one more, with the corrected minutes.
+  11. A morning line states the target the check-in would give when the app was last open. A walk added to yesterday afterwards, or a timer left running overnight, can change it. That is accepted.
+  12. When tomorrow's target depends on the soreness answer, the line says "if your legs feel fine" and uses the feeling-fine target. The warning is timed for whichever answer needs the earlier start.
+  13. Unopened days assume no minutes, because Health is not read in the background. The warning says "Nothing on today's card yet" and offers "Add a walk you've done".
+  14. Reminders are set for today and the next three days only. The third unopened morning says Walkies will stay quiet until it is opened, and then it is.
+  15. No notification mentions the streak, XP or a missed day.
+  16. Tapping a notification just opens the Today screen. There are no action buttons, and nothing shows while the app is in front.
+  17. Permission is asked at the first Start tap, after the morning check-in is answered, and when a reminder option is picked; never at launch. A fresh phone that does not tap Start gets no day reminders on its first day.
+  18. A phone that said no to notifications is not told so in the app, and there is no link to Settings. "How it works" says they need to be allowed.
+  19. Clock times in the words and the picker are English 12-hour ("9 pm"), whatever the phone's setting.
+  20. Minutes left count to the full target, matching the numeral on the card, although the card fills at 90%.
+  21. Turning day reminders off leaves the two walk-timer reminders on.
+  22. A total that is a whole number of hours is said in hours in the morning line and the warning ("4 hours in all", "to fit 2 hours in"). The nudge keeps both figures in minutes ("60 of 120 minutes walked").
 - **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
@@ -78,9 +102,9 @@ Decided:
 
 ## Evidence on Hand
 
-- Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`. Walk reminders: `Walkies/WalkReminder.swift`.
+- Game rules: `Walkies/Progression.swift`. Plan data, the long-run ramp and the daily limit: `Walkies/Plan.swift`. Spotting untimed walks: `Walkies/WalkDetection.swift`. Walk reminders: `Walkies/WalkReminder.swift`. Day reminders: `Walkies/DayReminder.swift`.
 - Current UI: `Walkies/TodayView.swift`, `Walkies/Sheets.swift`, both in the stamp-card look described in `DESIGN.md`, with per-screen briefs in `.impeccable/surfaces/`.
-- Unit tests for the rules, the plan, the stamp card, the store, walk detection and walk reminders in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). One has no scenario: the check-in at a daily limit.
+- Unit tests for the rules, the plan, the stamp card, the store, walk detection, walk reminders and day reminders in `WalkiesTests/`. The main states can be seen in the simulator with `-demo` (listed in `CLAUDE.md`). One has no scenario: the check-in at a daily limit.
 - Not yet tried on a real phone by either user.
 - No visual references, mood boards, or examples of apps or brands Eddie's wife likes have been collected yet. Future work must not invent her preferences; ask for references.
 

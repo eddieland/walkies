@@ -46,4 +46,10 @@ struct GameState: Codable {
     /// every save, so a file opened in another zone can have its days moved to the same calendar
     /// dates there. Optional so files saved before this existed still load.
     var timeZone: String?
+    /// True when she turned the day reminders off. Nil means on.
+    /// Optional so files saved before this existed still load.
+    var remindersOff: Bool?
+    /// The hour she wants the day's walking done by, 19...23. Nil means 21.
+    /// Optional so files saved before this existed still load.
+    var finishByHour: Int?
 }

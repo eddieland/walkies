@@ -67,7 +67,7 @@ enum AppIcon {
 /// check-in at the cap. `done-early` is a card filled in two walks of a planned three and
 /// `log-yesterday` is the log sheet set to this time yesterday. `limit` is `mid` with a 60-minute
 /// daily limit and `first` is the very first day. `how` opens the "How it works" sheet over `mid`.
-/// No demo launch sets or clears walk reminders. `-theme girlyPop|tealInk` shows a look without
+/// No demo launch sets or clears walk or day reminders, or asks to send them. `-theme girlyPop|tealInk` shows a look without
 /// choosing it, for screenshots. Neither one changes the Home Screen icon. Always off in release builds.
 enum DemoMode {
     static var look: Look? {

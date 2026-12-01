@@ -130,6 +130,18 @@ final class Store {
     /// The look chosen on this phone. A file with no choice, or one this build doesn't know, gets the first look.
     var look: Look { state.look.flatMap(Look.init(rawValue:)) ?? .girlyPop }
 
+    /// The finish-by hour in use, or nil when day reminders are off.
+    var reminderFinishByHour: Int? {
+        state.remindersOff == true ? nil : (state.finishByHour ?? DayReminder.defaultFinishByHour)
+    }
+
+    /// Everything the day-reminder rule needs, with the store's own calendar.
+    func dayReminderInput(now: Date = .now) -> DayReminder.Input {
+        DayReminder.Input(days: state.days, activeBoutStart: state.activeBoutStart,
+                          dailyLimitMinutes: state.dailyLimitMinutes,
+                          finishByHour: reminderFinishByHour, now: now, calendar: calendar)
+    }
+
     // MARK: - Actions
 
     /// Called when the notice has been shown and dismissed.
@@ -139,6 +151,17 @@ final class Store {
 
     func setLook(_ look: Look) {
         state.look = look.rawValue
+        save()
+    }
+
+    /// Nil turns the day reminders off and keeps the hour for next time.
+    func setReminders(finishByHour hour: Int?) {
+        if let hour {
+            state.remindersOff = nil
+            state.finishByHour = hour
+        } else {
+            state.remindersOff = true
+        }
         save()
     }
 

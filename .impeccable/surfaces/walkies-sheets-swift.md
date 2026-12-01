@@ -34,7 +34,7 @@ The yellow is not used here: nothing has been won yet.
 1. Ribbon "Log a walk" and the close button.
 2. Card: a large minutes numeral in the display font between a round minus and a round plus. Each tap moves it by 1 and holding a button repeats. It starts at today's planned walk length, or at the suggested length when adjusting a walk Health spotted.
 3. Dotted line, then "Ended at" with the standard day control and time control, limited to yesterday and today up to now. A walk is filed under the day it starts, so a walk that ended just after midnight yesterday is moved later until it starts yesterday.
-4. Under the card, on the gingham: the main sticker button "Add walk", on its slab.
+4. Under the card, on the gingham: the main sticker button "Add walk", on its slab. It reads "Add to yesterday" when the walk will be filed under yesterday, since that card is not on screen.
 
 ### Timer mode
 Opened when a timer looks forgotten and she chooses to change its length.

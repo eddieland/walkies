@@ -88,6 +88,13 @@ final class Store {
         return min(max(end, earliest), range.upperBound)
     }
 
+    /// True when a walk logged by hand with this end time and length would be filed under yesterday.
+    /// A walk goes on the day it starts, so one that ends this morning can still land there.
+    func logsToYesterday(endingAt end: Date, minutes: Int, now: Date = .now) -> Bool {
+        let start = loggableEnd(end, minutes: minutes, now: now).addingTimeInterval(-Double(minutes) * 60)
+        return start < calendar.startOfDay(for: now)
+    }
+
     /// True when today has no record yet and there's history to check in against.
     func needsCheckIn(now: Date = .now) -> Bool {
         todayRecord(now: now) == nil && !state.days.isEmpty
@@ -476,6 +483,8 @@ extension Store {
         let walked: [Int]
         switch scenario {
         case "fresh", "overrun", "timer", "repeat", "first": walked = []
+        // The target met in fewer walks than planned, so the card shows only its stamps.
+        case "done-early": walked = [45, 45]
         case "walking": walked = [30]
         case "limit": walked = [20, 13]
         case "done": walked = [30, 31, 30]

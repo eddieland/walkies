@@ -217,7 +217,7 @@ One column, 16 from each screen edge, read from top to bottom in the order she u
 - The card is the widest and tallest piece and the Start button sits directly under it. Nothing comes between them unless the app has a question to ask (the "Add it?" suggestion card appears below the button).
 - Gaps grow with importance: 12 to 14 between small related pieces, 20 to 24 between sections, 34 above the card to leave room for its bow.
 - Inside the card, padding is 18 at the sides. A dotted line runs the full width of the card to separate today's total from the stamps.
-- Stamps sit in a grid of 3 or 4 columns depending on how many walks are planned. Every planned walk has its slot from the start, so stamping never moves anything.
+- Stamps sit in a grid of 3 or 4 columns depending on how many walks are planned. Every planned walk has its slot from the start, so stamping never moves anything. The one exception is a card filled in fewer walks than planned: the slots left over go, and the stamps that earned it stay where they were, from the left.
 - The three tiles share the width equally with 10 between them, and are the same height whether or not they carry a small bar.
 - At very large text sizes the big number and its caption stack instead of sitting side by side. Stamps and tiles stop growing at the first accessibility size and the week strip at the largest standard size, so they keep their shape.
 - Tappable things are at least 44 tall. The main button is 64.
@@ -256,7 +256,7 @@ Pieces look like stickers: solid fill, one outline, rounded.
 
 ### Buttons
 - **Start walk** (main button): full width, 64 tall, fully rounded, with the bow before the words in the display font. A 3 line in the card colour runs just inside its edge, and it sits on a slab. Garnet in light appearance, pink in dark.
-- **Stop:** the same button in Ribbon Red with white words, a stop square, and the running time (minutes and seconds, with hours in front after the first hour). If the timer looks forgotten (it started on an earlier day, or ran past 90 minutes and twice the planned walk), Stop asks first with a standard iOS dialog: keep all the minutes, change the length, or discard the walk. Pressing and holding Stop offers "Discard walk" at any time.
+- **Stop:** the same button in Ribbon Red with white words, a stop square, and the running time (minutes and seconds, with hours in front after the first hour). If the timer looks forgotten (it started on an earlier day, or ran past 90 minutes and twice the planned walk), Stop asks first with a standard iOS dialog: keep all the minutes, change the length, or discard the walk. Pressing and holding Stop offers "Discard walk" at any time. VoiceOver reads it as "Stop walk" with the time in words.
 - **Pressed:** the button drops 5 onto its slab with the bounce, then springs back.
 - **Round + button:** a 46 cream circle with a 3 outline and a heavy plus. Used for "Log a walk" in the top corner.
 - **Small buttons inside a card** (used on the suggestion card): fully rounded, 44 tall. The yes button is filled garnet with cream words; the second choice is an outline only; the "no" choice is plain words.
@@ -268,9 +268,9 @@ Pieces look like stickers: solid fill, one outline, rounded.
 
 ### Cards / Containers
 - **Stamp card:** cream, scalloped top edge, 28 bottom corners, 3 outline, 6 slab. A bow sits on the middle of the top edge, half above the card; it is red, and turns yellow when the card is complete.
-- **Tile:** cream, 22 corners, 3 outline, no slab. A small red icon, the number in the display font, a label, and optionally a thin bar.
+- **Tile:** cream, 22 corners, 3 outline, no slab. A small red icon, the number in the display font, a label, and optionally a thin bar. VoiceOver reads the name before the number ("Level, 3"). The Steps tile shows a dash when Health has nothing; once Health has been read, tapping the dash opens a plain iOS alert saying where to turn Health access on.
 - **Suggestion card:** the same build as a tile, at full width, with text and small buttons.
-- **Week strip:** a see-through panel with 20 corners and no outline, holding seven small stamps with weekday names. It is the quietest piece on the screen.
+- **Week strip:** a see-through panel with 20 corners and no outline, holding seven small stamps with weekday names. It is the quietest piece on the screen. Tapping a day opens a small menu, like the stamp menu: the day and its minutes ("Sunday · 45 of 60 minutes"), then one row per walk with its time and length. Yesterday's rows open to "Delete walk", because a walk can still be logged for yesterday; older days are for reading only, and today's walks are deleted from the card.
 
 ### Sheets
 The morning check-in and the log-a-walk sheet are standard iOS sheets with our own background and contents. Their brief is `.impeccable/surfaces/walkies-sheets-swift.md`.
@@ -278,7 +278,7 @@ The morning check-in and the log-a-walk sheet are standard iOS sheets with our o
 - **Sheet title:** the title ribbon one size smaller (22), top left. The far corner holds the round close button (a 46 cream circle with an x). The check-in cannot be closed, so its corner holds a small open stamp with a red bow instead. The title row stops growing at the second accessibility text size.
 - **Sheet card:** the same build as a tile at full width: cream, 22 corners, 3 outline, no slab, 18 padding. All content is garnet, with the quieter second line in dark green.
 - **Choice buttons** (check-in): full width, fully rounded, 48 tall. The usual answer is filled garnet with cream words; the other answer is a 2 outline only. Under them, one small line says what the second answer does.
-- **Main action** (log sheet): the main sticker button on its slab, on the gingham under the card. A second, rarer action ("Discard walk") is plain bold words under it.
+- **Main action** (log sheet): the main sticker button on its slab, on the gingham under the card. The button reads "Add walk", or "Add to yesterday" when the day and time chosen put the walk on yesterday's card. A second, rarer action ("Discard walk") is plain bold words under it, on a full-width row 44 tall.
 
 ### Inputs / Fields
 - **Minutes control:** a 64 display numeral with "minutes" under it, between a round minus and a round plus (46 circles in Bar Pink with a 3 garnet outline). One tap is one minute, holding repeats, and a button fades at the end of the range. VoiceOver reads it as one adjustable control. It stops growing at the second accessibility text size, where it is already large.
@@ -288,7 +288,7 @@ The morning check-in and the log-a-walk sheet are standard iOS sheets with our o
 - **Title ribbon:** the screen title in white display font on a red ribbon with a notched tail, 3 outline and a 4 slab. There is no navigation bar. Extra screens open as standard iOS sheets.
 
 ### Stamp (signature)
-One slot per planned walk. The slot shows where the walk stands:
+One slot per planned walk, until the card is full: a card filled in fewer walks than planned shows only its stamps, with no "next" or empty slot left under "Card complete!". The slot shows where the walk stands:
 - **Not reached:** a faint dashed scalloped ring with a very pale picture inside.
 - **Next:** a white scalloped circle with a solid garnet outline and a pale picture, labelled "next".
 - **Walking now:** the same white circle with a red walking figure that gently pulses, labelled "now".
@@ -300,13 +300,13 @@ Stamp colours go in turn: red, dark green, garnet. Pictures go in turn: bow, sta
 The week strip uses the same stamp shape, small and without pictures: red for a day the target was met, yellow for today, cream for a day it was missed, a dashed ring for a day with no walks.
 
 ### Progress bars
-- **Candy bar** (on the card): 16 tall, fully rounded, 2 garnet outline. The walked part is red and pink diagonal stripes; the rest is Bar Pink. A yellow star with a garnet outline rides the end of the walked part and bounces when the target is met.
+- **Candy bar** (on the card): 16 tall, fully rounded, 2 garnet outline. The walked part is red and pink diagonal stripes; the rest is Bar Pink. A yellow star with a garnet outline rides the end of the walked part and bounces when the target is met (`starBounces`; not with Reduce Motion on).
 - **Tile bar:** 9 tall, plain red on Bar Pink, 1.5 outline.
 
 ### Motion and touch
 - **One bounce.** Every movement uses the same quick spring that overshoots a little and settles (response 0.4, damping 0.55). It is defined once in the theme.
 - **Stamp press.** A new stamp arrives large and settles down to size with the bounce, with a tap you can feel. Completing the card gives a stronger "success" tap, and the badge pops in from small.
-- **Reduce Motion.** With that setting on, every bounce becomes a 0.2 second fade and the walking figure stops pulsing.
+- **Reduce Motion.** With that setting on, every bounce becomes a 0.2 second fade, the walking figure stops pulsing and the star stays still.
 - **Changing numbers** roll over with a short fade; they do not bounce.
 
 ## Second Theme: Teal Ink
@@ -346,7 +346,7 @@ The Light Card Rule holds: cards stay light and ink stays the same in both appea
 - **Body:** the system font in its standard design (SF Pro), not rounded. Same weights.
 
 ### Motion
-One spring, as before, but it settles without overshooting (response 0.32, damping 0.9). Reduce Motion still gets the 0.2 second fade.
+One spring, as before, but it settles without overshooting (response 0.32, damping 0.9). The star on the progress bar does not bounce when the target is met (`starBounces` is off). Reduce Motion still gets the 0.2 second fade.
 
 ### Decorations
 The theme decides these; views ask the theme and never name a bow or a heart themselves.

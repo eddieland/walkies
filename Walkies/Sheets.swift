@@ -74,7 +74,7 @@ struct LogBoutSheet: View {
     static let longestLoggedWalk = 240
 
     @State private var minutes = 20
-    @State private var endedAt = Date.now
+    @State private var endedAt = DemoMode.scenario == "log-yesterday" ? Date.now.addingTimeInterval(-24 * 3600) : Date.now
     @State private var openedAt = Date.now
 
     /// A timer can't be credited with more than it ran.
@@ -103,20 +103,30 @@ struct LogBoutSheet: View {
             }
             .sheetCard()
 
-            Button(timerStart == nil ? "Add walk" : "Save walk", action: save)
+            Button(mainAction, action: save)
                 .buttonStyle(StickerButtonStyle(fill: theme.buttonFill, label: theme.buttonLabel))
                 .padding(.top, 4)
             if timerStart != nil {
-                Button("Discard walk") {
+                Button {
                     store.discardBout()
                     dismiss()
+                } label: {
+                    // The frame is on the label so the whole row takes the tap, not just the words.
+                    Text("Discard walk")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .font(theme.body(.body, weight: .heavy))
                 .foregroundStyle(theme.onGround)
-                .frame(maxWidth: .infinity, minHeight: 44)
             }
         }
         .onAppear(perform: prepare)
+    }
+
+    /// The main button says where the walk will go, since yesterday's card is not on screen.
+    private var mainAction: String {
+        guard timerStart == nil else { return "Save walk" }
+        return store.logsToYesterday(endingAt: endedAt, minutes: minutes) ? "Add to yesterday" : "Add walk"
     }
 
     /// One row when it fits. At larger text the label goes above, and at the largest the day and

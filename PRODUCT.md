@@ -38,7 +38,7 @@ Built today:
 - A daily limit each person sets on their own phone, from the plan pill (20 to 180 minutes, or none). The plan never asks for more, and holds at that level until the limit is changed.
 - Wording that follows the phase: "Day 5 of 7" in the build-up, "Day 9" while the target is still growing, "Full plan" at the cap, "Your limit" when the limit sets the day.
 - A timer for walking sessions ("bouts"). Stop asks before crediting a timer that looks forgotten (keep, change the length or discard).
-- Logging a walk by hand for today or yesterday, and deleting a walk from today's card.
+- Logging a walk by hand for today or yesterday, and deleting a walk from today's card or, through the week strip, from yesterday.
 - Morning soreness check-in that advances the plan or repeats the day. The app says why a day repeats, and the answer can be changed from the plan pill.
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
 - Today's steps read from HealthKit.

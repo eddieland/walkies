@@ -11,7 +11,7 @@ struct TodayView: View {
 
     private var motion: Animation { theme.motion(reduced: reduceMotion) }
 
-    @State private var showingLog = DemoMode.scenario == "log"
+    @State private var showingLog = DemoMode.scenario == "log" || DemoMode.scenario == "log-yesterday"
     /// Opens the log sheet in timer mode, to credit a timer that ran too long with its real length.
     @State private var changingTimerLength = DemoMode.scenario == "timer"
     @State private var adjusting: WalkSuggestion?
@@ -21,6 +21,8 @@ struct TodayView: View {
     @State private var reviewedMinutes = 0
     /// Refreshed when the app comes to the foreground or the day changes, so the check-in appears on a new day.
     @State private var foregroundedAt = Date.now
+    /// True while the Steps tile is explaining its dash.
+    @State private var explainingSteps = false
 
     var body: some View {
         ZStack {
@@ -61,6 +63,16 @@ struct TodayView: View {
         } message: {
             Text("The timer has run for \(Self.spokenLength(minutes: reviewedMinutes)). Was it all one walk?")
         }
+        .alert(noticeTitle, isPresented: noticeBinding) {
+            Button("OK") { store.clearNotice() }
+        } message: {
+            Text(noticeMessage)
+        }
+        .alert("No steps from Health yet", isPresented: $explainingSteps) {
+            Button("OK") {}
+        } message: {
+            Text("If Health access is off, turn it on in Settings > Health > Data Access & Devices > Walkies.")
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
             foregroundedAt = .now
@@ -77,6 +89,28 @@ struct TodayView: View {
 
     private static func spokenLength(minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+
+    /// Trouble with the saved file, told once in plain words. Demo launches use a throwaway file and stay quiet.
+    private var noticeBinding: Binding<Bool> {
+        Binding(get: { store.notice != nil && DemoMode.scenario == nil },
+                set: { showing in if !showing { store.clearNotice() } })
+    }
+
+    private var noticeTitle: String {
+        switch store.notice {
+        case .oldDataSetAside: "Walkies couldn't read your saved progress"
+        case .couldNotSave, nil: "Walkies couldn't save"
+        }
+    }
+
+    private var noticeMessage: String {
+        switch store.notice {
+        case .oldDataSetAside:
+            "The old file is still on this phone and Eddie can bring it back. For now, Walkies has started again from Day 1."
+        case .couldNotSave, nil:
+            "Your latest change may not be kept. Free up some space on this phone, then try again."
+        }
     }
 
     private var checkInBinding: Binding<Bool> {
@@ -123,7 +157,8 @@ struct TodayView: View {
                     }
                     tiles(now: now)
                         .padding(.top, 20)
-                    WeekStrip(days: week(endingAt: now))
+                    WeekStrip(days: week(endingAt: now),
+                              onDelete: { id in withAnimation(motion) { store.deleteBout(id: id) } })
                         .padding(.top, 14)
                 }
                 .padding(.horizontal, 16)
@@ -339,11 +374,15 @@ struct TodayView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "stop.fill")
+                        .accessibilityHidden(true)
                     Text("Stop · \(elapsed.formatted(.time(pattern: elapsed < .seconds(3600) ? .minuteSecond : .hourMinuteSecond)))")
                         .monospacedDigit()
                 }
             }
             .buttonStyle(StickerButtonStyle(fill: theme.accent, label: theme.onAccent))
+            .accessibilityLabel("Stop walk")
+            .accessibilityValue(elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)))
+            .accessibilityAddTraits(.updatesFrequently)
             .contextMenu {
                 Button("Discard walk", systemImage: "trash", role: .destructive) {
                     withAnimation(motion) { store.discardBout() }
@@ -374,10 +413,14 @@ struct TodayView: View {
                  progress: Double(intoLevel) / Double(Progression.xpPerLevel),
                  detail: "\(intoLevel) of \(Progression.xpPerLevel) XP toward the next level")
             Tile(symbol: theme.streakSymbol, value: "\(store.streak(now: now))", label: "Day streak")
-            Tile(symbol: "shoeprints.fill",
-                 // Zero is what Health gives when it has nothing to show, so it gets the dash too.
-                 value: health.stepsToday.flatMap { $0 > 0 ? $0.formatted() : nil } ?? "—",
-                 label: "Steps")
+            // Zero is what Health gives when it has nothing to show, so it gets the dash too.
+            let steps = health.stepsToday.flatMap { $0 > 0 ? $0.formatted() : nil }
+            Tile(symbol: "shoeprints.fill", value: steps ?? "—", label: "Steps",
+                 spoken: steps == nil ? "No steps from Health yet" : nil,
+                 // Once Health has been read and there is still nothing, the dash explains itself.
+                 // Refused access can't be told apart from no steps, so the message covers both.
+                 action: steps == nil && health.walksReadAt != nil ? { explainingSteps = true } : nil,
+                 hint: "Says where to turn on Health access")
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -388,6 +431,7 @@ struct TodayView: View {
         return (0..<7).reversed().compactMap { back in
             guard let date = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
             let record = store.state.days.first { calendar.isDate($0.date, inSameDayAs: date) }
+            let walks = (record?.bouts ?? []).sorted { $0.start < $1.start }
             let status: WeekDay.Status
             if record?.targetMet == true {
                 status = .met
@@ -396,7 +440,8 @@ struct TodayView: View {
             } else {
                 status = record == nil ? .none : .missed
             }
-            return WeekDay(date: date, status: status)
+            return WeekDay(date: date, status: status, daysAgo: back, bouts: walks,
+                           minutes: record.map { Int($0.minutes) }, target: record?.plan.totalMinutes)
         }
     }
 }
@@ -439,10 +484,14 @@ struct StampCardView: View {
                 .padding(.top, 22)
 
             HStack(spacing: 6) {
-                if let symbol = theme.headingSymbol { Image(systemName: symbol).foregroundStyle(theme.accent) }
+                if let symbol = theme.headingSymbol {
+                    Image(systemName: symbol).foregroundStyle(theme.accent).accessibilityHidden(true)
+                }
                 Text("Today's stamp card")
                     .foregroundStyle(theme.accentAlt)
-                if let symbol = theme.headingSymbol { Image(systemName: symbol).foregroundStyle(theme.accent) }
+                if let symbol = theme.headingSymbol {
+                    Image(systemName: symbol).foregroundStyle(theme.accent).accessibilityHidden(true)
+                }
             }
             .font(theme.body(.footnote, weight: .heavy))
             .textCase(.uppercase)
@@ -459,7 +508,9 @@ struct StampCardView: View {
                                 }
                             }
                         } label: {
-                            StampView(slot: slot)
+                            // A short walk's stamp is a dashed ring with nothing inside, so the
+                            // whole slot takes the tap, not just the drawn lines.
+                            StampView(slot: slot).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     } else {
@@ -553,8 +604,11 @@ struct CandyBar: View {
     let met: Bool
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // The star's own bounce is the look's choice, and Reduce Motion turns it off in any look.
+        let bounces = theme.starBounces && !reduceMotion
         GeometryReader { geo in
             let width = geo.size.width
             let filled = width * progress
@@ -572,7 +626,7 @@ struct CandyBar: View {
                             .font(.system(size: 28, weight: .semibold))
                             .foregroundStyle(theme.ink)
                     }
-                    .symbolEffect(.bounce, value: met)
+                    .symbolEffect(.bounce, value: bounces ? met : false)
                     .position(x: min(max(filled, 12), width - 12), y: geo.size.height / 2)
             }
 
@@ -782,10 +836,37 @@ struct Tile: View {
     /// Draws a small bar under the label. Tiles without one keep the same space so all three line up.
     var progress: Double? = nil
     var detail: String? = nil
+    /// What VoiceOver says in place of the value, for a value that is only a mark (the dash).
+    var spoken: String? = nil
+    /// Makes the tile a button. Nil leaves it as plain reading.
+    var action: (() -> Void)? = nil
+    /// What the button does, for VoiceOver. Used only with `action`.
+    var hint: String = ""
 
     @Environment(\.theme) private var theme
 
+    /// The name first, then the number: "Level, 3, 120 of 500 XP toward the next level".
+    private var spokenValue: String {
+        let said = spoken ?? value
+        return detail.map { "\(said), \($0)" } ?? said
+    }
+
     var body: some View {
+        if let action {
+            Button(action: action) { face }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
+                .accessibilityValue(spokenValue)
+                .accessibilityHint(hint)
+        } else {
+            face
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .accessibilityValue(spokenValue)
+        }
+    }
+
+    private var face: some View {
         VStack(spacing: 2) {
             Image(systemName: symbol)
                 .font(.system(.subheadline, weight: .bold))
@@ -822,8 +903,7 @@ struct Tile: View {
         .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: 22).fill(theme.card))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(theme.outline, lineWidth: 3))
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(detail ?? "")
+        .contentShape(RoundedRectangle(cornerRadius: 22))
     }
 }
 
@@ -831,34 +911,80 @@ struct WeekDay: Identifiable {
     enum Status { case met, today, missed, none }
     let date: Date
     let status: Status
+    /// How many days back from today: 0 is today, 1 is yesterday.
+    var daysAgo = 0
+    /// That day's walks, earliest first.
+    var bouts: [Bout] = []
+    /// Minutes walked and the day's target. Nil for a day with no record.
+    var minutes: Int? = nil
+    var target: Int? = nil
     var id: Date { date }
+
+    /// "45 of 60 minutes", or nil for a day with no record.
+    var summary: String? {
+        guard let minutes, let target else { return nil }
+        return "\(minutes) of \(target) minutes"
+    }
 }
 
+/// Seven small stamps, one per day. Tapping a day lists its walks. Yesterday's can be deleted
+/// there, because a walk can still be logged for yesterday; today's are deleted from the card.
 struct WeekStrip: View {
     let days: [WeekDay]
+    let onDelete: (UUID) -> Void
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(days) { day in
-                VStack(spacing: 4) {
-                    stamp(day.status)
-                        .frame(width: 30, height: 30)
-                    Text(day.date, format: .dateTime.weekday(.abbreviated))
-                        .font(theme.body(.caption2, weight: .heavy))
-                        .foregroundStyle(theme.onGround)
+                Menu {
+                    walks(day)
+                } label: {
+                    VStack(spacing: 4) {
+                        stamp(day.status)
+                            .frame(width: 30, height: 30)
+                        Text(day.date, format: .dateTime.weekday(.abbreviated))
+                            .font(theme.body(.caption2, weight: .heavy))
+                            .foregroundStyle(theme.onGround)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
+                    .accessibilityValue([value(day.status), day.summary].compactMap { $0 }.joined(separator: ", "))
                 }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
-                .accessibilityValue(value(day.status))
+                .buttonStyle(.plain)
+                .accessibilityHint(day.daysAgo == 1 && !day.bouts.isEmpty
+                                   ? "Lists this day's walks. A walk can be deleted there."
+                                   : "Lists this day's walks")
             }
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 8)
         .background(RoundedRectangle(cornerRadius: 20).fill(theme.wash))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    /// The menu for one day: the day and its minutes as a heading, then a row for each walk.
+    @ViewBuilder
+    private func walks(_ day: WeekDay) -> some View {
+        let name = day.date.formatted(.dateTime.weekday(.wide))
+        Section(day.summary.map { "\(name) · \($0)" } ?? name) {
+            if day.bouts.isEmpty {
+                Text("No walks")
+            }
+            ForEach(day.bouts) { bout in
+                let row = "\(bout.start.formatted(date: .omitted, time: .shortened)) · \(Int(bout.minutes)) min"
+                if day.daysAgo == 1 {
+                    Menu(row) {
+                        Button("Delete walk", systemImage: "trash", role: .destructive) { onDelete(bout.id) }
+                    }
+                } else {
+                    Text(row)
+                }
+            }
+        }
     }
 
     @ViewBuilder

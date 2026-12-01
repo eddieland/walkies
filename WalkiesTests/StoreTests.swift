@@ -1123,4 +1123,20 @@ final class StoreTests: XCTestCase {
         store.logBout(minutes: 10, endingAt: noon(0))
         XCTAssertNil(store.notice)
     }
+
+    // MARK: - Where a logged walk lands
+
+    func testAWalkThatStartsBeforeMidnightLogsToYesterday() {
+        let store = Store(url: url, calendar: calendar)
+        let now = noon(0)
+        let midnight = calendar.startOfDay(for: now)
+
+        XCTAssertFalse(store.logsToYesterday(endingAt: now, minutes: 20, now: now))
+        XCTAssertTrue(store.logsToYesterday(endingAt: noon(-1), minutes: 20, now: now))
+        // It goes on the day it starts: ending ten minutes into today, a 20-minute walk began yesterday.
+        XCTAssertTrue(store.logsToYesterday(endingAt: midnight.addingTimeInterval(600), minutes: 20, now: now))
+        XCTAssertFalse(store.logsToYesterday(endingAt: midnight.addingTimeInterval(1200), minutes: 20, now: now))
+        // An end time too early to fit in yesterday is moved later, and still lands on yesterday.
+        XCTAssertTrue(store.logsToYesterday(endingAt: midnight.addingTimeInterval(-24 * 3600), minutes: 20, now: now))
+    }
 }

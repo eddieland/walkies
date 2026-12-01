@@ -58,6 +58,8 @@ struct Theme {
     /// The symbol either side of the stamp card's heading. Nil leaves the heading bare.
     var headingSymbol: String? = "heart.fill"
     var streakSymbol = "heart.fill"
+    /// Whether the star on the progress bar bounces when the target is met.
+    var starBounces = true
     /// The Home Screen icon that goes with this look: the name of its icon set in the asset catalog,
     /// or nil for the app's main icon. Tools/AppIcon.swift draws the set from these colours.
     var alternateIcon: String? = nil
@@ -132,6 +134,7 @@ extension Theme {
         sparkles: false,
         headingSymbol: nil,
         streakSymbol: "flame.fill",
+        starBounces: false,
         alternateIcon: "AppIcon-TealInk"
     )
 }

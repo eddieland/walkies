@@ -47,7 +47,7 @@ Opened when a timer looks forgotten and she chooses to change its length.
 Opened from the bottom of the plan pill's menu. Visitor mode: Read. It is a short reference for someone who will never see the README, not a tutorial, and it is never shown unasked.
 1. Ribbon "How it works" and the close button. It opens at full height, since it is a page of reading.
 2. One card. At the top, where she stands: a yellow scalloped stamp with a star, "Level N" in the display font, the bar from the Level tile, and the live figure in the quieter green: "240 of 500 XP toward Level 4". This is the only place the XP amount is shown. Yellow is allowed here because it marks progress.
-3. Six rows under dotted lines: Stamps, Mornings, Fixing a walk, XP and levels, Streak, Changing things. Each is a bold title and one or two plain sentences in body type. A small stamp picture from the theme's `motifs` sits beside each title, taken in the card's order.
+3. Seven rows under dotted lines: Stamps, Mornings, Fixing a walk, XP and levels, Streak, Day reminders, Changing things. Each is a bold title and one or two plain sentences in body type. A small stamp picture from the theme's `motifs` sits beside each title, taken in the card's order.
 4. Every number in the words comes from `Progression` (`HowItWorks.lines`), so the sheet cannot disagree with the rules.
 
 At accessibility text sizes the stamp and the row pictures go, the text takes the full width and the sheet scrolls. At the default size it fits one iPhone 18 Pro Max screen.
@@ -72,5 +72,5 @@ Today shows its ribbon and one line on the gingham: "Answer one question to set 
 - Wording of the question and of the "repeats Day N" line.
 - A walk can be logged for today or yesterday only.
 - The close button on timer mode keeps the timer running. Discard has no second confirmation.
-- How it works: the six rows and their wording were chosen without Eddie; it has no first-launch showing.
+- How it works: the seven rows and their wording were chosen without Eddie; it has no first-launch showing.
 - The stamp in the check-in's corner is decoration; if it reads as a button on a phone, replace it with sparkles.

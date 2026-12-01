@@ -62,7 +62,7 @@ struct StampView: View {
         VStack(spacing: compact ? 2 : 6) {
             face
                 .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: compact ? (showsLabel ? 28 : 24) : nil)
+                .frame(maxWidth: compact ? (showsLabel ? 28 : 20) : nil)
             if showsLabel {
                 Text(label)
                     .font(theme.body(compact ? .caption2 : .caption, weight: .heavy))

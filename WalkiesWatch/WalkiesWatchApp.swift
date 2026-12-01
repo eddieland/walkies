@@ -2,7 +2,10 @@ import SwiftUI
 
 @main
 struct WalkiesWatchApp: App {
-    @State private var model = WalkiesWatchApp.makeModel()
+    /// One model for the app, reached also from the background task, which has no view to ask.
+    private static let shared = makeModel()
+
+    @State private var model = WalkiesWatchApp.shared
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -17,6 +20,11 @@ struct WalkiesWatchApp: App {
             #else
             today
             #endif
+        }
+        // The phone sent a snapshot while the app wasn't running: take it now, so the face
+        // shows it without waiting for the app to be opened.
+        .backgroundTask(.watchConnectivity) {
+            await WalkiesWatchApp.shared.catchUp()
         }
     }
 

@@ -13,14 +13,18 @@ struct WatchTodayView: View {
     @State private var reviewedStart: Date?
     @State private var reviewedMinutes = 0
 
-    /// Watches shorter than this leave the minutes off the stamps, so Start and Stop stay in view.
-    /// The numeral above them still says the day's minutes.
+    /// Watches shorter than this draw a tighter card with no minutes under the stamps, so Start and
+    /// Stop stay in view. The numeral above them still says the day's minutes.
     private static let roomy = WKInterfaceDevice.current().screenBounds.height >= 240
+    private static let buttonHeight: CGFloat = roomy ? 42 : 38
+    /// A whole minute in every time zone, so the idle card turns over with the clock.
+    private static let minuteAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
     var body: some View {
         NavigationStack {
-            // Minutes on the card move once a minute; the timer on the Stop button ticks by itself.
-            TimelineView(.everyMinute) { context in
+            // Minutes on the card move once a minute, on the running timer's own minutes so they turn
+            // with the Stop button's clock (which ticks by itself); with no timer, on the clock's.
+            TimelineView(.periodic(from: model.shown?.activeBoutStart ?? Self.minuteAnchor, by: 60)) { context in
                 content(now: context.date)
                     .toolbar {
                         // Beside the clock, where it takes no room from the card.
@@ -31,7 +35,7 @@ struct WatchTodayView: View {
         }
         .confirmationDialog(reviewTitle, isPresented: $reviewing, titleVisibility: .visible) {
             Button(reviewedMinutes == 1 ? "Keep 1 min" : "Keep \(reviewedMinutes) min") {
-                model.send(.stopCrediting(minutes: reviewedMinutes), timerStart: reviewedStart)
+                model.send(.keep, timerStart: reviewedStart)
             }
             Button("Discard walk", role: .destructive) {
                 model.send(.discard, timerStart: reviewedStart)
@@ -45,7 +49,7 @@ struct WatchTodayView: View {
     @ViewBuilder
     private func content(now: Date) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Self.roomy ? 8 : 6) {
                 if let shown = model.shown {
                     if !shown.isCurrent(now: now) {
                         message("Today's card isn't here yet. Open Walkies on your iPhone.")
@@ -113,7 +117,7 @@ struct WatchTodayView: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(Int(minutes))")
-                    .font(theme.display(26, relativeTo: .title2))
+                    .font(theme.display(Self.roomy ? 26 : 22, relativeTo: .title2))
                     .foregroundStyle(theme.ink)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -124,17 +128,17 @@ struct WatchTodayView: View {
                     .minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .combine)
-            CandyBar(progress: progress, met: progress >= Progression.targetTolerance, height: 10)
-                .padding(.top, 4)
+            CandyBar(progress: progress, met: progress >= Progression.targetTolerance, height: Self.roomy ? 10 : 8)
+                .padding(.top, Self.roomy ? 4 : 3)
                 .accessibilityHidden(true)
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(slots) { StampView(slot: $0, compact: true, showsLabel: Self.roomy) }
             }
-            .padding(.top, 6)
+            .padding(.top, Self.roomy ? 6 : 4)
         }
         .padding(.horizontal, 10)
-        .padding(.top, 14)
-        .padding(.bottom, today.targetMet ? 14 : 8)
+        .padding(.top, Self.roomy ? 14 : 10)
+        .padding(.bottom, today.targetMet ? (Self.roomy ? 14 : 10) : (Self.roomy ? 8 : 6))
         .background {
             ZStack {
                 ScallopTopCard(scallopWidth: 14, corner: 16).fill(theme.base).offset(y: 3)
@@ -149,7 +153,7 @@ struct WatchTodayView: View {
                                detail: today.targetMet ? theme.ink : theme.card,
                                stroke: theme.outline, lineWidth: 1.5)
                     .frame(width: 30, height: 21)
-                    .offset(y: -8)
+                    .offset(y: Self.roomy ? -8 : -7)
             }
         }
         .overlay(alignment: .bottom) {
@@ -165,11 +169,11 @@ struct WatchTodayView: View {
                     .background(Capsule().fill(theme.gold))
                     .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 2))
                     .rotationEffect(.degrees(-3))
-                    .offset(y: 12)
+                    .offset(y: Self.roomy ? 12 : 9)
             }
         }
-        .padding(.top, 6)
-        .padding(.bottom, today.targetMet ? 12 : 0)
+        .padding(.top, Self.roomy ? 6 : 4)
+        .padding(.bottom, today.targetMet ? (Self.roomy ? 12 : 9) : 0)
     }
 
     @ViewBuilder
@@ -186,7 +190,7 @@ struct WatchTodayView: View {
                         .monospacedDigit()
                 }
             }
-            .buttonStyle(WatchStickerStyle(fill: theme.accent, label: theme.onAccent))
+            .buttonStyle(WatchStickerStyle(fill: theme.accent, label: theme.onAccent, height: Self.buttonHeight))
             .accessibilityLabel("Stop walk")
         } else {
             Button {
@@ -200,7 +204,7 @@ struct WatchTodayView: View {
                     Text("Start walk")
                 }
             }
-            .buttonStyle(WatchStickerStyle(fill: theme.buttonFill, label: theme.buttonLabel))
+            .buttonStyle(WatchStickerStyle(fill: theme.buttonFill, label: theme.buttonLabel, height: Self.buttonHeight))
         }
     }
 
@@ -308,6 +312,7 @@ private struct CheckInView: View {
 private struct WatchStickerStyle: ButtonStyle {
     let fill: Color
     let label: Color
+    var height: CGFloat = 42
 
     @Environment(\.theme) private var theme
 
@@ -319,7 +324,7 @@ private struct WatchStickerStyle: ButtonStyle {
             .minimumScaleFactor(0.7)
             .foregroundStyle(label)
             .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 42)
+            .frame(maxWidth: .infinity, minHeight: height)
             .background {
                 ZStack {
                     Capsule().fill(theme.base).offset(y: pressed ? 0 : 3)

@@ -64,6 +64,20 @@ final class WatchLink: NSObject, WCSessionDelegate {
         } catch {
             print("Walkies: couldn't send the watch a snapshot: \(error)")
         }
+        wakeComplication(snapshot, data: data, session: session)
+    }
+
+    /// The application context waits until the watch app runs. When the face shows Walkies and what
+    /// it shows has changed (a timer started or stopped, a walk added or removed, a new day's card,
+    /// the look), the snapshot also goes as complication user info, which wakes the watch app to
+    /// redraw the face. Those are rationed by watchOS, so only real changes are sent.
+    @MainActor
+    private func wakeComplication(_ snapshot: WatchSnapshot, data: Data, session: WCSession) {
+        guard session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 else { return }
+        let last = WatchSync.decode(WatchSnapshot.self, from: UserDefaults.standard.data(forKey: Self.faceKey))
+        guard WatchGlance.differs(last, snapshot, now: snapshot.madeAt) else { return }
+        session.transferCurrentComplicationUserInfo([WatchSync.snapshotKey: data])
+        UserDefaults.standard.set(data, forKey: Self.faceKey)
     }
 
     @MainActor
@@ -99,6 +113,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
     // MARK: - Ledger
 
     private static let ledgerKey = "watchLedger"
+    /// The last snapshot sent to wake the complication, so an unchanged face isn't woken again.
+    private static let faceKey = "watchFaceSnapshot"
 
     private static func loadLedger() -> WatchLedger {
         WatchSync.decode(WatchLedger.self, from: UserDefaults.standard.data(forKey: ledgerKey)) ?? WatchLedger()

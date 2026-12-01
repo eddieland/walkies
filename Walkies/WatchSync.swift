@@ -82,7 +82,7 @@ struct WatchSnapshot: Codable, Equatable {
             next.activeBoutStart = at
             let planned = today?.plan.boutMinutes ?? Plan.plan(for: 1, limit: checkIn?.limitMinutes).boutMinutes
             next.timerReviewTime = Progression.timerReviewTime(start: at, plannedWalkMinutes: planned, calendar: calendar)
-        case .stop, .stopCrediting, .discard:
+        case .stop, .keep, .discard:
             guard let start = activeBoutStart, WatchSync.sameTimer(start, command.timerStart) else { return self }
             if command.action == .stop, stopNeedsReview(now: at) { return self }
             next.activeBoutStart = nil
@@ -109,8 +109,9 @@ struct WatchCommand: Codable, Equatable, Identifiable {
     enum Action: Codable, Equatable {
         case start
         case stop
-        /// Stop, crediting only this many minutes from the timer's start. The watch's "Keep" after review.
-        case stopCrediting(minutes: Int)
+        /// Stop after the review asked, keeping the whole walk up to the tap, as the phone's
+        /// "Keep all" does. The watch's "Keep N min".
+        case keep
         case discard
         case checkIn(sore: Bool)
     }
@@ -157,6 +158,10 @@ enum WatchSync {
         case needsReview
         /// A check-in when the phone wasn't asking one.
         case notNeeded
+        /// Tapped before something the phone has since done: a timer started, stopped or discarded
+        /// on the phone after the tap, or a check-in from a day that is over. Applying it now would
+        /// start a timer nobody is walking with, or put a card before one that already exists.
+        case stale
     }
 
     /// Keys of the dictionaries WatchConnectivity carries.
@@ -176,10 +181,7 @@ enum WatchSync {
         let ran = at.timeIntervalSince(start)
         guard ran >= Progression.shortestTimedBoutSeconds else { return nil }
         switch action {
-        case .stop: return at
-        case .stopCrediting(let minutes):
-            let credited = min(minutes, Int(ran / 60))
-            return credited > 0 ? start.addingTimeInterval(Double(credited) * 60) : nil
+        case .stop, .keep: return at
         default: return nil
         }
     }
@@ -217,8 +219,9 @@ extension WatchSync {
 
     /// Checks a command against the Store as it is now and applies it through the Store's own
     /// methods, as of the moment it was tapped. Anything that no longer makes sense does nothing.
+    /// `now` is when it reached the phone.
     @discardableResult
-    static func apply(_ command: WatchCommand, to store: Store, ledger: inout WatchLedger) -> Outcome {
+    static func apply(_ command: WatchCommand, to store: Store, ledger: inout WatchLedger, now: Date = .now) -> Outcome {
         if ledger.handled.contains(command.id) { return .duplicate }
         if let last = ledger.lastTap, command.tappedAt < last {
             ledger.note(command, inOrder: false)
@@ -227,10 +230,17 @@ extension WatchSync {
         ledger.note(command, inOrder: true)
         let at = command.tappedAt
         switch command.action {
+        case .start, .stop, .keep, .discard:
+            // The ledger orders the watch's taps; this orders them against the phone's own.
+            if let changed = store.state.timerChangedAt, at < changed { return .stale }
+        case .checkIn:
+            break
+        }
+        switch command.action {
         case .start:
             guard store.state.activeBoutStart == nil else { return .timerRunning }
             store.startBout(now: at)
-        case .stop, .stopCrediting, .discard:
+        case .stop, .keep, .discard:
             guard let start = store.state.activeBoutStart else { return .noTimer }
             guard sameTimer(start, command.timerStart) else { return .otherTimer }
             switch command.action {
@@ -241,14 +251,18 @@ extension WatchSync {
                     return .needsReview
                 }
                 store.stopBout(now: at)
-            case .stopCrediting(let minutes):
-                // Never more than the timer had run when Stop was tapped.
-                store.stopBout(creditingMinutes: min(minutes, Int(max(0, at.timeIntervalSince(start)) / 60)), now: at)
+            case .keep:
+                // She was asked and chose to keep it all: credited up to the tap, as "Keep all" on the phone.
+                store.stopBout(now: at)
             default:
-                store.discardBout()
+                store.discardBout(now: at)
             }
         case .checkIn(let sore):
+            // Only for the phone's own day, and only before any card on or after it: a check-in
+            // from a day that has ended would put a card before one already worked out from it.
+            guard store.startOfDay(at) == store.startOfDay(now) else { return .stale }
             guard store.needsCheckIn(now: at) else { return .notNeeded }
+            guard store.latestRecord.map({ $0.date < store.startOfDay(at) }) ?? true else { return .stale }
             store.checkIn(sore: sore, now: at)
         }
         return .applied

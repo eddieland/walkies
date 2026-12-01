@@ -24,7 +24,8 @@ struct WatchGlance: Equatable {
     var timerStart: Date?
     /// The plan pill's words, e.g. "Day 5 of 7". Nil with no card.
     var dayLabel: String?
-    /// True once the day's minutes reach the target, as the card's bar counts it.
+    /// True once the recorded walks fill the card, as the phone and the watch app say it. A walk
+    /// still being timed counts in the minutes but never makes the card done: it may yet be discarded.
     var done: Bool
     var look: Look
 
@@ -53,7 +54,7 @@ struct WatchGlance: Equatable {
         let target = today.plan.totalMinutes
         self.init(state: .card, look: look, timerStart: timerStart, walkedMinutes: Int(minutes),
                   targetMinutes: target, dayLabel: snapshot.dayLabel ?? today.dayLabel,
-                  done: target > 0 && minutes >= Double(target) * Progression.targetTolerance)
+                  done: today.targetMet)
     }
 
     init(state: State, look: Look, timerStart: Date?, walkedMinutes: Int = 0, targetMinutes: Int = 0,
@@ -70,6 +71,12 @@ struct WatchGlance: Equatable {
     /// The App Group the watch app and its widget share, and the key the shown snapshot is kept under.
     static let appGroup = "group.com.eddieland.walkies"
     static let snapshotKey = "shownSnapshot"
+
+    /// True when the face would show something else for `new` than for `old`, so the phone should
+    /// wake the watch to redraw it rather than wait for the app to be opened.
+    static func differs(_ old: WatchSnapshot?, _ new: WatchSnapshot?, now: Date, calendar: Calendar = .current) -> Bool {
+        WatchGlance(snapshot: old, now: now, calendar: calendar) != WatchGlance(snapshot: new, now: now, calendar: calendar)
+    }
 
     /// How far ahead a running timer's minutes are drawn. The widget asks again after that.
     static let timerHorizon = 60

@@ -72,4 +72,7 @@ struct GameState: Codable {
     /// The hour she wants the day's walking done by, 19...23. Nil means 21.
     /// Optional so files saved before this existed still load.
     var finishByHour: Int?
+    /// When the timer was last started, stopped or discarded, as of the tap that did it. A watch tap
+    /// from before it reached the phone late, so it does nothing. Optional so older files still load.
+    var timerChangedAt: Date?
 }

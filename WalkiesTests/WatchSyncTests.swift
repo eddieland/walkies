@@ -143,7 +143,7 @@ final class WatchSyncTests: XCTestCase {
         for sore in [false, true] {
             let watched = store(walked: 40)
             var ledger = WatchLedger()
-            XCTAssertEqual(WatchSync.apply(command(.checkIn(sore: sore), at: noon(1)), to: watched, ledger: &ledger), .applied)
+            XCTAssertEqual(WatchSync.apply(command(.checkIn(sore: sore), at: noon(1)), to: watched, ledger: &ledger, now: noon(1)), .applied)
 
             try? FileManager.default.removeItem(at: url)
             let tapped = store(walked: 40)
@@ -157,9 +157,30 @@ final class WatchSyncTests: XCTestCase {
     func testCheckInWhenNotAskedDoesNothing() {
         let store = store(walked: 40)
         var ledger = WatchLedger()
-        XCTAssertEqual(WatchSync.apply(command(.checkIn(sore: true), at: noon(0)), to: store, ledger: &ledger), .notNeeded)
+        XCTAssertEqual(WatchSync.apply(command(.checkIn(sore: true), at: noon(0)), to: store, ledger: &ledger, now: noon(0)), .notNeeded)
         XCTAssertEqual(store.state.days.count, 1)
         XCTAssertNil(store.todayRecord(now: noon(0))?.soreAtCheckIn)
+    }
+
+    func testACheckInFromADayThatHasEndedDoesNothing() {
+        // Tapped late on day 1 while the phone was out of reach, and only delivered on day 2.
+        let store = store(walked: 40)
+        var ledger = WatchLedger()
+        let tap = command(.checkIn(sore: false), at: noon(1, plus: 11 * 60 + 50))
+        XCTAssertEqual(WatchSync.apply(tap, to: store, ledger: &ledger, now: noon(2)), .stale)
+        XCTAssertEqual(store.state.days.count, 1)
+        XCTAssertTrue(ledger.handled.contains(tap.id))
+    }
+
+    func testACheckInFromBeforeTheLatestCardDoesNothing() {
+        // She checked in on the phone on day 2; the watch's day-1 answer arrives after it.
+        let store = store(walked: 40)
+        store.checkIn(sore: false, now: noon(2))
+        let before = store.state.days
+        var ledger = WatchLedger()
+        XCTAssertEqual(WatchSync.apply(command(.checkIn(sore: true), at: noon(1)), to: store, ledger: &ledger, now: noon(1)), .stale)
+        XCTAssertEqual(store.state.days, before)
+        XCTAssertNil(store.todayRecord(now: noon(1)))
     }
 
     // MARK: - Duplicates, stale and out-of-order commands
@@ -218,6 +239,36 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(ledger.lastTap, noon(0, plus: 30))
     }
 
+    func testAStartTappedBeforeThePhonesOwnWalkDoesNothing() {
+        // Start on the watch at 12:00, queued; the phone starts at 12:01 and stops at 12:30;
+        // then the watch's Start arrives. It must not start a timer back-dated to 12:00.
+        let store = store()
+        store.startBout(now: noon(0, plus: 1))
+        store.stopBout(now: noon(0, plus: 30))
+        var ledger = WatchLedger()
+        XCTAssertEqual(WatchSync.apply(command(.start, at: noon(0)), to: store, ledger: &ledger), .stale)
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(store.todayRecord(now: noon(0))?.bouts.count, 1)
+    }
+
+    func testAStartTappedBeforeAPhoneDiscardDoesNothing() {
+        let store = store()
+        store.startBout(now: noon(0, plus: 1))
+        store.discardBout(now: noon(0, plus: 5))
+        var ledger = WatchLedger()
+        XCTAssertEqual(WatchSync.apply(command(.start, at: noon(0)), to: store, ledger: &ledger), .stale)
+        XCTAssertNil(store.state.activeBoutStart)
+    }
+
+    func testAStartTappedAfterThePhonesLastWalkStillApplies() {
+        let store = store()
+        store.startBout(now: noon(0, plus: -60))
+        store.stopBout(now: noon(0, plus: -30))
+        var ledger = WatchLedger()
+        XCTAssertEqual(WatchSync.apply(command(.start, at: noon(0)), to: store, ledger: &ledger), .applied)
+        XCTAssertEqual(store.state.activeBoutStart, noon(0))
+    }
+
     func testTheLedgerKeepsTheLatestIds() {
         var ledger = WatchLedger()
         let commands = (0..<(WatchLedger.kept + 5)).map { command(.start, at: noon(0, plus: Double($0))) }
@@ -237,13 +288,23 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(store.todayRecord(now: noon(0))?.bouts, [])
     }
 
-    func testKeepAfterReviewCreditsWhatWasChosenButNoMoreThanRan() {
-        let store = store()
+    func testKeepAfterReviewRecordsWhatThePhonesKeepAllWould() {
+        // 182 minutes and 50 seconds: the phone's "Keep all" records the seconds too, so the watch's does.
+        let start = noon(0, plus: -182)
+        let tap = noon(0, plus: 50.0 / 60)
+        let watched = store()
         var ledger = WatchLedger()
-        WatchSync.apply(command(.start, at: noon(0, plus: -182)), to: store, ledger: &ledger)
-        WatchSync.apply(command(.stopCrediting(minutes: 500), at: noon(0), timer: noon(0, plus: -182)), to: store, ledger: &ledger)
-        XCTAssertNil(store.state.activeBoutStart)
-        XCTAssertEqual(store.todayRecord(now: noon(0))?.bouts.map(\.minutes), [182])
+        WatchSync.apply(command(.start, at: start), to: watched, ledger: &ledger)
+        XCTAssertEqual(WatchSync.apply(command(.keep, at: tap, timer: start), to: watched, ledger: &ledger), .applied)
+        XCTAssertNil(watched.state.activeBoutStart)
+        let kept = watched.todayRecord(now: noon(0))?.bouts
+
+        try? FileManager.default.removeItem(at: url)
+        let phone = store()
+        phone.startBout(now: start)
+        phone.stopBout(now: tap)
+        XCTAssertEqual(kept?.map { [$0.start, $0.end] }, phone.todayRecord(now: noon(0))?.bouts.map { [$0.start, $0.end] })
+        XCTAssertEqual(kept?.first?.end, tap)
     }
 
     func testAStopOfATimerStartedYesterdayNeedsReview() {
@@ -287,7 +348,7 @@ final class WatchSyncTests: XCTestCase {
         var guess = WatchSync.snapshot(of: store, ledger: ledger, now: noon(0))
         let commands = [command(.start, at: noon(0)), command(.stop, at: noon(0, plus: 25), timer: noon(0)),
                         command(.start, at: noon(0, plus: 60)),
-                        command(.stopCrediting(minutes: 10), at: noon(0, plus: 75), timer: noon(0, plus: 60)),
+                        command(.keep, at: noon(0, plus: 75), timer: noon(0, plus: 60)),
                         command(.start, at: noon(0, plus: 120)),
                         command(.discard, at: noon(0, plus: 130), timer: noon(0, plus: 120))]
         for command in commands {
@@ -306,7 +367,7 @@ final class WatchSyncTests: XCTestCase {
         let before = WatchSync.snapshot(of: store, ledger: ledger, now: noon(1))
         let tap = command(.checkIn(sore: false), at: noon(1))
         let guess = before.applying(tap, calendar: calendar)
-        WatchSync.apply(tap, to: store, ledger: &ledger)
+        XCTAssertEqual(WatchSync.apply(tap, to: store, ledger: &ledger, now: noon(1)), .applied)
         let phone = WatchSync.snapshot(of: store, ledger: ledger, now: noon(1))
 
         XCTAssertEqual(guess.today, phone.today)
@@ -334,7 +395,7 @@ final class WatchSyncTests: XCTestCase {
         let checkIn = WatchSync.snapshot(of: self.store(walked: 40), ledger: WatchLedger(), now: noon(1))
         XCTAssertEqual(WatchSync.decode(WatchSnapshot.self, from: WatchSync.encode(checkIn)), checkIn)
 
-        let actions: [WatchCommand.Action] = [.start, .stop, .stopCrediting(minutes: 42), .discard,
+        let actions: [WatchCommand.Action] = [.start, .stop, .keep, .discard,
                                               .checkIn(sore: true), .checkIn(sore: false)]
         for action in actions {
             let sent = command(action, at: noon(0, plus: 1.234), timer: noon(0).addingTimeInterval(0.123))

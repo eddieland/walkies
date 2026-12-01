@@ -77,6 +77,30 @@ final class WatchModel: NSObject, WCSessionDelegate {
         }, errorHandler: { _ in })
     }
 
+    /// Called when watchOS wakes the app in the background because the phone sent something (a
+    /// new snapshot, or one meant to redraw the face). Takes what is waiting and hands it to the
+    /// complication before the app is put back to sleep.
+    @MainActor
+    func catchUp() async {
+        guard !isDemo, WCSession.isSupported() else { return }
+        let session = WCSession.default
+        if session.activationState == .notActivated { session.activate() }
+        // Let the session finish activating and deliver what is waiting to the delegate. watchOS
+        // allows a background task a little time, not much, so give up after a few seconds.
+        let deadline = Date.now.addingTimeInterval(Self.catchUpLimit)
+        while session.activationState != .activated || session.hasContentPending, Date.now < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        if let snapshot = WatchSync.decode(WatchSnapshot.self, from: session.receivedApplicationContext[WatchSync.snapshotKey]) {
+            take(snapshot)
+        }
+        dropExpired()
+        shareWithComplication()
+    }
+
+    /// The longest `catchUp` waits for WatchConnectivity before handing the face what it has.
+    static let catchUpLimit: TimeInterval = 8
+
     // MARK: - Sending
 
     /// By message when the phone can be reached and nothing is queued ahead of it, otherwise queued,
@@ -155,6 +179,11 @@ final class WatchModel: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         received(applicationContext)
+    }
+
+    /// The phone's snapshot sent to redraw the face. Taken like any other.
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        received(userInfo)
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {

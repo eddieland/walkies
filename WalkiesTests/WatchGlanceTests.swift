@@ -77,6 +77,39 @@ final class WatchGlanceTests: XCTestCase {
         XCTAssertEqual(over.fraction, 1)
     }
 
+    func testARunningTimerNeverMakesTheCardDone() {
+        // 60 recorded and 25 being timed is past 81, but the timer may yet be discarded: the phone
+        // and the watch app don't call the card complete, so neither does the face.
+        let start = noon.addingTimeInterval(-25 * 60)
+        let glance = WatchGlance(snapshot: snapshot(walked: [30, 30], timerStart: start), now: noon, calendar: calendar)
+        XCTAssertEqual(glance.walkedMinutes, 85)
+        XCTAssertFalse(glance.done)
+        // Once it is recorded, it is.
+        XCTAssertTrue(WatchGlance(snapshot: snapshot(walked: [30, 30, 25]), now: noon, calendar: calendar).done)
+    }
+
+    func testTheFaceNeedsWakingOnlyWhenWhatItShowsChanges() {
+        let walking = snapshot(walked: [30], timerStart: noon.addingTimeInterval(-600))
+        var later = walking
+        later.madeAt = noon.addingTimeInterval(60)
+        later.streak += 1   // not on the face
+        XCTAssertFalse(WatchGlance.differs(walking, later, now: noon, calendar: calendar))
+
+        var stopped = walking
+        stopped.activeBoutStart = nil
+        XCTAssertTrue(WatchGlance.differs(walking, stopped, now: noon, calendar: calendar))
+        XCTAssertTrue(WatchGlance.differs(snapshot(walked: [30]), snapshot(walked: [30, 10]), now: noon, calendar: calendar))
+        XCTAssertTrue(WatchGlance.differs(snapshot(), snapshot(look: .tealInk), now: noon, calendar: calendar))
+        XCTAssertTrue(WatchGlance.differs(nil, snapshot(), now: noon, calendar: calendar))
+
+        // A new day's check-in after yesterday's card.
+        var asking = snapshot()
+        asking.day = day.addingTimeInterval(24 * 3600)
+        asking.today = nil
+        asking.checkIn = .init(fineDay: 6, soreDay: 5, limitMinutes: nil, canChangeTarget: true, latestPlanDay: 5)
+        XCTAssertTrue(WatchGlance.differs(snapshot(walked: [30]), asking, now: noon.addingTimeInterval(24 * 3600), calendar: calendar))
+    }
+
     func testTimelineWithoutTimerIsNowAndMidnight() {
         let dates = WatchGlance.timeline(for: snapshot(walked: [30]), now: noon, calendar: calendar)
         XCTAssertEqual(dates, [noon, day.addingTimeInterval(24 * 3600)])

@@ -255,6 +255,7 @@ final class Store {
     func startBout(now: Date = .now) {
         guard state.activeBoutStart == nil else { return }
         state.activeBoutStart = now
+        state.timerChangedAt = now
         save()
     }
 
@@ -264,8 +265,9 @@ final class Store {
     /// Stops the timer and records the walk. A timer stopped within a minute records nothing.
     func stopBout(now: Date = .now) {
         guard let start = state.activeBoutStart else { return }
-        guard now.timeIntervalSince(start) >= Self.shortestTimedBoutSeconds else { return discardBout() }
+        guard now.timeIntervalSince(start) >= Self.shortestTimedBoutSeconds else { return discardBout(now: now) }
         state.activeBoutStart = nil
+        state.timerChangedAt = now
         add(Bout(start: start, end: now))
     }
 
@@ -299,15 +301,17 @@ final class Store {
     /// A timer that ran under a minute records nothing here either.
     func stopBout(creditingMinutes minutes: Int, now: Date = .now) {
         guard let start = state.activeBoutStart else { return }
-        guard minutes > 0, now.timeIntervalSince(start) >= Self.shortestTimedBoutSeconds else { return discardBout() }
+        guard minutes > 0, now.timeIntervalSince(start) >= Self.shortestTimedBoutSeconds else { return discardBout(now: now) }
         state.activeBoutStart = nil
+        state.timerChangedAt = now
         add(Bout(start: start, end: start.addingTimeInterval(Double(minutes) * 60)))
     }
 
     /// Stops the timer without recording a walk.
-    func discardBout() {
+    func discardBout(now: Date = .now) {
         guard state.activeBoutStart != nil else { return }
         state.activeBoutStart = nil
+        state.timerChangedAt = now
         save()
     }
 

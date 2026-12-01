@@ -246,12 +246,136 @@ struct MinutesStepper: View {
     }
 }
 
+// MARK: - How it works
+
+/// The rules in plain words, for someone who will never read the code. The numbers come from the
+/// rules themselves, so the sheet can't fall out of step with them.
+enum HowItWorks {
+    struct Line: Identifiable, Equatable {
+        let title: String
+        let text: String
+        var id: String { title }
+    }
+
+    static var lines: [Line] {
+        let percent = Int((Progression.targetTolerance * 100).rounded())
+        return [
+            Line(title: "Stamps",
+                 text: "A walk earns its stamp at \(percent)% of its length. The card is complete at \(percent)% of the day's minutes."),
+            Line(title: "Mornings",
+                 text: "One question each morning. Feeling fine after a complete card moves you up a day. Still sore, an unfinished card or a skipped day repeats it."),
+            Line(title: "Fixing a walk",
+                 text: "Tap a stamp to delete that walk. Hold Stop to discard the walk you're timing. The + button adds one you didn't time."),
+            Line(title: "XP and levels",
+                 text: "\(Progression.xpPerMinute) XP for each minute walked, \(Progression.fullBoutBonus) more for a full walk and \(Progression.dailyTargetBonus) for a complete card. Every \(Progression.xpPerLevel) XP is a new level."),
+            Line(title: "Streak",
+                 text: "Days in a row with a complete card. An unfinished today doesn't break it."),
+            Line(title: "Changing things",
+                 text: "Tap the day at the top of Today to change this morning's answer, set a daily limit or pick a look."),
+        ]
+    }
+
+    /// XP earned since the last level, out of what a level takes.
+    static func xpIntoLevel(totalXP: Int) -> Int { max(0, totalXP) % Progression.xpPerLevel }
+
+    /// "240 of 500 XP toward Level 4"
+    static func xpLine(totalXP: Int) -> String {
+        let next = Progression.level(forXP: max(0, totalXP)) + 1
+        return "\(xpIntoLevel(totalXP: totalXP)) of \(Progression.xpPerLevel) XP toward Level \(next)"
+    }
+}
+
+struct HowItWorksSheet: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        SheetScaffold(title: "How it works", tall: true) {
+            Button { dismiss() } label: { RoundGlyph(systemName: "xmark") }
+                .accessibilityLabel("Close")
+        } content: {
+            VStack(alignment: .leading, spacing: 16) {
+                level
+                ForEach(Array(HowItWorks.lines.enumerated()), id: \.element.id) { index, line in
+                    DottedLine().padding(.horizontal, -18)
+                    row(line, motif: theme.motifs.isEmpty ? nil : theme.motifs[index % theme.motifs.count])
+                }
+            }
+            .sheetCard()
+        }
+    }
+
+    /// Where she stands now: the level, the bar from the Level tile, and the figure the tile has no room for.
+    private var level: some View {
+        let xp = store.totalXP
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                if !typeSize.isAccessibilitySize {
+                    ZStack {
+                        ScallopedCircle(bumps: 12).fill(theme.gold)
+                        ScallopedCircle(bumps: 12).stroke(theme.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(theme.ink)
+                    }
+                    .frame(width: 46, height: 46)
+                }
+                Text("Level \(store.level)")
+                    .font(theme.display(26, relativeTo: .title))
+                    .foregroundStyle(theme.ink)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(theme.track)
+                    Capsule().fill(theme.accent)
+                        .frame(width: max(geo.size.width * Double(HowItWorks.xpIntoLevel(totalXP: xp))
+                                          / Double(Progression.xpPerLevel), geo.size.height))
+                    Capsule().strokeBorder(theme.ink, lineWidth: 2)
+                }
+            }
+            .frame(height: 14)
+            Text(HowItWorks.xpLine(totalXP: xp))
+                .font(theme.body(.subheadline, weight: .bold))
+                .foregroundStyle(theme.accentAlt)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Level \(store.level)")
+        .accessibilityValue(HowItWorks.xpLine(totalXP: xp))
+    }
+
+    private func row(_ line: HowItWorks.Line, motif: Decoration?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            // The stamp pictures, in the order the card uses them. Large text needs the width more.
+            if let motif, !typeSize.isAccessibilitySize {
+                DecorationView(decoration: motif, fill: theme.accent)
+                    .frame(width: 20, height: 20)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(line.title)
+                    .font(theme.body(.body, weight: .heavy))
+                    .accessibilityAddTraits(.isHeader)
+                Text(line.text)
+                    .font(theme.body(.subheadline, weight: .medium))
+            }
+            .foregroundStyle(theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 // MARK: - Shared pieces
 
 /// What both sheets share: the theme's ground behind, a ribbon title with something in the far corner, then the content.
 /// It scrolls, so nothing is cut off at large text sizes.
 private struct SheetScaffold<Corner: View, Content: View>: View {
     let title: String
+    /// A sheet with a page of reading opens at full height.
+    var tall = false
     @ViewBuilder var corner: Corner
     @ViewBuilder var content: Content
 
@@ -279,7 +403,7 @@ private struct SheetScaffold<Corner: View, Content: View>: View {
         .presentationBackground { Ground() }
         // Half height holds everything at ordinary text sizes. Large text opens at full height
         // so the question and both answers are on screen without scrolling.
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationDetents(tall || typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
     }
 }

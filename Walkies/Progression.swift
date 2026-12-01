@@ -50,7 +50,12 @@ enum Progression {
     /// True when a stopped timer is implausible and the app should ask before crediting it.
     static func timerNeedsReview(elapsedMinutes: Double, plannedWalkMinutes: Int, startedOnEarlierDay: Bool) -> Bool {
         if startedOnEarlierDay { return true }
-        return elapsedMinutes > max(timerReviewFloorMinutes, Double(plannedWalkMinutes) * 2)
+        return elapsedMinutes > timerReviewMinutes(plannedWalkMinutes: plannedWalkMinutes)
+    }
+
+    /// How long a timer may run before it looks forgotten: the floor, or twice the planned walk if that's longer.
+    static func timerReviewMinutes(plannedWalkMinutes: Int) -> Double {
+        max(timerReviewFloorMinutes, Double(plannedWalkMinutes) * 2)
     }
 
     static func xp(for day: DayRecord) -> Int {

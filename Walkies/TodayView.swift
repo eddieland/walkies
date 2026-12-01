@@ -23,6 +23,7 @@ struct TodayView: View {
     @State private var foregroundedAt = Date.now
     /// True while the Steps tile is explaining its dash.
     @State private var explainingSteps = false
+    @State private var showingHow = DemoMode.scenario == "how"
 
     var body: some View {
         ZStack {
@@ -44,6 +45,7 @@ struct TodayView: View {
                 LogBoutSheet(timerStart: start).tint(theme.ink)
             }
         }
+        .sheet(isPresented: $showingHow) { HowItWorksSheet().tint(theme.ink) }
         .sheet(isPresented: checkInBinding) {
             CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
         }
@@ -79,6 +81,28 @@ struct TodayView: View {
             guard DemoMode.scenario == nil else { return }
             store.startIfFirstLaunch()
             Task { await health.refresh() }
+        }
+        // The one place the walk reminders are set and cleared: it sees every start, stop, discard
+        // and corrected length, and puts them right at launch. Demo launches never touch them.
+        .onChange(of: store.state.activeBoutStart, initial: true) { _, start in
+            guard DemoMode.scenario == nil else { return }
+            syncWalkReminders(start: start)
+        }
+    }
+
+    private func syncWalkReminders(start: Date?) {
+        WalkReminder.sync(start: start, plannedWalkMinutes: start.map { store.plannedBoutMinutes(on: $0) } ?? 0)
+    }
+
+    /// Starts the timer first, so the walk never waits on the permission question. iOS asks once;
+    /// after that this returns the earlier answer at once. If she says no, nothing more happens.
+    private func startWalk() {
+        withAnimation(motion) { store.startBout() }
+        guard DemoMode.scenario == nil else { return }
+        Task {
+            guard await WalkReminder.askPermission() else { return }
+            // The reminders set when the timer started were refused if permission came after them.
+            syncWalkReminders(start: store.state.activeBoutStart)
         }
     }
 
@@ -250,6 +274,9 @@ struct TodayView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                Section {
+                    Button("How it works", systemImage: "questionmark.circle") { showingHow = true }
+                }
             } label: {
                 planPill(today)
                     // A full-height tap target without making the row taller.
@@ -258,8 +285,8 @@ struct TodayView: View {
                     .padding(.vertical, -7)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(checkedIn ? "Changes this morning's answer, your daily limit or the look"
-                               : "Sets your daily limit or the look")
+            .accessibilityHint(checkedIn ? "Changes this morning's answer, your daily limit or the look, and says how Walkies works"
+                               : "Sets your daily limit or the look, and says how Walkies works")
             if let detail = planDetail(today) {
                 Text(detail)
                     .font(theme.body(.footnote))
@@ -389,9 +416,7 @@ struct TodayView: View {
                 }
             }
         } else {
-            Button {
-                withAnimation(motion) { store.startBout() }
-            } label: {
+            Button(action: startWalk) {
                 HStack(spacing: 12) {
                     if let emblem = theme.buttonEmblem {
                         DecorationView(decoration: emblem, fill: theme.buttonMotif)

@@ -33,6 +33,8 @@ Your progress is stored on the phone only. Deleting the app erases it; installin
 - **Look:** tap the plan pill and pick a look, Pink gingham or Teal ink. Each phone keeps its own choice, and the Home Screen icon changes to match.
 - **Daily limit:** tap the plan pill and pick a daily limit (20 to 180 minutes) to set your own pace. The plan never asks for more than that. The limit is split into equal walks of at least 15 minutes, and never into more walks than the day had. Once a day reaches your limit the pill says "Your limit" and the plan stays on that day until you raise the limit or pick No limit, so it carries on from where you were. While a day is held the app doesn't show the day's note or say why a day repeats. The limit applies from today on; days already walked keep their targets, XP and streak. Each phone has its own limit, and it is off until you set it.
 - **Timer:** Start and Stop record a walk. If the timer was started on an earlier day, or ran longer than both 90 minutes and twice the planned walk, Stop asks whether to keep it, change the length or discard it.
+- **Reminders:** while a walk is being timed, the phone sends one notification when the walk reaches its planned length and one if the timer is still running at the point where Stop would ask about it. The app asks for permission the first time Start is tapped; if you say no, it carries on without them.
+- **How it works:** tap the plan pill and pick How it works for these rules in short, and your XP toward the next level.
 - **Logging by hand:** **+** adds a walk for today or yesterday, in whole minutes. A walk added to yesterday can still move today up a day, as long as today has no walks yet.
 - **Suggested walks:** if Health shows at least 10 minutes of walking that wasn't timed, the app offers to add it. It waits until the walking has stopped for 5 minutes, and it never adds anything without asking.
 - **XP:** 2 per minute walked, +25 per full walk, +100 for a complete card. 500 XP per level.
@@ -55,7 +57,7 @@ Debug builds can show sample data without touching real data. With the app insta
 xcrun simctl launch booted com.eddieland.walkies -demo mid
 ```
 
-The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun`, `repeat`, `graduate`, `ramp`, `steady`, `limit`, `first`, `checkin-steady`, `ramp-done` and `steady-done`. `CLAUDE.md` says what each one shows. Add `-theme girlyPop` or `-theme tealInk` to see a look without choosing it. Neither option changes saved data or the Home Screen icon.
+The scenarios are `mid`, `walking`, `done`, `fresh`, `suggest`, `checkin`, `log`, `timer`, `overrun`, `repeat`, `graduate`, `ramp`, `steady`, `limit`, `first`, `checkin-steady`, `ramp-done`, `steady-done` and `how`. `CLAUDE.md` says what each one shows. Add `-theme girlyPop` or `-theme tealInk` to see a look without choosing it. Neither option changes saved data or the Home Screen icon.
 
 ## Roadmap
 

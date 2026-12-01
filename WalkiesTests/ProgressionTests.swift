@@ -237,6 +237,12 @@ final class ProgressionTests: XCTestCase {
         XCTAssertTrue(Progression.timerNeedsReview(elapsedMinutes: 120.5, plannedWalkMinutes: 60, startedOnEarlierDay: false))
     }
 
+    func testTimerReviewLengthIsTheFloorOrTwiceThePlannedWalk() {
+        XCTAssertEqual(Progression.timerReviewMinutes(plannedWalkMinutes: 20), 90)
+        XCTAssertEqual(Progression.timerReviewMinutes(plannedWalkMinutes: 45), 90)
+        XCTAssertEqual(Progression.timerReviewMinutes(plannedWalkMinutes: 60), 120)
+    }
+
     func testTimerStartedOnAnEarlierDayAlwaysNeedsReview() {
         XCTAssertTrue(Progression.timerNeedsReview(elapsedMinutes: 5, plannedWalkMinutes: 20, startedOnEarlierDay: true))
     }

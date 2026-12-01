@@ -18,6 +18,9 @@ struct DayRecord: Codable, Identifiable, Hashable {
     /// Her daily limit as it stood on this day, in minutes. Kept on the day so changing the limit
     /// later never re-scores a day already walked. Optional so files saved before this existed still load.
     var limitMinutes: Int?
+    /// True when setting a limit, not a walk, is what filled this day's card. Such a card still
+    /// follows a change of limit that day. Optional so files saved before this existed still load.
+    var filledByLimit: Bool?
 
     var id: Date { date }
     var plan: DayPlan { Plan.plan(for: planDay, limit: limitMinutes) }

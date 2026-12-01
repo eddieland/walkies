@@ -44,7 +44,7 @@ Built today:
 - XP (2 per minute, +25 per full bout, +100 per finished day), levels every 500 XP, and a streak of days with the target met.
 - Today's steps read from HealthKit.
 - Untimed walks spotted in Health (sustained steps, or a walking workout) are offered as a suggestion; once confirmed they count as minutes like any other session.
-- The stamp-card look on the Today screen and both sheets, in light and dark, with an app icon and launch colour.
+- The stamp-card look on the Today screen and the sheets, in light and dark, with an app icon and launch colour.
 - Two themes, Pink gingham and Teal ink, chosen on each phone from the plan pill. Each has its own Home Screen icon.
 - A "How it works" sheet, opened from the plan pill, with the rules in short and XP toward the next level.
 - A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.

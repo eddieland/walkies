@@ -366,7 +366,7 @@ final class StoreTests: XCTestCase {
     func testStopBoutCreditingMinutesCountsFromTheStart() {
         let store = storeWithFirstDay(minutes: 0)
         store.startBout(now: noon(0))
-        store.stopBout(creditingMinutes: 25)
+        store.stopBout(creditingMinutes: 25, now: noon(0).addingTimeInterval(3 * 3600))
 
         XCTAssertNil(store.state.activeBoutStart)
         let bouts = record(store, 0)?.bouts ?? []
@@ -378,7 +378,7 @@ final class StoreTests: XCTestCase {
     func testStopBoutCreditingNothingRecordsNoWalk() {
         let store = storeWithFirstDay(minutes: 0)
         store.startBout(now: noon(0))
-        store.stopBout(creditingMinutes: 0)
+        store.stopBout(creditingMinutes: 0, now: noon(0).addingTimeInterval(3 * 3600))
         XCTAssertNil(store.state.activeBoutStart)
         XCTAssertEqual(record(store, 0)?.bouts, [])
     }
@@ -485,7 +485,7 @@ final class StoreTests: XCTestCase {
         store.checkIn(sore: false, now: noon(1))
         XCTAssertEqual(record(store, 1)?.planDay, 1)
 
-        store.stopBout(creditingMinutes: 20)
+        store.stopBout(creditingMinutes: 20, now: noon(1))
 
         XCTAssertEqual(record(store, 0)?.minutes, 40)
         XCTAssertEqual(record(store, 1)?.planDay, 2)
@@ -1138,5 +1138,133 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(store.logsToYesterday(endingAt: midnight.addingTimeInterval(1200), minutes: 20, now: now))
         // An end time too early to fit in yesterday is moved later, and still lands on yesterday.
         XCTAssertTrue(store.logsToYesterday(endingAt: midnight.addingTimeInterval(-24 * 3600), minutes: 20, now: now))
+    }
+
+    // MARK: - After the review
+
+    func testATimerThatRanUnderAMinuteIsNotCreditedWithALengthEither() {
+        // Started just before midnight and stopped just after: Stop asks, but there is no walk to keep.
+        let store = storeWithFirstDay(minutes: 0)
+        let start = noon(0).addingTimeInterval(12 * 3600 - 20)  // 23:59:40
+        store.startBout(now: start)
+        store.stopBout(creditingMinutes: 1, now: start.addingTimeInterval(30))
+
+        XCTAssertNil(store.state.activeBoutStart)
+        XCTAssertEqual(store.state.days.flatMap(\.bouts), [])
+    }
+
+    func testALimitThatFillsTodaysCardCanBeTakenOffAgain() throws {
+        let store = storeWithFirstDay(minutes: 25)  // Day 1: 25 of 40
+        store.setDailyLimit(20, now: noon(0))
+        XCTAssertEqual(record(store, 0)?.plan.totalMinutes, 20)
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+
+        store.setDailyLimit(30, now: noon(0))
+        XCTAssertEqual(record(store, 0)?.limitMinutes, 30)
+
+        store.setDailyLimit(nil, now: noon(0))
+        let today = try XCTUnwrap(record(store, 0))
+        XCTAssertNil(today.limitMinutes)
+        XCTAssertEqual(today.plan.totalMinutes, 40)
+        XCTAssertFalse(today.targetMet)
+        XCTAssertEqual(store.streak(now: noon(0)), 0)
+
+        // The same after a relaunch in between.
+        store.setDailyLimit(20, now: noon(0))
+        let relaunched = Store(url: url, calendar: calendar)
+        relaunched.setDailyLimit(nil, now: noon(0))
+        XCTAssertNil(record(relaunched, 0)?.limitMinutes)
+        XCTAssertEqual(record(relaunched, 0)?.targetMet, false)
+    }
+
+    func testACardFilledByWalkingAfterALimitWasSetStaysAsItWasWalked() throws {
+        let store = storeWithFirstDay(minutes: 10)
+        store.setDailyLimit(30, now: noon(0))  // 10 of 30: the limit did not fill it
+        store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+
+        store.setDailyLimit(nil, now: noon(0))
+        XCTAssertEqual(record(store, 0)?.limitMinutes, 30)
+        XCTAssertEqual(record(store, 0)?.targetMet, true)
+    }
+
+    func testDeletingAWalkFromAFullCardBringsInTheLimitChangedSince() throws {
+        let store = storeWithFirstDay(minutes: 20)
+        let second = store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        store.setDailyLimit(30, now: noon(0))
+        XCTAssertNil(record(store, 0)?.limitMinutes, "the card was full, so the limit waits")
+
+        store.deleteBout(id: second, now: noon(0))
+
+        let today = try XCTUnwrap(record(store, 0))
+        XCTAssertEqual(today.limitMinutes, 30)
+        XCTAssertEqual(today.plan.totalMinutes, 30)
+        XCTAssertFalse(today.targetMet)
+    }
+
+    func testDeletingAWalkFromYesterdayLeavesItsLimitAlone() throws {
+        let store = storeWithFirstDay(minutes: 20)
+        let second = store.logBout(minutes: 20, endingAt: noon(0).addingTimeInterval(3600))
+        store.setDailyLimit(20, now: noon(1))  // set the next morning, before the check-in
+
+        store.deleteBout(id: second, now: noon(1))
+
+        let yesterday = try XCTUnwrap(record(store, 0))
+        XCTAssertNil(yesterday.limitMinutes)
+        XCTAssertFalse(yesterday.targetMet)
+    }
+
+    func testDeletingAWalkLoggedForTheDayBeforeTheFirstDayRemovesItsRecord() {
+        let store = storeWithFirstDay(minutes: 0)
+        let id = store.logBout(minutes: 40, endingAt: noon(-1))
+        XCTAssertEqual(store.state.days.count, 2)
+
+        store.deleteBout(id: id, now: noon(0))
+
+        XCTAssertNil(record(store, -1))
+        XCTAssertEqual(store.state.days.map(\.date), [calendar.startOfDay(for: noon(0))])
+        XCTAssertEqual(Store(url: url, calendar: calendar).state.days.count, 1)
+    }
+
+    func testAFailedSaveIsStillToldAfterAnotherNoticeWasShowing() throws {
+        try Data("not json at all".utf8).write(to: url)
+        let store = Store(url: url, calendar: calendar)
+        XCTAssertEqual(store.notice, .oldDataSetAside)
+
+        // A folder that can't be written to, so every save fails from here.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+        try XCTSkipIf((try? Data().write(to: folder.appendingPathComponent("probe"))) != nil,
+                      "this environment can write to a read-only folder")
+
+        store.startIfFirstLaunch(now: noon(0))
+        XCTAssertEqual(store.notice, .oldDataSetAside, "one notice at a time")
+
+        store.clearNotice()
+        store.logBout(minutes: 10, endingAt: noon(0))
+        XCTAssertEqual(store.notice, .couldNotSave)
+    }
+
+    func testMovingTimeZoneWhileRunningKeepsTheSameCalendarDays() throws {
+        let newYork = calendar(in: "America/New_York"), london = calendar(in: "Europe/London")
+        let store = Store(url: url, calendar: newYork)
+        store.startIfFirstLaunch(now: noon(month: 1, day: 15, in: newYork))
+        store.logBout(minutes: 40, endingAt: noon(month: 1, day: 15, in: newYork))
+        store.checkIn(sore: false, now: noon(month: 1, day: 16, in: newYork))
+
+        store.move(to: london.timeZone)
+
+        XCTAssertEqual(store.state.days.map(\.date),
+                       [15, 16].map { london.startOfDay(for: noon(month: 1, day: $0, in: london)) })
+        // 02:00 on the 17th in London is still the 16th in New York: the check-in is due here.
+        let early = london.date(from: DateComponents(year: 2027, month: 1, day: 17, hour: 2))!
+        XCTAssertTrue(store.needsCheckIn(now: early))
+        XCTAssertFalse(store.needsCheckIn(now: noon(month: 1, day: 16, in: london)))
+        store.checkIn(sore: false, now: early)
+        XCTAssertEqual(store.state.days.map(\.planDay), [1, 2, 2])
+
+        let relaunched = Store(url: url, calendar: london)
+        XCTAssertEqual(relaunched.state.timeZone, "Europe/London")
+        XCTAssertEqual(relaunched.state.days.map(\.date), store.state.days.map(\.date))
     }
 }

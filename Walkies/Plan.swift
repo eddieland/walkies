@@ -47,6 +47,8 @@ struct Programme {
         case reachesCap(minutes: Int)
         /// Already at the cap: the same target again.
         case same
+        /// The limit was changed after the card was filled, so the next card has this total.
+        case total(minutes: Int)
     }
 
     private var lastTableTotal: Int { table.last?.totalMinutes ?? capMinutes }
@@ -124,6 +126,17 @@ struct Programme {
         }
         return .adds(minutes: tomorrow.totalMinutes - today.totalMinutes, finishedTable: day == table.count)
     }
+
+    /// What comes after a full card on a day walked under one limit when the next day will be
+    /// under another. With the same limit both days this is `next(after:limit:)`.
+    func next(after day: Int, limit: Int?, nextLimit: Int?) -> Next {
+        guard limit != nextLimit else { return next(after: day, limit: limit) }
+        let day = min(max(day, 1), Int.max - 1)
+        // A held day does not advance, so the next card is the same day under the new limit.
+        let nextDay = isHeld(day: day, limit: limit) ? day : day + 1
+        let today = plan(for: day, limit: limit), tomorrow = plan(for: nextDay, limit: nextLimit)
+        return tomorrow.totalMinutes == today.totalMinutes ? .same : .total(minutes: tomorrow.totalMinutes)
+    }
 }
 
 enum Plan {
@@ -154,5 +167,8 @@ enum Plan {
     static func plan(for day: Int, limit: Int? = nil) -> DayPlan { current.plan(for: day, limit: limit) }
     static func phase(for day: Int, limit: Int? = nil) -> Programme.Phase { current.phase(for: day, limit: limit) }
     static func next(after day: Int, limit: Int? = nil) -> Programme.Next { current.next(after: day, limit: limit) }
+    static func next(after day: Int, limit: Int?, nextLimit: Int?) -> Programme.Next {
+        current.next(after: day, limit: limit, nextLimit: nextLimit)
+    }
     static func isHeld(day: Int, limit: Int?) -> Bool { current.isHeld(day: day, limit: limit) }
 }

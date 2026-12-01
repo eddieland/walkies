@@ -24,6 +24,8 @@ struct TodayView: View {
     /// True while the Steps tile is explaining its dash.
     @State private var explainingSteps = false
     @State private var showingHow = DemoMode.scenario == "how"
+    /// The saved-file notice the alert is showing. Kept after it is cleared so the alert's words don't change on the way out.
+    @State private var shownNotice: Store.Notice?
 
     var body: some View {
         ZStack {
@@ -73,7 +75,7 @@ struct TodayView: View {
         .alert("No steps from Health yet", isPresented: $explainingSteps) {
             Button("OK") {}
         } message: {
-            Text("If Health access is off, turn it on in Settings > Health > Data Access & Devices > Walkies.")
+            Text("If Health access is off, turn it on in Settings > Privacy & Security > Health > Walkies.")
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -87,6 +89,14 @@ struct TodayView: View {
         .onChange(of: store.state.activeBoutStart, initial: true) { _, start in
             guard DemoMode.scenario == nil else { return }
             syncWalkReminders(start: start)
+        }
+        // The planned walk can change under a running timer (a new limit, a changed check-in answer).
+        .onChange(of: store.state.activeBoutStart.map { store.plannedBoutMinutes(on: $0) }) {
+            guard DemoMode.scenario == nil else { return }
+            syncWalkReminders(start: store.state.activeBoutStart)
+        }
+        .onChange(of: store.notice, initial: true) { _, notice in
+            if let notice { shownNotice = notice }
         }
     }
 
@@ -122,14 +132,14 @@ struct TodayView: View {
     }
 
     private var noticeTitle: String {
-        switch store.notice {
+        switch store.notice ?? shownNotice {
         case .oldDataSetAside: "Walkies couldn't read your saved progress"
         case .couldNotSave, nil: "Walkies couldn't save"
         }
     }
 
     private var noticeMessage: String {
-        switch store.notice {
+        switch store.notice ?? shownNotice {
         case .oldDataSetAside:
             "The old file is still on this phone and Eddie can bring it back. For now, Walkies has started again from Day 1."
         case .couldNotSave, nil:
@@ -162,6 +172,7 @@ struct TodayView: View {
                         minutes: store.minutesToday(now: now),
                         target: today.plan.totalMinutes,
                         complete: today.targetMet,
+                        planned: today.plan.bouts,
                         slots: StampCard.slots(for: today.plan, bouts: today.bouts, walking: walking,
                                                targetMet: today.targetMet),
                         onDelete: { id in withAnimation(motion) { store.deleteBout(id: id) } }
@@ -296,7 +307,8 @@ struct TodayView: View {
         }
     }
 
-    /// Her daily limit, set from the plan pill's menu. It changes today's card and the days after it.
+    /// Her daily limit, set from the plan pill's menu. It changes today's card and the days after it,
+    /// unless walking has already filled today's card: then it starts with the next one.
     private var limitBinding: Binding<Int?> {
         Binding(get: { store.state.dailyLimitMinutes },
                 set: { limit in withAnimation(motion) { store.setDailyLimit(limit) } })
@@ -354,12 +366,14 @@ struct TodayView: View {
 
     /// What a full card leads to. It never promises a bigger target once the plan has stopped growing.
     private func nextLine(_ today: DayRecord) -> String {
-        switch Plan.next(after: today.planDay, limit: today.limitMinutes) {
+        // Today keeps the limit it was walked under; the next card takes the one in use now.
+        switch Plan.next(after: today.planDay, limit: today.limitMinutes, nextLimit: store.state.dailyLimitMinutes) {
         case .tableDay(let day): "Card complete. Day \(day) is next."
         case .adds(let minutes, finishedTable: true): "Build-up done! Next card adds \(length(minutes))."
         case .adds(let minutes, finishedTable: false): "Card complete. Next card adds \(length(minutes))."
         case .reachesCap(let minutes): "Card complete. Next card is the full \(length(minutes))."
         case .same: "Card complete. Same again next time."
+        case .total(let minutes): "Card complete. Next card is \(length(minutes))."
         }
     }
 
@@ -392,7 +406,10 @@ struct TodayView: View {
         if let start = store.state.activeBoutStart {
             let elapsed = Duration.seconds(max(0, now.timeIntervalSince(start)))
             Button {
-                if store.stopNeedsReview() {
+                if Date.now.timeIntervalSince(start) < Store.shortestTimedBoutSeconds {
+                    // Too short to be a walk, so there is nothing to ask about.
+                    withAnimation(motion) { store.stopBout() }
+                } else if store.stopNeedsReview() {
                     reviewedMinutes = Int(Date.now.timeIntervalSince(start) / 60)
                     reviewingStop = true
                 } else {
@@ -478,6 +495,8 @@ struct StampCardView: View {
     let target: Int
     /// True once the recorded walks fill the card. A walk still being timed doesn't count yet.
     let complete: Bool
+    /// How many walks the day planned. It sets the columns, so dropping unused slots moves nothing.
+    let planned: Int
     let slots: [StampSlot]
     let onDelete: (UUID) -> Void
 
@@ -604,7 +623,7 @@ struct StampCardView: View {
     }
 
     private var columns: [GridItem] {
-        let count = min(max(slots.count, 3), 4)
+        let count = min(max(slots.count, planned, 3), 4)
         return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
     }
 

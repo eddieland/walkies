@@ -18,7 +18,9 @@ final class Store {
     private(set) var notice: Notice?
 
     private let url: URL
-    private let calendar: Calendar
+    private var calendar: Calendar
+    /// True when no calendar was handed in, so the store keeps up with the phone's time zone.
+    private let followsSystemTimeZone: Bool
     /// True while the save file exists but couldn't be opened. That can pass (the phone may not have
     /// been unlocked since a restart), so the file stays where it is and nothing is saved over it.
     @ObservationIgnored private var loadPending = false
@@ -26,9 +28,12 @@ final class Store {
     /// raises the notice once and not on every action.
     @ObservationIgnored private var saveFailing = false
 
-    init(url: URL = Store.defaultURL, calendar: Calendar = .current) {
+    /// A calendar handed in (tests) is kept as it is. Without one the store uses the phone's,
+    /// and follows the phone to a new time zone.
+    init(url: URL = Store.defaultURL, calendar: Calendar? = nil) {
         self.url = url
-        self.calendar = calendar
+        self.calendar = calendar ?? .current
+        followsSystemTimeZone = calendar == nil
         load()
     }
 
@@ -141,10 +146,25 @@ final class Store {
     /// Called each time the app comes to the front, so it also finishes a load that had to wait.
     func startIfFirstLaunch(now: Date = .now) {
         finishLoading()
+        if followsSystemTimeZone {
+            // The app may have stayed in memory across a flight, still holding the old zone.
+            NSTimeZone.resetSystemTimeZone()
+            move(to: .current)
+        }
         guard state.days.isEmpty else { return }
         state.days.append(DayRecord(date: calendar.startOfDay(for: now), planDay: 1,
                                     limitMinutes: state.dailyLimitMinutes))
         save()
+    }
+
+    /// Moves the store to another time zone while it is running: the days are re-anchored to the
+    /// same calendar dates there, as a launch does for a file saved in another zone.
+    func move(to zone: TimeZone) {
+        guard zone.identifier != calendar.timeZone.identifier else { return }
+        state.timeZone = calendar.timeZone.identifier
+        calendar.timeZone = zone
+        reanchorDaysIfTheTimeZoneChanged()
+        if !state.days.isEmpty { save() }
     }
 
     func checkIn(sore: Bool, now: Date = .now) {
@@ -160,15 +180,23 @@ final class Store {
 
     /// Sets or clears her daily limit. It applies to today and every day after it. Earlier days
     /// keep the limit they were walked under, so their targets, XP and the streak don't change.
-    /// The same goes for today once its target is met: the card stays as it was walked and the
-    /// new limit starts with the next day.
+    /// The same goes for today once walking has filled its card: the card stays as it was walked
+    /// and the new limit starts with the next day. A card that only a limit filled is not kept
+    /// that way, so a limit picked by mistake can be changed or taken off again.
     func setDailyLimit(_ minutes: Int?, now: Date = .now) {
         state.dailyLimitMinutes = minutes
         let today = calendar.startOfDay(for: now)
-        if let i = state.days.firstIndex(where: { $0.date == today }), !state.days[i].targetMet {
-            state.days[i].limitMinutes = minutes
+        if let i = state.days.firstIndex(where: { $0.date == today }),
+           !state.days[i].targetMet || state.days[i].filledByLimit == true {
+            applyLimit(minutes, at: i)
         }
         save()
+    }
+
+    /// Puts a limit on a record and notes whether the limit, not a walk, is what filled its card.
+    private func applyLimit(_ minutes: Int?, at index: Int) {
+        state.days[index].limitMinutes = minutes
+        state.days[index].filledByLimit = state.days[index].targetMet ? true : nil
     }
 
     func startBout(now: Date = .now) {
@@ -200,9 +228,10 @@ final class Store {
     }
 
     /// Stops the timer but credits only the given length, counted from when it started.
-    func stopBout(creditingMinutes minutes: Int) {
+    /// A timer that ran under a minute records nothing here either.
+    func stopBout(creditingMinutes minutes: Int, now: Date = .now) {
         guard let start = state.activeBoutStart else { return }
-        guard minutes > 0 else { return discardBout() }
+        guard minutes > 0, now.timeIntervalSince(start) >= Self.shortestTimedBoutSeconds else { return discardBout() }
         state.activeBoutStart = nil
         add(Bout(start: start, end: start.addingTimeInterval(Double(minutes) * 60)))
     }
@@ -238,15 +267,25 @@ final class Store {
     /// Removes a walk from whichever day holds it. A record that only a late log created, and
     /// that is now empty, goes with it, so the day reads as skipped again. If the walk was on the
     /// day before the latest one, the latest day's plan day is worked out again, as when adding.
-    func deleteBout(id: UUID) {
+    /// If today's card was full and is no longer, it takes the limit in use now: a limit changed
+    /// after the card was filled had been waiting for the next day.
+    func deleteBout(id: UUID, now: Date = .now) {
         guard let i = state.days.firstIndex(where: { day in day.bouts.contains { $0.id == id } }) else { return }
         let day = state.days[i].date
         let wasBeforeLatest = latestRecord.flatMap { previousRecord(before: $0) }?.date == day
         state.days[i].bouts.removeAll { $0.id == id }
+        if state.days[i].date == calendar.startOfDay(for: now), !state.days[i].targetMet,
+           state.days[i].limitMinutes != state.dailyLimitMinutes {
+            applyLimit(state.dailyLimitMinutes, at: i)
+        }
         // A day with a check-in answer, the first day and the latest day were not made by a late log.
-        let dates = state.days.map(\.date)
+        // The earliest record is the first day, unless a walk was logged for the day before the
+        // first day: then the first day is the record after it, the latest, with no answer either.
+        let dates = state.days.map(\.date).sorted()
+        let loggedBeforeTheFirstDay = dates.count == 2 && day == dates[0]
+            && state.days.first { $0.date == dates[1] }?.soreAtCheckIn == nil
         if state.days[i].bouts.isEmpty, state.days[i].soreAtCheckIn == nil,
-           day != dates.min(), day != dates.max() {
+           day != dates.first || loggedBeforeTheFirstDay, day != dates.last {
             state.days.remove(at: i)
         }
         if wasBeforeLatest { recomputeLatestIfUnwalked() }
@@ -409,8 +448,11 @@ final class Store {
             if notice == .couldNotSave { notice = nil }
         } catch {
             print("Walkies: couldn't save state: \(error)")
-            if !saveFailing, notice == nil { notice = .couldNotSave }
-            saveFailing = true
+            // Only once she has been told. If another notice is up, the next failed save says it.
+            if !saveFailing, notice == nil {
+                notice = .couldNotSave
+                saveFailing = true
+            }
         }
     }
 }
@@ -421,8 +463,8 @@ extension Store {
     static func demo(_ scenario: String, now: Date = .now) -> Store {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("walkies-demo-\(UUID().uuidString).json")
-        let store = Store(url: url)
         let calendar = Calendar.current
+        let store = Store(url: url, calendar: calendar)
         let today = calendar.startOfDay(for: now)
 
         func bouts(_ minutes: [Int], lastEnding end: Date) -> [Bout] {

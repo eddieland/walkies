@@ -413,6 +413,20 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(Progression.planDay(after: limited(planDay: 8, limit: 150, minutes: 135), daysSinceLast: 1, sore: false), 9)
     }
 
+    func testAFullCardSaysWhatTheNextCardIsWhenTheLimitChangedAfterIt() {
+        // Day 5 (90 minutes) filled with no limit, then a 60-minute limit: Day 6 will be held at 60.
+        XCTAssertEqual(Plan.next(after: 5, limit: nil, nextLimit: 60), .total(minutes: 60))
+        // Held and filled at 60, then the limit taken off: the same day again, at its full 90.
+        XCTAssertEqual(Plan.next(after: 5, limit: 60, nextLimit: nil), .total(minutes: 90))
+        // Day 3 (75) held at 60, limit raised to 90: Day 3 again, now 75.
+        XCTAssertEqual(Plan.next(after: 3, limit: 60, nextLimit: 90), .total(minutes: 75))
+        // Day 6 and Day 7 are both 120, and a limit above them changes nothing.
+        XCTAssertEqual(Plan.next(after: 6, limit: nil, nextLimit: 150), .same)
+        XCTAssertEqual(Plan.next(after: 3, limit: 60, nextLimit: 60), Plan.next(after: 3, limit: 60))
+        XCTAssertEqual(Plan.next(after: 5, limit: nil, nextLimit: nil), .tableDay(6))
+        XCTAssertEqual(Plan.next(after: Int.max, limit: nil, nextLimit: 60), .total(minutes: 60))
+    }
+
     func testAFullCardAtTheLimitLeadsToTheSameAgain() {
         XCTAssertEqual(Plan.next(after: 3, limit: 60), .same)
         XCTAssertEqual(Plan.next(after: 40, limit: 120), .same)

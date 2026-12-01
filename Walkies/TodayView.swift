@@ -49,7 +49,10 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showingHow) { HowItWorksSheet().tint(theme.ink) }
         .sheet(isPresented: checkInBinding) {
-            CheckInSheet().interactiveDismissDisabled().tint(theme.ink)
+            // Answering the morning question is the moment to ask about notifications, for a phone
+            // that has never tapped Start. Asked from the answer itself: the question can also go
+            // away unanswered, when a time-zone move puts a saved day on today.
+            CheckInSheet(onAnswer: askForDayReminders).interactiveDismissDisabled().tint(theme.ink)
         }
         .confirmationDialog(
             Self.stopReviewTitle(minutes: reviewedMinutes),
@@ -98,11 +101,6 @@ struct TodayView: View {
         // The one place the day reminders are set: every check-in, walk, timer, limit, setting, new day
         // and return to the front changes this value. Demo launches never touch them.
         .onChange(of: store.dayReminderInput(now: foregroundedAt), initial: true) { syncDayReminders() }
-        // Answering the morning question is the moment to ask about notifications, for a phone that
-        // has never tapped Start. iOS asks once; after that this only re-syncs.
-        .onChange(of: store.needsCheckIn(now: foregroundedAt)) { needed, needs in
-            if needed, !needs { askForDayReminders() }
-        }
         .onChange(of: store.notice, initial: true) { _, notice in
             if let notice { shownNotice = notice }
         }

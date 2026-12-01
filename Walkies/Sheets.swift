@@ -7,6 +7,9 @@ struct CheckInSheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// Called after either answer is saved.
+    var onAnswer: () -> Void = {}
+
     var body: some View {
         SheetScaffold(title: "Morning check-in") {
             if !typeSize.isAccessibilitySize { stamp }
@@ -21,10 +24,10 @@ struct CheckInSheet: View {
                     .foregroundStyle(theme.accentAlt)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
-                Button("Feeling fine") { store.checkIn(sore: false) }
+                Button("Feeling fine") { store.checkIn(sore: false); onAnswer() }
                     .buttonStyle(CardButtonStyle())
                     .padding(.top, 20)
-                Button("Still sore") { store.checkIn(sore: true) }
+                Button("Still sore") { store.checkIn(sore: true); onAnswer() }
                     .buttonStyle(CardButtonStyle(filled: false))
                     .padding(.top, 10)
                 if let day = store.latestRecord?.planDay {

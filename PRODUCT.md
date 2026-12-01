@@ -48,7 +48,7 @@ Built today:
 - The stamp-card look on the Today screen and the sheets, in light and dark, with an app icon and launch colour.
 - Two themes, Pink gingham and Teal ink, chosen on each phone from the palette button at the top of the Today screen. Each has its own Home Screen icon.
 - A "How it works" sheet, opened from the plan pill, with the rules in short and XP toward the next level.
-- A "Your walking" sheet, opened from the Steps tile or the plan pill: the minutes walked with Walkies, Health's typical daily steps before the first Walkies day beside the days since, and up to three short, sourced statements about what walking more is linked to.
+- A "Your walking" sheet, opened from the Steps tile or the plan pill: the minutes walked with Walkies, Health's typical daily steps before the first Walkies day beside the days since, a line setting this week's minutes beside her first week's, and up to six rows built from her own figures (her step gain, where her steps sit now, hours walked, days walked this week, walks, weeks of walking), each with a sourced sentence on what that amount is linked to.
 - A save file that cannot be read is set aside, never overwritten, and the app says so once. It also says once if a save fails.
 - Saved days follow the calendar date when the phone changes time zone.
 
@@ -99,11 +99,18 @@ Decided:
   5. A change smaller than 500 steps, or than 10% of the before figure, reads as "about the same".
   6. Today is never counted, because it is not over.
   7. Nothing is stored. Health is read each time the sheet opens, and the saved file is unchanged.
-  8. "What it's good for" shows at most three statements: one about steps when the steps earn it (a gain of 1,000 or more, a smaller gain, or a typical day of 7,000 or more), one about minutes (150 or more in the last seven days, or fewer), and the rest from a pool of four that starts one place later each week. There are none before the first walk.
-  9. Every statement names its source, says what studies of many people found, and promises nothing about her. None mentions calories or weight.
+  8. "What it's good for" is about her own effort, not general statements (Eddie, after the first version: "I was hoping for my specifics based on _my_ level-of-effort, not just generic things."). Each row leads with her figure and then says what that amount is linked to. Every row that qualifies shows, in this order, at most six, and none before the first walk:
+     - Step gain, when steps are up: 1,000 or more a day ("+2,700 steps a day", with the 15% early-death figure), or 500 to 999 (the 7% heart-disease figure). Banach 2023.
+     - Where her steps sit now, one at most: a typical day of 7,000 or more ("Past 7,000 a day" when the before figure was under 7,000, otherwise "About 7,400 a day"), or else crossing 5,000 from below ("Past 5,000 a day"). Ding 2025.
+     - Time walked, from 60 minutes in all ("20 hours walked"). WHO 2020.
+     - Regular days, from 3 days with a walk among the last 7 ("Walked on all 7 of the last 7 days"). Pearce 2022.
+     - Walks, from 5 ("166 walks"). Buffey 2022.
+     - Weeks of walking, from 4 whole weeks since the start with at least 12 days walked in the last 28 ("6 weeks of walking"). Murtagh 2015 (Preventive Medicine 72:34-43, PubMed 25579505), checked on PubMed: walking for 4 weeks or more raised aerobic fitness in people who were inactive.
+  9. Every row names its source, says what studies of many people found, and promises nothing about her. A row never names a figure she has not reached. Calories were left out on purpose (treadmill-desk energy figures are the most tempting and the least useful), and nothing mentions weight or a missed day.
   10. Steps defer to minutes: when steps are flat or down the sheet says so plainly, with no warning colour, and points to the minutes walked, because steps run low at a treadmill desk. That is said once: with fewer steps the footnote under the sentence leaves it out.
   11. The date in "since 12 November" carries its year once the first day is in an earlier year.
   12. With no steps in either window the sheet says Health has no steps "from earlier days", because the Steps tile may be showing today's.
+  13. Under the total line: "This week: 410 minutes, up from 290 in your first week." The first week is the 7 days from the first day; this week is the week strip's 7 days. It shows from 14 days after the start, so the two weeks never overlap, and only when this week is the bigger. It is never said as a fall.
 - **A finished day keeps its limit (a default taken by the build, open to revision).** Changing the daily limit after today's card is complete leaves today as it was walked; the new limit starts with the next day.
 - **A stop under a minute records nothing (a default taken by the build, open to revision).** A timer stopped within 60 seconds is treated as a slip of the thumb: no walk, no XP.
 - **Days follow the calendar date across time zones (a default taken by the build, open to revision).** A saved day keeps its calendar date when the phone moves to another time zone. Walks keep their real times.
